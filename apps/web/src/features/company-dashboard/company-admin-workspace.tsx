@@ -13,10 +13,18 @@ import { useGetCompaniesQuery } from "@/features/companies";
 import { getApiErrorMessage } from "@/lib/apiError";
 
 const links = [
-  { href: "/dashboards", label: "Overview", icon: RiBuilding4Line },
-  { href: "/dashboards/team", label: "Team & invitations", icon: RiGroupLine },
   {
-    href: "/dashboards/profile",
+    href: "/dashboards/company-admin",
+    label: "Overview",
+    icon: RiBuilding4Line,
+  },
+  {
+    href: "/dashboards/company-admin/team",
+    label: "Team & invitations",
+    icon: RiGroupLine,
+  },
+  {
+    href: "/dashboards/company-admin/profile",
     label: "Company profile",
     icon: RiSettings3Line,
   },

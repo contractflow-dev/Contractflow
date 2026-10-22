@@ -4,6 +4,9 @@ import type {
   ECompanyRole,
   EInvitationRole,
   EInvitationStatus,
+  ECurrencyCode,
+  ECountryCode,
+  ECompanyStatus,
 } from "@contractflow/contracts-schema";
 
 export interface CompanyProfile {
@@ -20,9 +23,9 @@ export interface CompanyProfile {
   city: string;
   stateRegion: string;
   postalCode: string;
-  countryCode: string;
-  defaultCurrencyCode: string;
-  status: string;
+  countryCode: ECountryCode;
+  defaultCurrencyCode: ECurrencyCode;
+  status: ECompanyStatus;
 }
 
 export interface CompanyMembership {

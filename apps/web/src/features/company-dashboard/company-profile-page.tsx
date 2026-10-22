@@ -80,7 +80,7 @@ export function CompanyProfilePage({
   return (
     <CompanyAdminWorkspace
       companyId={initialCompanyId}
-      activePath="/dashboards/profile"
+      activePath="/dashboards/company-admin/profile"
     >
       {(companyId) => <ProfileContent companyId={companyId} />}
     </CompanyAdminWorkspace>

@@ -185,7 +185,7 @@ export function CompanyDashboardPage({
         </div>
         <nav aria-label="Company navigation" className="space-y-1 p-3">
           <Link
-            href={`/dashboards?companyId=${encodeURIComponent(selectedCompanyId)}`}
+            href={`/dashboards/company-admin?companyId=${encodeURIComponent(selectedCompanyId)}`}
             aria-current="page"
             className="flex items-center gap-3 rounded-md bg-primary/10 px-3 py-2.5 text-sm font-medium text-primary"
           >
@@ -193,14 +193,14 @@ export function CompanyDashboardPage({
             Overview
           </Link>
           <Link
-            href={`/dashboards/team?companyId=${encodeURIComponent(selectedCompanyId)}`}
+            href={`/dashboards/company-admin/team?companyId=${encodeURIComponent(selectedCompanyId)}`}
             className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <RiGroupLine className="size-4" />
             Team & invitations
           </Link>
           <Link
-            href={`/dashboards/profile?companyId=${encodeURIComponent(selectedCompanyId)}`}
+            href={`/dashboards/company-admin/profile?companyId=${encodeURIComponent(selectedCompanyId)}`}
             className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <RiBuilding4Line className="size-4" />
