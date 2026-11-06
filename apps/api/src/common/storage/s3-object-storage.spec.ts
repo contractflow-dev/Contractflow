@@ -213,6 +213,56 @@ describe('S3ObjectStorage', () => {
   });
 });
 
+describe('S3ObjectStorage with a separate public endpoint', () => {
+  const credentials = { accessKeyId: 'AKIDEXAMPLE', secretAccessKey: 'secret' };
+  const clientFor = (endpoint: string) =>
+    new S3Client({
+      region: 'eu-north-1',
+      endpoint,
+      forcePathStyle: true,
+      credentials,
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+    });
+
+  it('signs browser URLs for the public endpoint and calls storage internally', async () => {
+    const internal = clientFor('http://object-storage:7070');
+    const send = vi.fn().mockResolvedValue({});
+    internal.send = send as unknown as S3Client['send'];
+    const publicClient = clientFor('http://localhost:9000');
+    const storage = new S3ObjectStorage(
+      internal,
+      { bucket: 'contractflow-local' },
+      publicClient,
+    );
+
+    const upload = await storage.createUploadUrl({
+      key: 'k/v.pdf',
+      contentType: 'application/pdf',
+      contentLength: 10,
+      checksumSha256Base64: CHECKSUM,
+      expiresInSeconds: 60,
+    });
+    const download = await storage.createDownloadUrl({
+      key: 'k/v.pdf',
+      fileName: 'v.pdf',
+      contentType: 'application/pdf',
+      expiresInSeconds: 60,
+    });
+    await storage.deleteObject('k/v.pdf');
+
+    expect(new URL(upload.url).origin).toBe('http://localhost:9000');
+    expect(new URL(download.url).origin).toBe('http://localhost:9000');
+    expect(new URL(upload.url).pathname).toBe('/contractflow-local/k/v.pdf');
+    expect(send).toHaveBeenCalledOnce();
+
+    const destroyInternal = vi.spyOn(internal, 'destroy');
+    const destroyPublic = vi.spyOn(publicClient, 'destroy');
+    storage.onModuleDestroy();
+    expect(destroyInternal).toHaveBeenCalledOnce();
+    expect(destroyPublic).toHaveBeenCalledOnce();
+  });
+});
+
 describe('S3 client configuration', () => {
   const config = (values: Record<string, unknown>) =>
     ({
@@ -241,6 +291,28 @@ describe('S3 client configuration', () => {
     await expect(client.config.region()).resolves.toBe('eu-north-1');
     expect(client.config.forcePathStyle).toBe(false);
     client.destroy();
+  });
+
+  it.each([
+    ['true', true],
+    ['false', false],
+    [true, true],
+    ['', true],
+  ])('reads S3_FORCE_PATH_STYLE=%o as %s', (value, expected) => {
+    expect(
+      readObjectStorageConfig(
+        config({
+          AWS_REGION: 'eu-north-1',
+          S3_BUCKET_NAME: 'local-bucket',
+          S3_ENDPOINT: 'http://object-storage:7070',
+          S3_PUBLIC_ENDPOINT: 'http://localhost:9000',
+          S3_FORCE_PATH_STYLE: value,
+        }),
+      ),
+    ).toMatchObject({
+      forcePathStyle: expected,
+      publicEndpoint: 'http://localhost:9000',
+    });
   });
 
   it('uses path-style addressing for a custom endpoint by default', () => {

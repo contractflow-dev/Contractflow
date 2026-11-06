@@ -52,9 +52,15 @@ export class S3ObjectStorage implements IObjectStorage, OnModuleDestroy {
   readonly bucket: string;
   private readonly logger = new Logger(S3ObjectStorage.name);
 
+  /**
+   * `presignClient` signs browser-facing URLs. It differs from `client` only
+   * when storage has a separate public endpoint (local Docker); on AWS both
+   * are the same client.
+   */
   constructor(
     private readonly client: S3Client,
     config: Pick<IObjectStorageConfig, 'bucket'>,
+    private readonly presignClient: S3Client = client,
   ) {
     this.bucket = config.bucket;
   }
@@ -70,7 +76,7 @@ export class S3ObjectStorage implements IObjectStorage, OnModuleDestroy {
       ChecksumSHA256: request.checksumSha256Base64,
     });
     try {
-      const url = await getSignedUrl(this.client, command, {
+      const url = await getSignedUrl(this.presignClient, command, {
         expiresIn: request.expiresInSeconds,
         signableHeaders: SIGNED_UPLOAD_HEADERS,
         unhoistableHeaders: UNHOISTABLE_UPLOAD_HEADERS,
@@ -100,7 +106,7 @@ export class S3ObjectStorage implements IObjectStorage, OnModuleDestroy {
       ResponseContentDisposition: contentDisposition(request.fileName),
     });
     try {
-      const url = await getSignedUrl(this.client, command, {
+      const url = await getSignedUrl(this.presignClient, command, {
         expiresIn: request.expiresInSeconds,
       });
       return { url, expiresAt: this.expiry(request.expiresInSeconds) };
@@ -164,6 +170,7 @@ export class S3ObjectStorage implements IObjectStorage, OnModuleDestroy {
 
   onModuleDestroy(): void {
     this.client.destroy();
+    if (this.presignClient !== this.client) this.presignClient.destroy();
   }
 
   private expiry(seconds: number): Date {

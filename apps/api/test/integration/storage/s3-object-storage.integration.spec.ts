@@ -7,12 +7,13 @@ import {
 /**
  * Opt-in check against a real S3-compatible bucket. Never point it at the
  * production bucket. Credentials come from the AWS default provider chain
- * (AWS_PROFILE, SSO, or AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY for MinIO).
+ * (AWS_PROFILE, SSO, or AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY for local storage).
  *
  *   TEST_S3_BUCKET=contractflow-dev-test TEST_S3_REGION=eu-north-1 \
  *     pnpm --filter @contractflow/api test:integration -- test/integration/storage
  *
- * Add TEST_S3_ENDPOINT=http://localhost:9000 for MinIO.
+ * Add TEST_S3_ENDPOINT=http://localhost:9000 for the local `object-storage`
+ * Compose service (keys contractflow / contractflow-secret).
  */
 const bucket = process.env.TEST_S3_BUCKET?.trim();
 

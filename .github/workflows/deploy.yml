@@ -1,0 +1,252 @@
+name: Deploy to AWS ECS
+
+# Manual only. Nothing deploys on push. See docs/AWS_ECS_DEPLOYMENT.md for the
+# AWS resources, GitHub environments and variables this workflow requires.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment (a GitHub environment of the same name)
+        type: choice
+        required: true
+        options:
+          - dev
+          - staging
+          - production
+
+permissions:
+  contents: read
+
+# One deployment per environment at a time; never cancel one mid-flight.
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: Check deployment source
+    runs-on: ubuntu-latest
+    steps:
+      - name: Production deploys only from main
+        if: inputs.environment == 'production' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Production can only be deployed from main (got ${GITHUB_REF})."
+          exit 1
+      - name: Non-production deploys only from main or release branches
+        if: >-
+          inputs.environment != 'production' &&
+          github.ref != 'refs/heads/main' &&
+          !startsWith(github.ref, 'refs/heads/release/')
+        run: |
+          echo "::error::Deploy from main or a release/* branch (got ${GITHUB_REF})."
+          exit 1
+
+  ci:
+    name: CI
+    needs: guard
+    uses: ./.github/workflows/application-ci.yml
+
+  deploy:
+    name: Deploy ${{ inputs.environment }}
+    needs: ci
+    runs-on: ubuntu-latest
+    # Protection rules (required reviewers for production, branch policies)
+    # are configured on the GitHub environment and apply before this job runs.
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write # GitHub OIDC -> AWS; no stored AWS keys
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      IMAGE_TAG: ${{ github.sha }}
+      ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}
+      ECS_API_SERVICE: ${{ vars.ECS_API_SERVICE }}
+      ECS_WEB_SERVICE: ${{ vars.ECS_WEB_SERVICE }}
+      ECS_API_TASK_FAMILY: ${{ vars.ECS_API_TASK_FAMILY }}
+      ECS_WEB_TASK_FAMILY: ${{ vars.ECS_WEB_TASK_FAMILY }}
+      ECR_API_REPOSITORY: ${{ vars.ECR_API_REPOSITORY }}
+      ECR_WEB_REPOSITORY: ${{ vars.ECR_WEB_REPOSITORY }}
+      MIGRATION_SUBNET_IDS: ${{ vars.MIGRATION_SUBNET_IDS }}
+      MIGRATION_SECURITY_GROUP_IDS: ${{ vars.MIGRATION_SECURITY_GROUP_IDS }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check environment configuration
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+          API_HEALTH_URL: ${{ vars.API_HEALTH_URL }}
+          WEB_URL: ${{ vars.WEB_URL }}
+        run: |
+          missing=0
+          for name in AWS_REGION AWS_DEPLOY_ROLE_ARN ECS_CLUSTER ECS_API_SERVICE \
+            ECS_WEB_SERVICE ECS_API_TASK_FAMILY ECS_WEB_TASK_FAMILY ECR_API_REPOSITORY \
+            ECR_WEB_REPOSITORY MIGRATION_SUBNET_IDS MIGRATION_SECURITY_GROUP_IDS \
+            NEXT_PUBLIC_API_URL API_HEALTH_URL WEB_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::GitHub environment variable ${name} is not set."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Assume the deploy role (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: contractflow-deploy-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Resolve image URIs
+        id: images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          echo "api=${REGISTRY}/${ECR_API_REPOSITORY}:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "web=${REGISTRY}/${ECR_WEB_REPOSITORY}:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+          # Tags are immutable in ECR, so a re-run for the same commit reuses
+          # the image that was already pushed instead of failing.
+          for repo in "$ECR_API_REPOSITORY" "$ECR_WEB_REPOSITORY"; do
+            key=$([ "$repo" = "$ECR_API_REPOSITORY" ] && echo api_exists || echo web_exists)
+            if aws ecr describe-images --repository-name "$repo" \
+                 --image-ids imageTag="$IMAGE_TAG" >/dev/null 2>&1; then
+              echo "${key}=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "${key}=false" >> "$GITHUB_OUTPUT"
+            fi
+          done
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push API image
+        if: steps.images.outputs.api_exists != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: true
+          tags: ${{ steps.images.outputs.api }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: Build and push web image
+        if: steps.images.outputs.web_exists != 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: true
+          tags: ${{ steps.images.outputs.web }}
+          # Compiled into the browser bundle: one web image per environment.
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL }}
+          cache-from: type=gha,scope=web-${{ inputs.environment }}
+          cache-to: type=gha,mode=max,scope=web-${{ inputs.environment }}
+
+      - name: Register task definition revisions
+        id: taskdefs
+        run: |
+          register() {
+            family="$1" container="$2" image="$3"
+            aws ecs describe-task-definition --task-definition "$family" \
+              --query taskDefinition > current.json
+            jq --arg c "$container" --arg img "$image" '
+              .containerDefinitions |= map(if .name == $c then .image = $img else . end)
+              | del(.taskDefinitionArn, .revision, .status, .requiresAttributes,
+                    .compatibilities, .registeredAt, .registeredBy, .deregisteredAt)
+            ' current.json > next.json
+            aws ecs register-task-definition --cli-input-json file://next.json \
+              --query taskDefinition.taskDefinitionArn --output text
+          }
+          echo "api=$(register "$ECS_API_TASK_FAMILY" api '${{ steps.images.outputs.api }}')" >> "$GITHUB_OUTPUT"
+          echo "web=$(register "$ECS_WEB_TASK_FAMILY" web '${{ steps.images.outputs.web }}')" >> "$GITHUB_OUTPUT"
+
+      # Once per release, before any new API task starts. A failure here stops
+      # the workflow, so neither service is updated.
+      - name: Run database migrations
+        env:
+          API_TASK_DEFINITION: ${{ steps.taskdefs.outputs.api }}
+        run: |
+          overrides='{"containerOverrides":[{"name":"api","command":["node","node_modules/typeorm/cli.js","migration:run","-d","dist/common/database/data-source.js"]}]}'
+          result=$(aws ecs run-task \
+            --cluster "$ECS_CLUSTER" \
+            --task-definition "$API_TASK_DEFINITION" \
+            --launch-type FARGATE \
+            --started-by "gha-migrate-${GITHUB_RUN_ID}" \
+            --network-configuration "awsvpcConfiguration={subnets=[${MIGRATION_SUBNET_IDS}],securityGroups=[${MIGRATION_SECURITY_GROUP_IDS}],assignPublicIp=DISABLED}" \
+            --overrides "$overrides")
+          task=$(echo "$result" | jq -r '.tasks[0].taskArn // empty')
+          if [ -z "$task" ]; then
+            echo "::error::Migration task did not start: $(echo "$result" | jq -c '.failures')"
+            exit 1
+          fi
+          echo "Migration task: $task"
+          # The waiter gives up after 10 minutes; keep waiting up to 30.
+          for attempt in 1 2 3; do
+            aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER" --tasks "$task" && break
+          done
+          details=$(aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$task")
+          status=$(echo "$details" | jq -r '.tasks[0].lastStatus')
+          code=$(echo "$details" | jq -r '.tasks[0].containers[] | select(.name == "api") | .exitCode // "none"')
+          echo "Migration task status=${status} exitCode=${code} reason=$(echo "$details" | jq -r '.tasks[0].stoppedReason')"
+          if [ "$status" != "STOPPED" ] || [ "$code" != "0" ]; then
+            echo "::error::Database migration failed; services were not updated. Check the API log group (stream prefix api) for task ${task##*/}."
+            exit 1
+          fi
+
+      # Each service rolls back automatically if its deployment circuit
+      # breaker trips; the wait then fails and the workflow stops.
+      - name: Deploy API service
+        run: |
+          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_API_SERVICE" \
+            --task-definition '${{ steps.taskdefs.outputs.api }}' >/dev/null
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_API_SERVICE"
+          aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_API_SERVICE" \
+            --query 'services[0].deployments[0].{rollout:rolloutState,taskDefinition:taskDefinition}'
+
+      - name: Deploy web service
+        run: |
+          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_WEB_SERVICE" \
+            --task-definition '${{ steps.taskdefs.outputs.web }}' >/dev/null
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_WEB_SERVICE"
+          aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_WEB_SERVICE" \
+            --query 'services[0].deployments[0].{rollout:rolloutState,taskDefinition:taskDefinition}'
+
+      - name: Verify the deployed release
+        env:
+          API_HEALTH_URL: ${{ vars.API_HEALTH_URL }}
+          WEB_URL: ${{ vars.WEB_URL }}
+          API_TASK_DEFINITION: ${{ steps.taskdefs.outputs.api }}
+          WEB_TASK_DEFINITION: ${{ steps.taskdefs.outputs.web }}
+        run: |
+          check() {
+            for attempt in $(seq 1 10); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$1" || true)
+              case "$code" in 2??|3??) echo "$1 -> $code"; return 0 ;; esac
+              sleep 6
+            done
+            echo "::error::$1 is not healthy (last status ${code})."
+            return 1
+          }
+          check "$API_HEALTH_URL"
+          check "$WEB_URL"
+          # A rollback leaves the previous revision running; fail loudly.
+          for pair in "$ECS_API_SERVICE=$API_TASK_DEFINITION" "$ECS_WEB_SERVICE=$WEB_TASK_DEFINITION"; do
+            service="${pair%%=*}" expected="${pair#*=}"
+            running=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$service" \
+              --query 'services[0].taskDefinition' --output text)
+            if [ "$running" != "$expected" ]; then
+              echo "::error::${service} runs ${running}, expected ${expected} (rolled back?)."
+              exit 1
+            fi
+          done
+          {
+            echo "### Deployed ${GITHUB_SHA::12} to ${{ inputs.environment }}"
+            echo "- API: \`${{ steps.images.outputs.api }}\`"
+            echo "- Web: \`${{ steps.images.outputs.web }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

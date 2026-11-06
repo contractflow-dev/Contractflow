@@ -127,6 +127,16 @@ export class EnvVars {
   @IsUrl({ require_tld: false, require_protocol: true })
   S3_ENDPOINT?: string;
 
+  // Browser-reachable endpoint for presigned URLs when it differs from
+  // S3_ENDPOINT (local Docker only). Leave unset for AWS.
+  @IsOptional()
+  @Transform(({ value }) => {
+    const trimmed = trimString({ value });
+    return trimmed === '' ? undefined : trimmed;
+  })
+  @IsUrl({ require_tld: false, require_protocol: true })
+  S3_PUBLIC_ENDPOINT?: string;
+
   @IsOptional()
   @Transform(toBool)
   @IsBoolean()

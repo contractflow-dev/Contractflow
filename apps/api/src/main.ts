@@ -22,6 +22,11 @@ async function bootstrap() {
     ],
   });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  // Containers (Docker, ECS) stop tasks with SIGTERM. Without these hooks the
+  // Node process ignores it as PID 1 and is killed after the stop timeout;
+  // with them Nest stops accepting connections, closes the database pool and
+  // the S3 client (OnModuleDestroy), then exits.
+  app.enableShutdownHooks();
 
   const port = process.env.PORT ?? 3001;
   await app.listen(port, '0.0.0.0');

@@ -78,6 +78,19 @@ describe('document storage environment settings', () => {
     expect(config.S3_ENDPOINT).toBe('http://localhost:9000');
     expect(config.S3_FORCE_PATH_STYLE).toBe(true);
   });
+
+  it('accepts a separate browser-facing endpoint for local Docker', () => {
+    const config = validateEnv({
+      ...validEnvironment,
+      S3_ENDPOINT: 'http://object-storage:7070',
+      S3_PUBLIC_ENDPOINT: 'http://localhost:9000',
+    });
+
+    expect(config.S3_PUBLIC_ENDPOINT).toBe('http://localhost:9000');
+    expect(() =>
+      validateEnv({ ...validEnvironment, S3_PUBLIC_ENDPOINT: 'localhost:9000' }),
+    ).toThrow('Invalid environment configuration');
+  });
 });
 
 describe('dashboard expiry environment setting', () => {

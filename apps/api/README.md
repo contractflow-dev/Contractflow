@@ -245,8 +245,9 @@ proxies file bytes and never returns AWS credentials.
 | --- | --- | --- | --- |
 | `AWS_REGION` | yes | — | `eu-north-1` |
 | `S3_BUCKET_NAME` | yes | — | `contractflow-app-storage-191518190571` |
-| `S3_ENDPOINT` | no | unset | S3-compatible endpoint for local work, such as MinIO. Leave unset for AWS. |
-| `S3_FORCE_PATH_STYLE` | no | on when `S3_ENDPOINT` is set | |
+| `S3_ENDPOINT` | no | unset | S3-compatible endpoint for local work (the Compose `object-storage` service). Leave unset for AWS. |
+| `S3_PUBLIC_ENDPOINT` | no | unset | Endpoint written into presigned URLs when browsers reach storage at a different address than the API (the Docker app stack: API → `http://object-storage:7070`, browser → `http://localhost:9000`). Leave unset for AWS. |
+| `S3_FORCE_PATH_STYLE` | no | on when `S3_ENDPOINT` is set | `true`/`false` |
 | `DOCUMENT_MAX_UPLOAD_BYTES` | no | `26214400` (25 MB) | Up to 5 GiB (the single-PUT limit) |
 | `DOCUMENT_UPLOAD_URL_TTL_SECONDS` | no | `300` | 60–3600 |
 | `DOCUMENT_DOWNLOAD_URL_TTL_SECONDS` | no | `60` | 10–900 |
@@ -264,11 +265,16 @@ overrides it.
   `ContractFlowEcsTaskRole` (policy `ContractFlowS3AppStoragePolicy`). The SDK
   refreshes them automatically. The task needs a route to S3, either through
   NAT or through an S3 gateway VPC endpoint.
-- **Local development:** use an AWS CLI profile or SSO session, for example
-  `aws sso login --profile contractflow`, then start the API with
-  `AWS_PROFILE=contractflow`. For MinIO, set `S3_ENDPOINT` and the standard
-  `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY` in your shell, never in a
-  committed file.
+- **Local development (default):** the `object-storage` Compose service
+  (VersityGW, an S3-compatible gateway). `apps/api/.env.example` points the
+  API at it with that service's local keys. Run
+  `pnpm --filter @contractflow/api storage:init:local` once to create the
+  bucket and CORS rule; the Docker app stack does this automatically. The
+  script refuses to run without `S3_ENDPOINT`, so it cannot touch AWS.
+- **Local development against AWS:** use an AWS CLI profile or SSO session,
+  for example `aws sso login --profile contractflow`, then start the API with
+  `AWS_PROFILE=contractflow` and a non-production bucket. Never put real AWS
+  keys in any file.
 
 ### Required bucket and IAM configuration
 
@@ -395,10 +401,12 @@ Presigned URLs, credentials and file contents are never logged.
   `pnpm --filter @contractflow/api test -- src/common/storage src/modules/cross-cutting`
 - PostgreSQL integration tests (migration, scoping, lifecycle, soft delete)
   need `TEST_DATABASE_URL`: `pnpm --filter @contractflow/api test:integration`
-- An opt-in live check against a non-production bucket or MinIO runs only when
-  `TEST_S3_BUCKET` is set. It covers a presigned PUT, a tampered body and type
-  being rejected, a presigned GET and a delete:
-  `TEST_S3_BUCKET=<test-bucket> TEST_S3_REGION=eu-north-1 pnpm --filter @contractflow/api test:integration -- test/integration/storage`
+- An opt-in live check runs only when `TEST_S3_BUCKET` is set. It covers a
+  presigned PUT, a tampered body and type being rejected, a presigned GET and
+  a delete. Against the local `object-storage` service:
+  `AWS_ACCESS_KEY_ID=contractflow AWS_SECRET_ACCESS_KEY=contractflow-secret TEST_S3_BUCKET=contractflow-local TEST_S3_ENDPOINT=http://localhost:9000 pnpm --filter @contractflow/api test:integration -- test/integration/storage`
+  Against a non-production AWS bucket, drop the keys and endpoint and use an
+  AWS profile.
 
 ## Project setup
 
@@ -434,16 +442,99 @@ $ pnpm run test:cov
 
 ## Deployment
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+The API and the web app ship as two independent images built from the
+repository root. Local Docker usage is described in the root `README.md`.
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### Building the images
 
 ```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
+# API (also contains the compiled migrations and scripts)
+docker build -f apps/api/Dockerfile -t contractflow-api:<tag> .
+
+# Web: NEXT_PUBLIC_API_URL is compiled into the browser bundle, so build one
+# image per environment with that environment's public API URL.
+docker build -f apps/web/Dockerfile \
+  --build-arg NEXT_PUBLIC_API_URL=https://api.<your-domain> \
+  -t contractflow-web:<tag> .
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+| Image | Base | Runs as | Port | Command | Contents |
+| --- | --- | --- | --- | --- | --- |
+| API | `node:22-alpine` | `node` | 3001 (`PORT`) | `node dist/main` | `dist/`, production `node_modules/`, `package.json` |
+| Web | `node:22-alpine` | `node` | 3000 (`PORT`) | `node apps/web/server.js` | Next.js standalone output and static assets |
+
+Neither image contains `.env` files, sources, tests or build tooling.
+`.dockerignore` excludes them, and the API runtime stage copies only the
+three paths above.
+
+### Runtime configuration (API)
+
+All configuration comes from environment variables and is validated at
+startup (`src/config/env.validation.ts`); the process exits with a list of
+problems if anything is missing or malformed.
+
+| Variable | Production value | Notes |
+| --- | --- | --- |
+| `NODE_ENV` | `production` | Enables database SSL by default |
+| `PORT` | `3001` | |
+| `DATABASE_URL` | secret | Inject from Secrets Manager or SSM |
+| `DB_SSL` | unset or `true` | |
+| `WEB_URL` | `https://<web-domain>` | CORS origin and links in emails |
+| `CORS_ORIGIN` | optional | Defaults to `WEB_URL` |
+| `JWT_SECRET` | secret, 32+ chars | |
+| `MAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | secrets for credentials | |
+| `AWS_REGION` | `eu-north-1` | |
+| `S3_BUCKET_NAME` | `contractflow-app-storage-191518190571` | |
+| `S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_FORCE_PATH_STYLE`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | **unset** | Local development only |
+
+### ECS/Fargate
+
+- **Task role:** `ContractFlowEcsTaskRole`. The AWS SDK reads its temporary
+  credentials from the ECS container credentials endpoint automatically. See
+  "Required bucket and IAM configuration" above for the S3 (and KMS)
+  permissions it needs.
+- **Execution role:** separate from the task role. It pulls the image from
+  ECR, writes logs, and reads any secrets referenced in the task definition.
+- **Health check:** ECS ignores the image's `HEALTHCHECK`, so declare it in the
+  task definition, and point the load balancer target group at `/health`
+  (outside the `/api` prefix, unauthenticated):
+
+  ```json
+  "healthCheck": {
+    "command": ["CMD-SHELL", "wget -qO- http://127.0.0.1:3001/health || exit 1"],
+    "interval": 15, "timeout": 5, "retries": 3, "startPeriod": 30
+  }
+  ```
+
+- **Shutdown:** ECS sends `SIGTERM`, then `SIGKILL` after `stopTimeout`
+  (default 30s). `main.ts` enables Nest shutdown hooks, so the API stops
+  accepting connections, closes the database pool and S3 client, and exits
+  with code 0.
+- **Logging:** Nest logs to stdout/stderr. Use the `awslogs` (or FireLens)
+  log driver. Storage errors are logged with the S3 error code and request ID
+  only; presigned URLs and credentials are never logged.
+- **Networking:** the task needs outbound access to S3 (NAT or an S3 gateway
+  VPC endpoint), the database, and SMTP.
+
+### Database migrations
+
+Migrations never run at application startup (`migrationsRun: false`), so
+concurrent tasks cannot race. Run them once per release, before the new API
+tasks start, using the API image itself:
+
+```bash
+# Locally against a database
+docker run --rm -e DATABASE_URL=... -e DB_SSL=true contractflow-api:<tag> \
+  node node_modules/typeorm/cli.js migration:run -d dist/common/database/data-source.js
+```
+
+On ECS, run the same command as a one-off task (`aws ecs run-task` with a
+command override) using the same task definition and network configuration,
+and wait for it to exit 0 before updating the service. The Compose `migrate`
+service follows the same pattern locally.
+
+See the [NestJS deployment documentation](https://docs.nestjs.com/deployment)
+for general guidance.
 
 ## Observability
 

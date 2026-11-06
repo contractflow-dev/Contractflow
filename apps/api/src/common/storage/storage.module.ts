@@ -12,10 +12,14 @@ import { createS3Client, S3ObjectStorage } from './s3-object-storage';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
         const storageConfig = readObjectStorageConfig(config);
-        return new S3ObjectStorage(
-          createS3Client(storageConfig),
-          storageConfig,
-        );
+        const client = createS3Client(storageConfig);
+        const presignClient = storageConfig.publicEndpoint
+          ? createS3Client({
+              ...storageConfig,
+              endpoint: storageConfig.publicEndpoint,
+            })
+          : client;
+        return new S3ObjectStorage(client, storageConfig, presignClient);
       },
     },
   ],
