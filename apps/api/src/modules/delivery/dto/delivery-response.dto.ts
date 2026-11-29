@@ -2,7 +2,6 @@ import {
   EMilestoneOutstandingItemStatus,
   EMilestoneStatus,
   type ContractStage as ContractStageResponse,
-  type ContractVariation as ContractVariationResponse,
   type Milestone as MilestoneResponse,
   type MilestoneDecision as MilestoneDecisionResponse,
   type MilestoneOutstandingItem as MilestoneOutstandingItemResponse,
@@ -20,7 +19,6 @@ import type { ContractStage } from '../entities/contract-stage.entity';
 import type { MilestoneDecision } from '../entities/milestone-decision.entity';
 import type { MilestoneOutstandingItem } from '../entities/milestone-outstanding-item.entity';
 import type { ISubmissionHistoryRecord } from '../interface/milestone-workflow-persistence.interface';
-import type { ContractVariation } from '../entities/contract-variation.entity';
 import type { Milestone } from '../entities/milestone.entity';
 
 export function toContractStageResponse(
@@ -107,31 +105,6 @@ export function toMilestoneResponse(
     legacyStatus: milestone.legacyStatus ?? null,
     createdAt: toTimestamp(milestone.createdAt),
     updatedAt: toTimestamp(milestone.updatedAt),
-  };
-}
-
-export function toContractVariationResponse(
-  variation: ContractVariation,
-): ContractVariationResponse {
-  return {
-    id: variation.id,
-    contractId: variation.contractId,
-    raisedByPartyId: variation.raisedByPartyId,
-    referenceNumber: variation.referenceNumber,
-    title: variation.title,
-    description: variation.description,
-    variationType: variation.variationType,
-    status: variation.status,
-    amountDeltaMinor: toIntegerString(variation.amountDeltaMinor),
-    currencyCode: variation.currencyCode,
-    timeExtensionDays: variation.timeExtensionDays,
-    submittedAt: toNullableTimestamp(variation.submittedAt),
-    submittedById: toNullableText(variation.submittedById),
-    decidedAt: toNullableTimestamp(variation.decidedAt),
-    decidedById: toNullableText(variation.decidedById),
-    decisionNote: toNullableText(variation.decisionNote),
-    createdAt: toTimestamp(variation.createdAt),
-    updatedAt: toTimestamp(variation.updatedAt),
   };
 }
 

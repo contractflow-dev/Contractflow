@@ -495,6 +495,58 @@ describe('ContractLifecycleService', () => {
         currentValueMinor: '9223372036854775807',
       });
     });
+
+    it('refuses a manual revised end date: approved variations set it (D-05)', async () => {
+      context.contracts.findForUpdate.mockResolvedValue(
+        owned(EContractStatus.ACTIVE),
+      );
+      await expect(
+        service.update(actor.userId, actor.companyId, contract.id, {
+          revisedEndDate: '2027-03-31',
+        }),
+      ).rejects.toThrow('calculated from approved variations');
+      expect(context.contracts.save).not.toHaveBeenCalled();
+    });
+
+    it('accepts the unchanged revised end date', async () => {
+      context.contracts.findForUpdate.mockResolvedValue({
+        ...owned(EContractStatus.ACTIVE),
+        revisedEndDate: '2027-01-30',
+      });
+      await expect(
+        service.update(actor.userId, actor.companyId, contract.id, {
+          title: 'Renamed',
+          revisedEndDate: '2027-01-30',
+        }),
+      ).resolves.toMatchObject({ title: 'Renamed' });
+    });
+
+    it('fixes the original end date once the contract is active', async () => {
+      context.contracts.findForUpdate.mockResolvedValue(
+        owned(EContractStatus.ACTIVE),
+      );
+      await expect(
+        service.update(actor.userId, actor.companyId, contract.id, {
+          endDate: '2027-02-28',
+        }),
+      ).rejects.toThrow('raise a time variation');
+      await expect(
+        service.update(actor.userId, actor.companyId, contract.id, {
+          endDate: '2026-12-31',
+        }),
+      ).resolves.toBeDefined();
+    });
+
+    it('still lets a draft move its end date', async () => {
+      context.contracts.findForUpdate.mockResolvedValue(
+        owned(EContractStatus.DRAFT),
+      );
+      await expect(
+        service.update(actor.userId, actor.companyId, contract.id, {
+          endDate: '2027-02-28',
+        }),
+      ).resolves.toBeDefined();
+    });
   });
 
   it('keeps creator administration distinct from project-lead transition access', async () => {

@@ -199,10 +199,12 @@ describe("ContractWorkspace", () => {
     expect(markup).not.toContain(
       'href="/dashboards/contracts/contract-1/sites"',
     );
-    expect(markup).toContain("Daily site logs");
-    // Stages and milestones are built now, so they are no longer planned.
+    // Everything planned for the Project workspace is built now: stages,
+    // milestones, variations and daily logs. Nothing is shown as planned.
     expect(markup).not.toContain("Stages and milestones, with submission");
-    expect(markup.match(/>Planned</g)?.length).toBe(2);
+    expect(markup).not.toContain("Variations and their cost and time impact");
+    expect(markup).not.toContain("Coming to this workspace");
+    expect(markup).not.toContain(">Planned<");
     // No Team entry without team rights.
     expect(markup).not.toContain("/workspaces/project/team");
   });

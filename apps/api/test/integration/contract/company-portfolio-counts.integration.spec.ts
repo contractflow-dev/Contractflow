@@ -124,6 +124,7 @@ describe('Company portfolio counts (PostgreSQL)', () => {
     );
   }
 
+  let invoiceSequence = 0;
   async function invoice(
     contractId: string,
     issuer: ContractParty,
@@ -133,12 +134,16 @@ describe('Company portfolio counts (PostgreSQL)', () => {
   ) {
     await q(
       `INSERT INTO invoice (id, contract_id, issued_by_party_id, billed_to_party_id,
-         invoice_number, invoice_type, status, issue_date, due_date, period_start,
-         period_end, currency_code, gross_amount_minor, adjustments_total_minor,
-         net_payable_minor, amount_paid_minor, submitted_at, submitted_by_id,
-         certified_at, certified_by_id, rejection_reason)
-       VALUES ($1, $2, $3, $4, $5, 'interim', $6, $7, $8, $7, $7, 'NGN', 1000, 0,
-         1000, $9, now(), $10, now(), $10, '')`,
+         sequence, invoice_number, invoice_type, status, issue_date, due_date,
+         period_start, period_end, currency_code, gross_amount_minor,
+         adjustments_total_minor, net_payable_minor, amount_paid_minor,
+         created_by_id, submitted_at, submitted_by_id, certified_at, certified_by_id)
+       VALUES ($1, $2, $3, $4,
+         $11, $5, 'interim', $6, $7, $8, $7, $7, 'NGN', 1000, 0, 1000, $9, $10::varchar,
+         CASE WHEN $12::text = 'cancelled' THEN NULL ELSE now() END,
+         CASE WHEN $12::text = 'cancelled' THEN NULL ELSE $10::varchar END,
+         CASE WHEN $12::text IN ('certified', 'partially_paid', 'paid') THEN now() END,
+         CASE WHEN $12::text IN ('certified', 'partially_paid', 'paid') THEN $10::varchar END)`,
       [
         ulid(),
         contractId,
@@ -150,6 +155,8 @@ describe('Company portfolio counts (PostgreSQL)', () => {
         isoDate(options.dueInDays),
         options.paid ? 1000 : 0,
         member.id,
+        (invoiceSequence += 1),
+        options.status,
       ],
     );
   }
@@ -213,7 +220,7 @@ describe('Company portfolio counts (PostgreSQL)', () => {
       dueInDays: -1,
     });
     await invoice(stalled.id, partyB, partyA, memberB, {
-      status: 'approved',
+      status: 'certified',
       dueInDays: 10,
     });
     await invoice(stalled.id, partyB, partyA, memberB, {

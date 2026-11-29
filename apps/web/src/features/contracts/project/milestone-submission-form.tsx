@@ -424,7 +424,7 @@ export function MilestoneSubmissionForm({
  * A new evidence document, uploaded shared with all parties (the API accepts
  * only shared evidence) and then attached.
  */
-function EvidenceUpload({
+export function EvidenceUpload({
   project,
   onBusyChange,
   onUploaded,

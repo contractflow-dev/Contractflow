@@ -80,7 +80,15 @@ describe("contractNavigationGroups", () => {
       ],
       [
         "Project",
-        ["Project overview", "Stages", "Milestones", "Reviews", "Activity"],
+        [
+          "Project overview",
+          "Stages",
+          "Milestones",
+          "Variations",
+          "Daily logs",
+          "Reviews",
+          "Activity",
+        ],
       ],
       ["HSE", ["HSE overview", "HSE team"]],
       ["Administration", ["Role assignments"]],
@@ -108,7 +116,17 @@ describe("contractNavigationGroups", () => {
     });
     expect(named(groups)).toEqual([
       ["Contract", ["Overview", "Parties", "Documents", "Status history"]],
-      ["Project", ["Project overview", "Stages", "Milestones", "Activity"]],
+      [
+        "Project",
+        [
+          "Project overview",
+          "Stages",
+          "Milestones",
+          "Variations",
+          "Daily logs",
+          "Activity",
+        ],
+      ],
     ]);
   });
 
@@ -195,5 +213,19 @@ describe("contractBreadcrumbs", () => {
     const trail = crumbs(`${base}/workspaces/project/stages`);
     expect(trail.at(-1)?.href).toBeUndefined();
     expect(trail.slice(0, -1).every(({ href }) => href)).toBe(true);
+  });
+});
+
+describe("the Finance workspace's pages", () => {
+  it("lists Invoices and Payments for a member with a Finance role", () => {
+    expect(
+      named(
+        groupsFor({
+          workspaces: [
+            access("finance", { roles: [EClientContractRole.FINANCE_OFFICER] }),
+          ],
+        }),
+      ).find(([label]) => label === "Finance"),
+    ).toEqual(["Finance", ["Finance overview", "Invoices", "Payments"]]);
   });
 });

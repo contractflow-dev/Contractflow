@@ -221,7 +221,7 @@ export class ContractPartyRepository extends ContractScopedRepository<ContractPa
          JOIN contract_party issuer ON issuer.id = v.issued_by_party_id
          JOIN contract_party payer ON payer.id = v.billed_to_party_id
          WHERE (issuer.company_id = $1 OR payer.company_id = $1)
-           AND v.status NOT IN ('draft', 'rejected', 'paid', 'cancelled', 'void')
+           AND v.status IN ('submitted', 'certified', 'partially_paid')
            AND v.amount_paid_minor < v.net_payable_minor
        )
        SELECT

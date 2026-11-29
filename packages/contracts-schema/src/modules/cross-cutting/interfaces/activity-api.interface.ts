@@ -101,6 +101,78 @@ export const CONTRACT_ACTIVITY_ACTIONS = [
   "milestone.rejected",
   "milestone.outstanding_items_updated",
   "milestone.completed",
+  "variation.created",
+  "variation.updated",
+  "variation.submitted",
+  "variation.review_started",
+  "variation.information_requested",
+  "variation.resubmitted",
+  "variation.second_approval_requested",
+  "variation.approved",
+  "variation.rejected",
+  "variation.withdrawn",
+  "contract.value_adjusted",
+  "contract.end_date_revised",
+  "site_log.created",
+  "site_log.updated",
+  "site_log.submitted",
+  "site_log.draft_discarded",
+  "site_log.correction_started",
+  "site_log.corrected",
+  "invoice.created",
+  "invoice.updated",
+  "invoice.submitted",
+  "invoice.certified",
+  "invoice.rejected",
+  "invoice.draft_discarded",
+  "payment.recorded",
+  "payment.approved",
+  "payment.rejected",
+  "payment.cancelled",
+  "payment.receipt_confirmed",
+] as const;
+
+/** The invoice workflow's actions (Finance workspace). */
+export const INVOICE_ACTIVITY_ACTIONS = [
+  "invoice.created",
+  "invoice.updated",
+  "invoice.submitted",
+  "invoice.certified",
+  "invoice.rejected",
+  "invoice.draft_discarded",
+] as const;
+
+/** The payment workflow's actions (Finance workspace). */
+export const PAYMENT_ACTIVITY_ACTIONS = [
+  "payment.recorded",
+  "payment.approved",
+  "payment.rejected",
+  "payment.cancelled",
+  "payment.receipt_confirmed",
+] as const;
+
+/** The daily site log's own actions (Project workspace). */
+export const SITE_LOG_ACTIVITY_ACTIONS = [
+  "site_log.created",
+  "site_log.updated",
+  "site_log.submitted",
+  "site_log.draft_discarded",
+  "site_log.correction_started",
+  "site_log.corrected",
+] as const;
+
+/** The variation workflow's own actions (Project workspace). */
+export const VARIATION_ACTIVITY_ACTIONS = [
+  "variation.created",
+  "variation.updated",
+  "variation.submitted",
+  "variation.review_started",
+  "variation.information_requested",
+  "variation.resubmitted",
+  "variation.second_approval_requested",
+  "variation.approved",
+  "variation.rejected",
+  "variation.withdrawn",
 ] as const;
 
 export type ContractActivityAction = (typeof CONTRACT_ACTIVITY_ACTIONS)[number];

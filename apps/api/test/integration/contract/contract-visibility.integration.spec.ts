@@ -43,6 +43,37 @@ import { ActivityController } from '../../../src/modules/cross-cutting/controlle
 import { ActivityLogRepository } from '../../../src/modules/cross-cutting/repositories/activity-log.repository';
 import { ActivityService } from '../../../src/modules/cross-cutting/services/activity.service';
 import { DeliveryController } from '../../../src/modules/delivery/controllers/delivery.controller';
+import { VariationController } from '../../../src/modules/delivery/controllers/variation.controller';
+import { DailyLogController } from '../../../src/modules/site-operations/controllers/daily-log.controller';
+import { InvoiceController } from '../../../src/modules/financial/controllers/invoice.controller';
+import {
+  INVOICE_READER,
+  INVOICE_UNIT_OF_WORK,
+} from '../../../src/modules/financial/interface/invoice-persistence.interface';
+import {
+  InvoiceContextFactory,
+  TypeOrmInvoiceReader,
+} from '../../../src/modules/financial/repositories/invoice-context.factory';
+import { InvoiceService } from '../../../src/modules/financial/services/invoice.service';
+import {
+  DAILY_LOG_READER,
+  DAILY_LOG_UNIT_OF_WORK,
+} from '../../../src/modules/site-operations/interface/daily-log-persistence.interface';
+import {
+  DailyLogContextFactory,
+  TypeOrmDailyLogReader,
+} from '../../../src/modules/site-operations/repositories/daily-log-context.factory';
+import { DailyLogService } from '../../../src/modules/site-operations/services/daily-log.service';
+import {
+  VARIATION_WORKFLOW_READER,
+  VARIATION_WORKFLOW_UNIT_OF_WORK,
+} from '../../../src/modules/delivery/interface/variation-workflow-persistence.interface';
+import {
+  TypeOrmVariationWorkflowReader,
+  VariationWorkflowContextFactory,
+} from '../../../src/modules/delivery/repositories/variation-workflow-context.factory';
+import { VariationWorkflowService } from '../../../src/modules/delivery/services/variation-workflow.service';
+import { DocumentService } from '../../../src/modules/cross-cutting/services/document.service';
 import { ContractStageRepository } from '../../../src/modules/delivery/repositories/contract-stage.repository';
 import { ContractVariationRepository } from '../../../src/modules/delivery/repositories/contract-variation.repository';
 import { MilestoneRepository } from '../../../src/modules/delivery/repositories/milestone.repository';
@@ -57,10 +88,9 @@ import {
   MilestoneWorkflowContextFactory,
   TypeOrmMilestoneWorkflowReader,
 } from '../../../src/modules/delivery/repositories/milestone-workflow-context.factory';
-import { FinancialController } from '../../../src/modules/financial/controllers/financial.controller';
+import { PaymentController } from '../../../src/modules/financial/controllers/payment.controller';
 import { InvoiceRepository } from '../../../src/modules/financial/repositories/invoice.repository';
-import { PaymentRepository } from '../../../src/modules/financial/repositories/payment.repository';
-import { FinancialService } from '../../../src/modules/financial/services/financial.service';
+import { PaymentService } from '../../../src/modules/financial/services/payment.service';
 import { HseController } from '../../../src/modules/hse/controllers/hse.controller';
 import { HseCorrectiveActionRepository } from '../../../src/modules/hse/repositories/hse-corrective-action.repository';
 import { HseIncidentRepository } from '../../../src/modules/hse/repositories/hse-incident.repository';
@@ -187,7 +217,10 @@ describe('Contract visibility (PostgreSQL)', () => {
         ContractWorkspaceController,
         ActivityController,
         DeliveryController,
-        FinancialController,
+        VariationController,
+        DailyLogController,
+        InvoiceController,
+        PaymentController,
         HseController,
         SiteOperationsController,
       ],
@@ -204,7 +237,6 @@ describe('Contract visibility (PostgreSQL)', () => {
         MilestoneRepository,
         ContractVariationRepository,
         InvoiceRepository,
-        PaymentRepository,
         HseIncidentRepository,
         HseInspectionRepository,
         HseCorrectiveActionRepository,
@@ -219,6 +251,44 @@ describe('Contract visibility (PostgreSQL)', () => {
         DeliveryService,
         MilestoneReadService,
         MilestoneWorkflowService,
+        VariationWorkflowService,
+        DailyLogService,
+        InvoiceService,
+        {
+          provide: INVOICE_READER,
+          useValue: new TypeOrmInvoiceReader(dataSource.manager),
+        },
+        {
+          provide: INVOICE_UNIT_OF_WORK,
+          useValue: new TypeOrmUnitOfWork(
+            dataSource,
+            new InvoiceContextFactory(),
+          ),
+        },
+        {
+          provide: DAILY_LOG_READER,
+          useValue: new TypeOrmDailyLogReader(dataSource.manager),
+        },
+        {
+          provide: DAILY_LOG_UNIT_OF_WORK,
+          useValue: new TypeOrmUnitOfWork(
+            dataSource,
+            new DailyLogContextFactory(),
+          ),
+        },
+        {
+          provide: VARIATION_WORKFLOW_READER,
+          useValue: new TypeOrmVariationWorkflowReader(dataSource.manager),
+        },
+        {
+          provide: VARIATION_WORKFLOW_UNIT_OF_WORK,
+          useValue: new TypeOrmUnitOfWork(
+            dataSource,
+            new VariationWorkflowContextFactory(),
+          ),
+        },
+        // Only the second approver's evidence link uses it; not reached here.
+        { provide: DocumentService, useValue: {} },
         {
           provide: MILESTONE_WORKFLOW_READER,
           useValue: new TypeOrmMilestoneWorkflowReader(dataSource.manager),
@@ -230,7 +300,7 @@ describe('Contract visibility (PostgreSQL)', () => {
             new MilestoneWorkflowContextFactory(),
           ),
         },
-        FinancialService,
+        PaymentService,
         HseService,
         SiteOperationsService,
         {

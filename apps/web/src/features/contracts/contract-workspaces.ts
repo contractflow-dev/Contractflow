@@ -23,7 +23,7 @@ export const CONTRACT_WORKSPACES: Array<{
     purpose:
       "Delivery of the contract: its stages, milestones, variations and the contractor's daily site logs, shared between the client's project team and the contractor's.",
     sections: ["overview", "sites", "documents", "history"],
-    planned: ["Variations and their cost and time impact", "Daily site logs"],
+    planned: [],
   },
   {
     id: "hse",
@@ -42,22 +42,34 @@ export const CONTRACT_WORKSPACES: Array<{
     id: "finance",
     label: "Finance",
     purpose:
-      "The money side of the contract: invoices, certification and payments.",
+      "The money side of the contract: the contractor's invoices for approved payment milestones, their certification by the client, and the payments that settle them.",
     sections: ["documents", "history"],
-    planned: ["Invoices", "Certification", "Payments"],
+    planned: [],
   },
 ];
 
 /**
- * A workspace's screens. Stages, milestones, reviews and activity belong to
- * the Project workspace only.
+ * A workspace's screens. Stages, milestones, variations, daily logs, reviews
+ * and activity belong to the Project workspace; invoices and payments to
+ * Finance.
  */
 export type ContractWorkspaceView =
-  "overview" | "team" | "stages" | "milestones" | "reviews" | "activity";
+  | "overview"
+  | "team"
+  | "stages"
+  | "milestones"
+  | "variations"
+  | "daily-logs"
+  | "reviews"
+  | "activity"
+  | "invoices"
+  | "payments";
 
 export const PROJECT_WORKSPACE_VIEWS: readonly ContractWorkspaceView[] = [
   "stages",
   "milestones",
+  "variations",
+  "daily-logs",
   "reviews",
   "activity",
 ];

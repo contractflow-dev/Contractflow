@@ -182,6 +182,29 @@ export class DocumentService {
     return this.downloadUrl(scope, document, versionId, actor);
   }
 
+  /**
+   * A download link for one version of a contract document attached to a
+   * record the calling module has already authorized the caller for, such as
+   * a variation's supporting documents for its client second approver, who
+   * holds no workspace role. The document must belong to the contract and be
+   * visible to the scope company; the download is recorded like any other.
+   */
+  async createAttachedDownloadUrl(
+    scope: IContractCompanyScope,
+    actor: ICompanyDocumentActor,
+    documentId: string,
+    versionId: string,
+  ): Promise<DocumentDownloadUrl> {
+    const document = await this.persistence.documents.findVisible(
+      scope,
+      documentId,
+    );
+    if (!document) {
+      throw new NotFoundException('Document was not found');
+    }
+    return this.downloadUrl(scope, document, versionId, actor);
+  }
+
   // -------------------------------------------------------------------------
   // Uploads
   // -------------------------------------------------------------------------

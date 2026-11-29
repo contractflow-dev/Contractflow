@@ -43,6 +43,7 @@ export const noPermissions: ProjectPermissions = {
   canChangePlan: false,
   canOperateAsPlanner: false,
   canSubmit: false,
+  canWriteLogs: false,
   statusNotice: null,
 };
 

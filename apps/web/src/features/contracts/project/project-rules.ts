@@ -39,6 +39,11 @@ export interface ProjectPermissions {
   /** Start milestones and submit work. */
   canSubmit: boolean;
   /**
+   * Write and submit daily site logs: the contractor's Project Lead or Site
+   * Supervisor, while the contract is active or in its defects period.
+   */
+  canWriteLogs: boolean;
+  /**
    * Why the contract's status limits changes, or null when it doesn't. Shown
    * once, above the workspace's content.
    */
@@ -111,6 +116,14 @@ export function projectPermissions({
       (!hasLifecycle || contractStatus === EContractStatus.DRAFT),
     canOperateAsPlanner: isPlanner && allowed.operation,
     canSubmit: isSubmitter && allowed.operation,
+    canWriteLogs:
+      !!partyType &&
+      !clientSide &&
+      !archived &&
+      (roles.includes(EContractorContractRole.CONTRACTOR_PROJECT_LEAD) ||
+        roles.includes(EContractorContractRole.CONTRACTOR_SITE_SUPERVISOR)) &&
+      (contractStatus === EContractStatus.ACTIVE ||
+        contractStatus === EContractStatus.DEFECTS_LIABILITY),
     statusNotice: archived
       ? "This contract is archived: its stages and milestones can be read but not changed."
       : contractStatus === EContractStatus.DRAFT

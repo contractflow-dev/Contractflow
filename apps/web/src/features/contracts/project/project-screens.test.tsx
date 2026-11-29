@@ -45,6 +45,44 @@ vi.mock("@/services/deliveryApi", () => ({
 vi.mock("@/services/contractApi", () => ({
   useGetContractActivityQuery: mocks.activity,
 }));
+vi.mock("@/services/dailyLogsApi", () => ({
+  useGetDailyLogCalendarQuery: () => ({
+    isLoading: false,
+    currentData: {
+      fromDay: "2027-01-04",
+      toDay: "2027-01-10",
+      today: "2027-01-10",
+      days: [
+        {
+          logDate: "2027-01-10",
+          contractSiteId: "site-1",
+          logId: null,
+          status: null,
+          missing: true,
+        },
+      ],
+      missingCount: 1,
+    },
+  }),
+}));
+vi.mock("@/services/variationsApi", () => ({
+  useGetContractVariationSummaryQuery: () => ({
+    isLoading: false,
+    currentData: {
+      currencyCode: "NGN",
+      originalValueMinor: "45000000000",
+      currentValueMinor: "48000000000",
+      endDate: "2027-11-30",
+      revisedEndDate: "2027-12-30",
+      approvedCount: 1,
+      pendingCount: 1,
+      approvedAmountMinor: "3000000000",
+      pendingAmountMinor: "500000000",
+      approvedTimeDays: 30,
+      pendingTimeDays: 0,
+    },
+  }),
+}));
 vi.mock("@/hooks/use-user-time-zone", () => ({ useUserTimeZone: () => "UTC" }));
 
 const waiting = {

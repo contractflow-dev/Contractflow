@@ -26,20 +26,29 @@ export enum EInvoiceType{
     PROFORMA = 'proforma',
     MISCELLANEOUS = 'miscellaneous'
 }
-export enum EInvoiceStatus{
-    DRAFT = 'draft',
-    ISSUED = 'issued',
-    SUBMITTED = 'submitted',
-    PENDING_APPROVAL = 'pending_approval',
-    APPROVED = 'approved',
-    REJECTED = 'rejected',
-    PAID = 'paid',
-    PARTIALLY_PAID = 'partially_paid',
-    OVERDUE = 'overdue',
-    DISPUTED = 'disputed',
-    CANCELLED = 'cancelled',
-    VOID = 'void'
+/**
+ * An invoice's place in its life. The contractor's finance role drafts and
+ * submits it; the client's finance role certifies or rejects it. A rejected
+ * invoice stays on file and a new one resubmits it. Payments (next) move a
+ * certified invoice to partly paid and paid.
+ */
+export enum EInvoiceStatus {
+  DRAFT = "draft",
+  SUBMITTED = "submitted",
+  CERTIFIED = "certified",
+  REJECTED = "rejected",
+  CANCELLED = "cancelled",
+  PARTIALLY_PAID = "partially_paid",
+  PAID = "paid",
 }
+
+/** Statuses whose lines count as billed. */
+export const BILLED_INVOICE_STATUSES: readonly EInvoiceStatus[] = [
+  EInvoiceStatus.SUBMITTED,
+  EInvoiceStatus.CERTIFIED,
+  EInvoiceStatus.PARTIALLY_PAID,
+  EInvoiceStatus.PAID,
+];
 export enum EPaymentMethod{
     BANK_TRANSFER = 'bank_transfer',
     CHEQUE = 'cheque',
@@ -51,16 +60,24 @@ export enum EPaymentMethod{
     ESCROW = 'escrow',
     OTHER = 'other'
 }
-export enum EPaymentStatus{
-    PENDING = 'pending',
-    INITIATED = 'initiated',
-    PROCESSING = 'processing',
-    AUTHORIZED = 'authorized',
-    COMPLETED = 'completed',
-    PARTIALLY_PAID = 'partially_paid',
-    FAILED = 'failed',
-    REVERSED = 'reversed',
-    DISPUTED = 'disputed',
-    CANCELLED = 'cancelled',
-    HOLD = 'hold'
+/**
+ * A payment's place in its life: the client's finance role records it, a
+ * Finance Director other than the recorder approves or rejects it, and the
+ * contractor's finance role confirms receipt. Only a received payment counts
+ * towards the invoice's amount paid. The recorder can cancel it before it is
+ * decided.
+ */
+export enum EPaymentStatus {
+  PENDING_APPROVAL = "pending_approval",
+  APPROVED = "approved",
+  REJECTED = "rejected",
+  CANCELLED = "cancelled",
+  RECEIVED = "received",
 }
+
+/** Payments that hold part of an invoice's net payable. */
+export const OPEN_PAYMENT_STATUSES: readonly EPaymentStatus[] = [
+  EPaymentStatus.PENDING_APPROVAL,
+  EPaymentStatus.APPROVED,
+  EPaymentStatus.RECEIVED,
+];

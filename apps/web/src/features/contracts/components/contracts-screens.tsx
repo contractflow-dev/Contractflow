@@ -5,6 +5,7 @@ import { useId, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { ContractLifecycleManagement } from "./contract-lifecycle-management";
 import {
+  EPartyType,
   EContractSortField,
   EContractStatus,
   ESortOrder,
@@ -82,6 +83,7 @@ import {
   SubcontractsSection,
 } from "./related-contracts";
 import { ContractWorkspacesCard } from "./contract-workspace-screens";
+import { VariationApprovalsCard } from "./variation-approvals";
 import { ContractWorkspaceManagement } from "./contract-workspace-management";
 import {
   ArchivedContractNotice,
@@ -724,7 +726,12 @@ export function ContractDetail({
   contractId: string;
   section: ContractSection;
   /** The signed-in member, so the activity timeline can say "You". */
-  viewer?: { membershipId: string; companyName: string };
+  viewer?: {
+    membershipId: string;
+    companyName: string;
+    /** A Company Administrator, who may give variations' second approval. */
+    canManageCompany?: boolean;
+  };
 }) {
   const searchParams = useSearchParams();
   const target = parseActivityTarget(searchParams);
@@ -886,15 +893,28 @@ export function ContractDetail({
                 value={formatCalendarDate(contract.startDate)}
               />
               <DetailValue
-                label={
-                  contract.revisedEndDate ? "Revised end date" : "End date"
+                label="Original end date"
+                value={formatCalendarDate(contract.endDate)}
+              />
+              {/* Set by approved variations only (decision D-05). */}
+              <DetailValue
+                label="Revised end date"
+                value={
+                  contract.revisedEndDate
+                    ? formatCalendarDate(contract.revisedEndDate)
+                    : "No approved time change"
                 }
-                value={formatCalendarDate(
-                  contract.revisedEndDate || contract.endDate,
-                )}
               />
             </CardContent>
           </Card>
+          {viewer?.canManageCompany &&
+          detail.membership.partyType === EPartyType.AWARDING &&
+          !contract.deletedAt ? (
+            <VariationApprovalsCard
+              companyId={companyId}
+              contractId={contractId}
+            />
+          ) : null}
           {/* Archiving revoked every role: nobody can enter a workspace. */}
           {contract.deletedAt ? null : (
             <ContractWorkspacesCard

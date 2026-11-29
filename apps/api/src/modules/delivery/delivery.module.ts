@@ -3,14 +3,22 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { TypeOrmUnitOfWork } from '../../common/database/typeorm-unit-of-work';
 import { ContractModule } from '../contract/contract-module';
+import { CrossCuttingModule } from '../cross-cutting/cross-cutting.module';
 import { IdentityModule } from '../identity/identity.module';
 import { DeliveryController } from './controllers/delivery.controller';
+import { VariationController } from './controllers/variation.controller';
 import { ContractStage } from './entities/contract-stage.entity';
 import { ContractStageHistory } from './entities/contract-stage-history.entity';
 import { LifecycleTemplate } from './entities/lifecycle-template.entity';
 import { LifecycleTemplateStage } from './entities/lifecycle-template-stage.entity';
 import { LifecycleTemplateVersion } from './entities/lifecycle-template-version.entity';
 import { ContractVariation } from './entities/contract-variation.entity';
+import {
+  ContractVariationApproval,
+  ContractVariationEvidence,
+  ContractVariationHistory,
+  ContractVariationImpact,
+} from './entities/contract-variation-records.entity';
 import { MilestoneDecision } from './entities/milestone-decision.entity';
 import { MilestoneOutstandingItem } from './entities/milestone-outstanding-item.entity';
 import { MilestoneSubmissionEvidence } from './entities/milestone-submission-evidence.entity';
@@ -22,6 +30,11 @@ import {
   MILESTONE_WORKFLOW_UNIT_OF_WORK,
   type IMilestoneWorkflowContext,
 } from './interface/milestone-workflow-persistence.interface';
+import {
+  VARIATION_WORKFLOW_READER,
+  VARIATION_WORKFLOW_UNIT_OF_WORK,
+  type IVariationWorkflowContext,
+} from './interface/variation-workflow-persistence.interface';
 import { ContractStageRepository } from './repositories/contract-stage.repository';
 import { ContractVariationRepository } from './repositories/contract-variation.repository';
 import { MilestoneRepository } from './repositories/milestone.repository';
@@ -36,9 +49,14 @@ import {
   MilestoneWorkflowContextFactory,
   TypeOrmMilestoneWorkflowReader,
 } from './repositories/milestone-workflow-context.factory';
+import {
+  TypeOrmVariationWorkflowReader,
+  VariationWorkflowContextFactory,
+} from './repositories/variation-workflow-context.factory';
 import { DeliveryService } from './services/delivery.service';
 import { MilestoneReadService } from './services/milestone-read.service';
 import { MilestoneWorkflowService } from './services/milestone-workflow.service';
+import { VariationWorkflowService } from './services/variation-workflow.service';
 
 @Module({
   imports: [
@@ -50,6 +68,10 @@ import { MilestoneWorkflowService } from './services/milestone-workflow.service'
       LifecycleTemplateStage,
       Milestone,
       ContractVariation,
+      ContractVariationImpact,
+      ContractVariationEvidence,
+      ContractVariationApproval,
+      ContractVariationHistory,
       MilestoneSubmission,
       MilestoneSubmissionEvidence,
       MilestoneDecision,
@@ -58,12 +80,14 @@ import { MilestoneWorkflowService } from './services/milestone-workflow.service'
     ]),
     ContractModule,
     IdentityModule,
+    CrossCuttingModule,
   ],
-  controllers: [DeliveryController],
+  controllers: [DeliveryController, VariationController],
   providers: [
     DeliveryService,
     MilestoneReadService,
     MilestoneWorkflowService,
+    VariationWorkflowService,
     ContractStageRepository,
     MilestoneRepository,
     ContractVariationRepository,
@@ -79,6 +103,21 @@ import { MilestoneWorkflowService } from './services/milestone-workflow.service'
           dataSource,
           new MilestoneWorkflowContextFactory(),
         ),
+      inject: [DataSource],
+    },
+    {
+      provide: VARIATION_WORKFLOW_UNIT_OF_WORK,
+      useFactory: (dataSource: DataSource) =>
+        new TypeOrmUnitOfWork<IVariationWorkflowContext>(
+          dataSource,
+          new VariationWorkflowContextFactory(),
+        ),
+      inject: [DataSource],
+    },
+    {
+      provide: VARIATION_WORKFLOW_READER,
+      useFactory: (dataSource: DataSource) =>
+        new TypeOrmVariationWorkflowReader(dataSource.manager),
       inject: [DataSource],
     },
     {

@@ -2,6 +2,10 @@
 
 import Link from "next/link";
 import {
+  RiBankCardLine,
+  RiBillLine,
+  RiCalendarCheckLine,
+  RiExchangeFundsLine,
   RiArrowRightLine,
   RiBuilding2Line,
   RiFileList3Line,
@@ -75,6 +79,10 @@ export const STATUS_CHANGE_ACTION = "contract.status_transitioned";
 type ActivityCategory =
   | "contract"
   | "project"
+  | "variations"
+  | "siteLogs"
+  | "invoices"
+  | "payments"
   | "documents"
   | "roles"
   | "parties"
@@ -87,6 +95,10 @@ const CATEGORY: Record<
 > = {
   contract: { label: "Contract", icon: RiFileList3Line },
   project: { label: "Stages and milestones", icon: RiFlagLine },
+  variations: { label: "Variations", icon: RiExchangeFundsLine },
+  siteLogs: { label: "Daily site logs", icon: RiCalendarCheckLine },
+  invoices: { label: "Invoices", icon: RiBillLine },
+  payments: { label: "Payments", icon: RiBankCardLine },
   documents: { label: "Documents", icon: RiFileTextLine },
   roles: { label: "Roles", icon: RiUserSettingsLine },
   parties: { label: "Parties", icon: RiBuilding2Line },
@@ -137,11 +149,51 @@ const ACTION_LABEL: Record<string, string> = {
   "milestone.rejected": "Milestone rejected",
   "milestone.outstanding_items_updated": "Outstanding work accepted",
   "milestone.completed": "Milestone completed",
+  "variation.created": "Variation drafted",
+  "variation.updated": "Variation changed",
+  "variation.submitted": "Variation submitted",
+  "variation.review_started": "Variation review started",
+  "variation.information_requested":
+    "More information requested on a variation",
+  "variation.resubmitted": "Variation resubmitted",
+  "variation.second_approval_requested": "Variation sent for second approval",
+  "variation.approved": "Variation approved",
+  "variation.rejected": "Variation rejected",
+  "variation.withdrawn": "Variation withdrawn",
+  "contract.value_adjusted": "Contract value changed by a variation",
+  "contract.end_date_revised": "Revised end date changed by a variation",
+  "site_log.created": "Daily log started",
+  "site_log.updated": "Daily log changed",
+  "site_log.submitted": "Daily log submitted",
+  "site_log.draft_discarded": "Draft daily log discarded",
+  "site_log.correction_started": "Daily log correction started",
+  "site_log.corrected": "Corrected daily log submitted",
+  "invoice.created": "Invoice drafted",
+  "invoice.updated": "Draft invoice changed",
+  "invoice.submitted": "Invoice submitted",
+  "invoice.certified": "Invoice certified",
+  "invoice.rejected": "Invoice rejected",
+  "invoice.draft_discarded": "Draft invoice discarded",
+  "payment.recorded": "Payment recorded",
+  "payment.approved": "Payment approved",
+  "payment.rejected": "Payment rejected",
+  "payment.cancelled": "Payment cancelled",
+  "payment.receipt_confirmed": "Payment receipt confirmed",
 };
 
 /** The category an action belongs to, from its name. */
 export function activityCategory(action: string): ActivityCategory {
   if (action.startsWith("document.")) return "documents";
+  if (action.startsWith("site_log.")) return "siteLogs";
+  if (action.startsWith("invoice.")) return "invoices";
+  if (action.startsWith("payment.")) return "payments";
+  if (
+    action.startsWith("variation.") ||
+    action === "contract.value_adjusted" ||
+    action === "contract.end_date_revised"
+  ) {
+    return "variations";
+  }
   if (action.startsWith("stage.") || action.startsWith("milestone.")) {
     return "project";
   }

@@ -35,8 +35,8 @@ import { ParseUlidPipe } from '../../../common/pipes/parse-ulid.pipe';
 
 /**
  * Project workspace delivery: stages and milestones (planning, submissions,
- * decisions and outstanding work) and variations. The company and contract
- * come from the headers; the services decide access.
+ * decisions and outstanding work). Variations have their own controller.
+ * The company and contract come from the headers; the services decide access.
  */
 @Controller('contract')
 @UseGuards(CompanyContextGuard, ContractContextGuard)
@@ -305,33 +305,6 @@ export class DeliveryController {
     return this.milestones.listOutstandingItems(
       { userId: user.id, companyId, contractId },
       milestoneId,
-    );
-  }
-
-  // --- Variations ----------------------------------------------------------
-
-  @Get('variations')
-  listVariations(
-    @CurrentUser() user: AuthenticatedUser,
-    @CurrentCompanyId() companyId: string,
-    @CurrentContractId() contractId: string,
-    @Query() query: PaginationQueryDto,
-  ) {
-    return this.delivery.variations.list(user.id, companyId, contractId, query);
-  }
-
-  @Get('variations/:variationId')
-  getVariation(
-    @CurrentUser() user: AuthenticatedUser,
-    @CurrentCompanyId() companyId: string,
-    @CurrentContractId() contractId: string,
-    @Param('variationId', ParseUlidPipe) variationId: string,
-  ) {
-    return this.delivery.variations.get(
-      user.id,
-      companyId,
-      contractId,
-      variationId,
     );
   }
 }

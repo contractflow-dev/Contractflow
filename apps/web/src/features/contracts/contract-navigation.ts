@@ -1,6 +1,10 @@
 import {
+  RiBankCardLine,
   RiBarChartBoxLine,
+  RiBillLine,
+  RiCalendarCheckLine,
   RiDashboardLine,
+  RiExchangeFundsLine,
   RiFileCheckLine,
   RiFlagLine,
   RiFolderLine,
@@ -56,8 +60,19 @@ const PROJECT_PAGES: ReadonlyArray<{
 }> = [
   { view: "stages", label: "Stages", icon: RiListCheck3 },
   { view: "milestones", label: "Milestones", icon: RiFlagLine },
+  { view: "variations", label: "Variations", icon: RiExchangeFundsLine },
+  { view: "daily-logs", label: "Daily logs", icon: RiCalendarCheckLine },
   { view: "reviews", label: "Reviews", icon: RiFileCheckLine },
   { view: "activity", label: "Activity", icon: RiTaskLine },
+];
+
+const FINANCE_PAGES: ReadonlyArray<{
+  view: ContractWorkspaceView;
+  label: string;
+  icon: AppNavItem["icon"];
+}> = [
+  { view: "invoices", label: "Invoices", icon: RiBillLine },
+  { view: "payments", label: "Payments", icon: RiBankCardLine },
 ];
 
 /**
@@ -133,6 +148,15 @@ export function contractNavigationGroups({
     if (id === "project") {
       for (const page of PROJECT_PAGES) {
         if (page.view === "reviews" && !canReviewMilestones) continue;
+        items.push({
+          href: contractWorkspaceHref(contractId, id, page.view),
+          label: page.label,
+          icon: page.icon,
+        });
+      }
+    }
+    if (id === "finance") {
+      for (const page of FINANCE_PAGES) {
         items.push({
           href: contractWorkspaceHref(contractId, id, page.view),
           label: page.label,

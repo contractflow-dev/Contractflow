@@ -3,7 +3,6 @@ import type {
   ContractSite as ContractSiteResponse,
   InventoryItem as InventoryItemResponse,
   InventoryTransaction as InventoryTransactionResponse,
-  SiteDailyLog as SiteDailyLogResponse,
 } from '@contractflow/contracts-schema';
 import { ContractAccessService } from '../../contract/services/contract-access.service';
 import { ContractResourceReader } from '../../contract/services/contract-resource-reader';
@@ -11,24 +10,21 @@ import {
   toContractSiteResponse,
   toInventoryItemResponse,
   toInventoryTransactionResponse,
-  toSiteDailyLogResponse,
 } from '../dto/site-operations-response.dto';
 import type { ContractSite } from '../entities/contract-site.entity';
 import type { InventoryItem } from '../entities/inventory-item.entity';
 import type { InventoryTransaction } from '../entities/inventory-transaction.entity';
-import type { SiteDailyLog } from '../entities/site-daily-log.entity';
 import { ContractSiteRepository } from '../repositories/contract-site.repository';
 import { InventoryItemRepository } from '../repositories/inventory-item.repository';
 import { InventoryTransactionRepository } from '../repositories/inventory-transaction.repository';
-import { SiteDailyLogRepository } from '../repositories/site-daily-log.repository';
 
+/**
+ * Generic Project workspace readers for sites and inventory. Daily logs have
+ * their own workflow service (`DailyLogService`).
+ */
 @Injectable()
 export class SiteOperationsService {
   readonly sites: ContractResourceReader<ContractSite, ContractSiteResponse>;
-  readonly dailyLogs: ContractResourceReader<
-    SiteDailyLog,
-    SiteDailyLogResponse
-  >;
   readonly inventoryItems: ContractResourceReader<
     InventoryItem,
     InventoryItemResponse
@@ -41,7 +37,6 @@ export class SiteOperationsService {
   constructor(
     access: ContractAccessService,
     sites: ContractSiteRepository,
-    dailyLogs: SiteDailyLogRepository,
     inventoryItems: InventoryItemRepository,
     inventoryTransactions: InventoryTransactionRepository,
   ) {
@@ -51,13 +46,6 @@ export class SiteOperationsService {
       'project',
       'Site',
       toContractSiteResponse,
-    );
-    this.dailyLogs = new ContractResourceReader(
-      access,
-      dailyLogs,
-      'project',
-      'Daily log',
-      toSiteDailyLogResponse,
     );
     this.inventoryItems = new ContractResourceReader(
       access,

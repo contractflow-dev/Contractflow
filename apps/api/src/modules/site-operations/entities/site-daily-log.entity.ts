@@ -1,77 +1,107 @@
-import { Entity, Column, ManyToOne, JoinColumn } from "typeorm";
-import { Contract } from "../../contract/entities/contract.entity";
-import { ContractSite } from "./contract-site.entity";
-import { ContractParty } from "../../contract/entities/contract-party.entity";
-import { CompanyUser } from "../../identity/entities/company-user.entity";
-import { BaseCustomEntity } from "../../cross-cutting/entities/base-custom.entity";
-import { ISiteDailyLogEntity } from "../interface/site-daily-log.interface";
-import { ESiteStatus, EWeatherCondition } from "@contractflow/contracts-schema";
+import { Entity, Column, ManyToOne, JoinColumn } from 'typeorm';
+import {
+  ESiteDailyLogStatus,
+  EWeatherCondition,
+} from '@contractflow/contracts-schema';
+import { Contract } from '../../contract/entities/contract.entity';
+import { ContractParty } from '../../contract/entities/contract-party.entity';
+import { BaseCustomEntity } from '../../cross-cutting/entities/base-custom.entity';
+import { CompanyUser } from '../../identity/entities/company-user.entity';
+import { ContractSite } from './contract-site.entity';
 
+/**
+ * One day's log for one site, written by the contractor. A submitted log
+ * never changes (trigger site_daily_log_fixed): a correction is a new
+ * version that supersedes it.
+ */
+@Entity('site_daily_log')
+export class SiteDailyLog extends BaseCustomEntity {
+  @Column({ name: 'contract_id', type: 'varchar', length: 26 })
+  contractId!: string;
+  @ManyToOne(() => Contract, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'contract_id', referencedColumnName: 'id' })
+  contract!: Contract;
 
-@Entity("site_daily_log")
-export class SiteDailyLog extends BaseCustomEntity implements ISiteDailyLogEntity{
+  @Column({ name: 'contract_site_id', type: 'varchar', length: 26 })
+  contractSiteId!: string;
+  @ManyToOne(() => ContractSite, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'contract_site_id', referencedColumnName: 'id' })
+  contractSite!: ContractSite;
 
-    @Column({name: "contract_id", type: "varchar", length: 26})
-    contractId!: string
-    @ManyToOne(() => Contract, {onDelete:"CASCADE"})
-    @JoinColumn({name:"contract_id", referencedColumnName: "id"})
-    contract!: Contract 
+  /** The contractor's party, which wrote the log. */
+  @Column({ name: 'contract_party_id', type: 'varchar', length: 26 })
+  contractPartyId!: string;
+  @ManyToOne(() => ContractParty, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'contract_party_id', referencedColumnName: 'id' })
+  contractParty!: ContractParty;
 
-    @Column({name: "contract_site_id", type: "varchar", length: 26})
-    contractSiteId!: string
-    @ManyToOne(() => ContractSite, {onDelete:"CASCADE"})
-    @JoinColumn({name:"contract_site_id", referencedColumnName: "id"})
-    contractSite!: ContractSite   
+  @Column({ name: 'log_date', type: 'date' })
+  logDate!: string;
 
-    @Column({name: "contract_party_id", type: "varchar", length: 26})
-    contractPartyId!: string
-    @ManyToOne(() => ContractParty, {onDelete:"CASCADE"})
-    @JoinColumn({name:"contract_party_id", referencedColumnName: "id"})
-    contractParty!: ContractParty 
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: ESiteDailyLogStatus,
+    enumName: 'site_daily_log_status_enum',
+  })
+  status!: ESiteDailyLogStatus;
 
-    @Column({name: "log_date", type: "date"})
-    logDate!: Date
+  @Column({ name: 'version', type: 'int' })
+  version!: number;
 
-    @Column({name:"weather_condition", type:"enum", enum: EWeatherCondition})
-    weatherCondition!: EWeatherCondition
+  @Column({
+    name: 'supersedes_log_id',
+    type: 'varchar',
+    length: 26,
+    nullable: true,
+  })
+  supersedesLogId!: string | null;
 
-    @Column({name:"temperature_celsius", type: "smallint"})
-    temperatureCelsius!: number
+  @Column({ name: 'correction_reason', type: 'text', nullable: true })
+  correctionReason!: string | null;
 
-    @Column({name: "weather_delay_minutes", type: "int"})
-    weatherDelayMinutes!: number
+  @Column({
+    name: 'weather_condition',
+    type: 'enum',
+    enum: EWeatherCondition,
+  })
+  weatherCondition!: EWeatherCondition;
 
-    @Column({name: "work_performed", type: "text"})
-    workPerformed!: string 
+  @Column({ name: 'temperature_celsius', type: 'smallint', nullable: true })
+  temperatureCelsius!: number | null;
 
-    @Column({name: "work_planned_next", type: "text"})
-    workPlannedNext!: string
+  @Column({ name: 'weather_delay_minutes', type: 'int' })
+  weatherDelayMinutes!: number;
 
-    @Column({name: "issues_and_delays", type: "text"})
-    issuesAndDelays!: string
+  @Column({ name: 'delay_minutes', type: 'int' })
+  delayMinutes!: number;
 
-    @Column({name:"status", type:"enum", enum:ESiteStatus})
-    status!: ESiteStatus
+  @Column({ name: 'delay_cause', type: 'text', nullable: true })
+  delayCause!: string | null;
 
-    @Column({name: "submitted_at", type: "timestamptz"})
-    submittedAt!: Date
+  @Column({ name: 'work_performed', type: 'text' })
+  workPerformed!: string;
 
-    @Column({name: "submitted_by_id", type: "varchar", length: 26})
-    submittedById!: string
-    @ManyToOne(() => CompanyUser, {onDelete:"CASCADE"})
-    @JoinColumn({name:"submitted_by_id", referencedColumnName: "id"})
-    companyUser!: CompanyUser 
+  @Column({ name: 'work_planned_next', type: 'text', nullable: true })
+  workPlannedNext!: string | null;
 
-    @Column({name: "approved_at", type: "timestamptz"})
-    approvedAt!: Date
+  @Column({ name: 'issues_and_delays', type: 'text', nullable: true })
+  issuesAndDelays!: string | null;
 
-    @Column({name: "approved_by_id", type: "varchar", length: 26})
-    approvedById!: string
-    @ManyToOne(() => CompanyUser, {onDelete:"CASCADE"})
-    @JoinColumn({name:"approved_by_id", referencedColumnName: "id"})
-    approvedCompanyUser!: CompanyUser 
+  @Column({ name: 'created_by_id', type: 'varchar', length: 26 })
+  createdById!: string;
 
-    @Column({name: "rejection_reason", type: "text"})
-    rejectionReason!: string
-    
+  @Column({ name: 'submitted_at', type: 'timestamptz', nullable: true })
+  submittedAt!: Date | null;
+
+  @Column({
+    name: 'submitted_by_id',
+    type: 'varchar',
+    length: 26,
+    nullable: true,
+  })
+  submittedById!: string | null;
+  @ManyToOne(() => CompanyUser, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'submitted_by_id', referencedColumnName: 'id' })
+  companyUser!: CompanyUser | null;
 }

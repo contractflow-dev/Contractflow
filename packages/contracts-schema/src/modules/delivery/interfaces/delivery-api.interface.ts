@@ -5,8 +5,11 @@ import type {
 import type { MinorAmount } from "../../../common/money/minor-amount.js";
 import type { ECurrencyCode } from "../../identity/enums/identity.enum.js";
 import type {
+  EContractVariationCategory,
   EContractVariationStatus,
-  EContractVariationType,
+  EVariationApprovalStep,
+  EVariationDecision,
+  EVariationHistoryAction,
   EMilestoneDecisionType,
   EMilestoneOutstandingItemStatus,
   EMilestoneStatus,
@@ -102,27 +105,208 @@ export interface Milestone {
   updatedAt: TimestampString;
 }
 
-/** `GET /contract/variations`, Project workspace. */
+/**
+ * `GET /contract/variations`: a variation, Project workspace. Amounts are in
+ * the contract's currency; time is in calendar days. A draft is visible to
+ * the company that raised it only.
+ */
 export interface ContractVariation {
   id: string;
   contractId: string;
   raisedByPartyId: string;
+  /** `VAR-001`, unique on the contract. */
   referenceNumber: string;
+  sequence: number;
   title: string;
   description: string;
-  variationType: EContractVariationType;
+  justification: string;
+  category: EContractVariationCategory;
   status: EContractVariationStatus;
-  /** Change to the contract value; negative for a reduction. */
+  /** Proposed change to the contract value; negative for a reduction. */
   amountDeltaMinor: MinorAmount;
   currencyCode: ECurrencyCode;
-  timeExtensionDays: number;
+  /** Proposed change to the end date in days; negative for a reduction. */
+  timeAdjustmentDays: number;
+  /** What changes in scope, if anything. */
+  scopeImpact: string | null;
+  /** What changes in the schedule, if anything. */
+  scheduleImpact: string | null;
+  /** The contract's original value when the variation was raised. */
+  originalValueMinor: MinorAmount;
+  /** The contract's original end date when the variation was raised. */
+  originalEndDate: DateOnlyString;
+  /** The approved variation this one amends, if any. */
+  supersedesVariationId: string | null;
+  affectedStageIds: string[];
+  affectedMilestoneIds: string[];
+  /**
+   * Whether the client Company Administrator must also approve; set when the
+   * variation is submitted, null for a draft.
+   */
+  requiresSecondApproval: boolean | null;
+  createdById: string;
   submittedAt: TimestampString | null;
   submittedById: string | null;
+  /** When the variation reached its final status, and who decided it. */
   decidedAt: TimestampString | null;
   decidedById: string | null;
-  decisionNote: string | null;
+  decisionReason: string | null;
   createdAt: TimestampString;
   updatedAt: TimestampString;
+}
+
+/** A supporting document of a variation, at the version attached. */
+export interface ContractVariationEvidence {
+  id: string;
+  documentId: string;
+  documentVersionId: string;
+  caption: string | null;
+  title: string;
+  fileName: string;
+  versionNumber: number;
+}
+
+/** One client decision on a variation. */
+export interface ContractVariationApproval {
+  id: string;
+  step: EVariationApprovalStep;
+  decision: EVariationDecision;
+  /** The deciding membership (`company_user.id`). */
+  decidedById: string;
+  decidedAt: TimestampString;
+  reason: string;
+}
+
+/**
+ * The second-approval threshold as calculated, from absolute values so an
+ * increase and a decrease can't cancel out: approved variations, other
+ * submitted ones still open, and this proposal, against 10% of the original
+ * contract value.
+ */
+export interface ContractVariationThreshold {
+  originalValueMinor: MinorAmount;
+  /** 10% of the original value. */
+  thresholdMinor: MinorAmount;
+  approvedExposureMinor: MinorAmount;
+  pendingExposureMinor: MinorAmount;
+  proposalExposureMinor: MinorAmount;
+  cumulativeExposureMinor: MinorAmount;
+  requiresSecondApproval: boolean;
+  approvedVariationIds: string[];
+  pendingVariationIds: string[];
+  computedAt: TimestampString;
+}
+
+/** Another open variation that names one of the same stages or milestones. */
+export interface ContractVariationOverlap {
+  variationId: string;
+  referenceNumber: string;
+  title: string;
+  status: EContractVariationStatus;
+  sharedStageIds: string[];
+  sharedMilestoneIds: string[];
+}
+
+/** `GET /contract/variations/:id`: the variation with its record. */
+export interface ContractVariationDetail extends ContractVariation {
+  evidence: ContractVariationEvidence[];
+  approvals: ContractVariationApproval[];
+  /** The latest threshold calculation; null for a draft. */
+  threshold: ContractVariationThreshold | null;
+  overlaps: ContractVariationOverlap[];
+  /** The approved variation this one amends, named. */
+  supersedes: { id: string; referenceNumber: string; title: string } | null;
+}
+
+/** One entry of a variation's append-only history. */
+export interface ContractVariationHistoryEntry {
+  id: string;
+  action: EVariationHistoryAction;
+  fromStatus: EContractVariationStatus | null;
+  toStatus: EContractVariationStatus | null;
+  actorCompanyUserId: string;
+  actorCompanyId: string;
+  /** The contract role (or Company Administrator) the action was taken as. */
+  actorRole: string;
+  reason: string | null;
+  /** Before and after values, such as the contract value or end date. */
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  occurredAt: TimestampString;
+}
+
+/**
+ * `GET /contract/variations/summary`: the contract's value and end date,
+ * original and as varied, with what is approved and what is still pending.
+ */
+export interface ContractVariationSummary {
+  currencyCode: ECurrencyCode;
+  originalValueMinor: MinorAmount;
+  currentValueMinor: MinorAmount;
+  endDate: DateOnlyString;
+  revisedEndDate: DateOnlyString | null;
+  approvedCount: number;
+  pendingCount: number;
+  /** Net approved change to the value. */
+  approvedAmountMinor: MinorAmount;
+  /** Net change still pending (submitted, not yet final). */
+  pendingAmountMinor: MinorAmount;
+  approvedTimeDays: number;
+  pendingTimeDays: number;
+}
+
+/** A supporting document to attach: one the raising company uploaded. */
+export interface ContractVariationEvidenceReference {
+  documentId: string;
+  caption?: string | null;
+}
+
+/** `POST /contract/variations`: Contractor Project Lead. Saved as a draft. */
+export interface CreateContractVariationRequest {
+  title: string;
+  description: string;
+  justification: string;
+  category: EContractVariationCategory;
+  amountDeltaMinor: MinorAmount;
+  timeAdjustmentDays: number;
+  scopeImpact?: string | null;
+  scheduleImpact?: string | null;
+  affectedStageIds?: string[];
+  affectedMilestoneIds?: string[];
+  evidence?: ContractVariationEvidenceReference[];
+  supersedesVariationId?: string | null;
+}
+
+/**
+ * `PATCH /contract/variations/:id`: a draft, or one the client asked for more
+ * information on. Lists sent replace the current ones.
+ */
+export type UpdateContractVariationRequest =
+  Partial<CreateContractVariationRequest>;
+
+/** A reason, required for every decision and for withdrawal. */
+export interface ContractVariationReasonRequest {
+  reason: string;
+}
+
+/** `POST /contract/variations/:id/resubmit`: the contractor's answer. */
+export interface ResubmitContractVariationRequest {
+  response: string;
+}
+
+/** A client decision: the Client Project Manager's, or the second one. */
+export interface DecideContractVariationRequest {
+  decision: EVariationDecision;
+  reason: string;
+}
+
+/** `GET /contract/variations` filters. */
+export interface ContractVariationListQuery {
+  status?: EContractVariationStatus;
+  category?: EContractVariationCategory;
+  /** Reference or title. */
+  search?: string;
+  sort?: "newest" | "oldest" | "reference" | "amount";
 }
 
 /** `POST /contract/stages`: Client Project Manager. */
