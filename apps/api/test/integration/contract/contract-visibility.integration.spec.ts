@@ -45,6 +45,16 @@ import { ActivityService } from '../../../src/modules/cross-cutting/services/act
 import { DeliveryController } from '../../../src/modules/delivery/controllers/delivery.controller';
 import { VariationController } from '../../../src/modules/delivery/controllers/variation.controller';
 import { DailyLogController } from '../../../src/modules/site-operations/controllers/daily-log.controller';
+import { InvoiceController } from '../../../src/modules/financial/controllers/invoice.controller';
+import {
+  INVOICE_READER,
+  INVOICE_UNIT_OF_WORK,
+} from '../../../src/modules/financial/interface/invoice-persistence.interface';
+import {
+  InvoiceContextFactory,
+  TypeOrmInvoiceReader,
+} from '../../../src/modules/financial/repositories/invoice-context.factory';
+import { InvoiceService } from '../../../src/modules/financial/services/invoice.service';
 import {
   DAILY_LOG_READER,
   DAILY_LOG_UNIT_OF_WORK,
@@ -210,6 +220,7 @@ describe('Contract visibility (PostgreSQL)', () => {
         DeliveryController,
         VariationController,
         DailyLogController,
+        InvoiceController,
         FinancialController,
         HseController,
         SiteOperationsController,
@@ -244,6 +255,18 @@ describe('Contract visibility (PostgreSQL)', () => {
         MilestoneWorkflowService,
         VariationWorkflowService,
         DailyLogService,
+        InvoiceService,
+        {
+          provide: INVOICE_READER,
+          useValue: new TypeOrmInvoiceReader(dataSource.manager),
+        },
+        {
+          provide: INVOICE_UNIT_OF_WORK,
+          useValue: new TypeOrmUnitOfWork(
+            dataSource,
+            new InvoiceContextFactory(),
+          ),
+        },
         {
           provide: DAILY_LOG_READER,
           useValue: new TypeOrmDailyLogReader(dataSource.manager),

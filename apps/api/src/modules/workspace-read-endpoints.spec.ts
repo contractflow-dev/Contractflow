@@ -78,64 +78,9 @@ interface Resource {
 // covered by delivery/services/milestone-workflow*.spec.ts and the
 // milestone-workflow HTTP integration spec; variations by
 // delivery/services/variation-workflow*.spec.ts; daily logs by
-// site-operations/services/daily-log*.spec.ts.
+// site-operations/services/daily-log*.spec.ts; invoices by
+// financial/services/invoice*.spec.ts.
 const resources: Resource[] = [
-  {
-    name: 'invoices',
-    controller: 'financial',
-    path: 'contract/invoices',
-    list: 'listInvoices',
-    get: 'getInvoice',
-    workspace: 'finance',
-    repository: 'invoices',
-    row: {
-      ...base,
-      issuedByPartyId: 'party-2',
-      billedToPartyId: 'party-1',
-      invoiceNumber: 'INV-1',
-      invoiceType: 'interim',
-      status: 'submitted',
-      issueDate: '2026-04-01',
-      dueDate: '2026-05-01',
-      periodStart: '2026-03-01',
-      periodEnd: '2026-03-31',
-      currencyCode: 'NGN',
-      grossAmountMinor: '1000000',
-      adjustmentsTotalMinor: '-50000',
-      netPayableMinor: '950000',
-      amountPaidMinor: '0',
-      submittedAt: new Date('2026-04-01T12:00:00Z'),
-      submittedById: 'cu-2',
-      certifiedAt: null,
-      certifiedById: '',
-      rejectionReason: '',
-    },
-    keys: [
-      'id',
-      'contractId',
-      'issuedByPartyId',
-      'billedToPartyId',
-      'invoiceNumber',
-      'invoiceType',
-      'status',
-      'issueDate',
-      'dueDate',
-      'periodStart',
-      'periodEnd',
-      'currencyCode',
-      'grossAmountMinor',
-      'adjustmentsTotalMinor',
-      'netPayableMinor',
-      'amountPaidMinor',
-      'submittedAt',
-      'submittedById',
-      'certifiedAt',
-      'certifiedById',
-      'rejectionReason',
-      'createdAt',
-      'updatedAt',
-    ],
-  },
   {
     name: 'payments',
     controller: 'financial',
@@ -559,7 +504,7 @@ function buildControllers() {
       {} as never,
     ),
     financial: new FinancialController(
-      new FinancialService(access as never, r('invoices'), r('payments')),
+      new FinancialService(access as never, r('payments')),
     ),
     hse: new HseController(
       new HseService(

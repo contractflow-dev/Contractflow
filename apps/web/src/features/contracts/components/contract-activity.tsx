@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  RiBillLine,
   RiCalendarCheckLine,
   RiExchangeFundsLine,
   RiArrowRightLine,
@@ -79,6 +80,7 @@ type ActivityCategory =
   | "project"
   | "variations"
   | "siteLogs"
+  | "invoices"
   | "documents"
   | "roles"
   | "parties"
@@ -93,6 +95,7 @@ const CATEGORY: Record<
   project: { label: "Stages and milestones", icon: RiFlagLine },
   variations: { label: "Variations", icon: RiExchangeFundsLine },
   siteLogs: { label: "Daily site logs", icon: RiCalendarCheckLine },
+  invoices: { label: "Invoices", icon: RiBillLine },
   documents: { label: "Documents", icon: RiFileTextLine },
   roles: { label: "Roles", icon: RiUserSettingsLine },
   parties: { label: "Parties", icon: RiBuilding2Line },
@@ -162,12 +165,19 @@ const ACTION_LABEL: Record<string, string> = {
   "site_log.draft_discarded": "Draft daily log discarded",
   "site_log.correction_started": "Daily log correction started",
   "site_log.corrected": "Corrected daily log submitted",
+  "invoice.created": "Invoice drafted",
+  "invoice.updated": "Draft invoice changed",
+  "invoice.submitted": "Invoice submitted",
+  "invoice.certified": "Invoice certified",
+  "invoice.rejected": "Invoice rejected",
+  "invoice.draft_discarded": "Draft invoice discarded",
 };
 
 /** The category an action belongs to, from its name. */
 export function activityCategory(action: string): ActivityCategory {
   if (action.startsWith("document.")) return "documents";
   if (action.startsWith("site_log.")) return "siteLogs";
+  if (action.startsWith("invoice.")) return "invoices";
   if (
     action.startsWith("variation.") ||
     action === "contract.value_adjusted" ||

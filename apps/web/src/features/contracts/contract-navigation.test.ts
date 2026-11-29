@@ -215,3 +215,17 @@ describe("contractBreadcrumbs", () => {
     expect(trail.slice(0, -1).every(({ href }) => href)).toBe(true);
   });
 });
+
+describe("the Finance workspace's pages", () => {
+  it("lists Invoices for a member with a Finance role", () => {
+    expect(
+      named(
+        groupsFor({
+          workspaces: [
+            access("finance", { roles: [EClientContractRole.FINANCE_OFFICER] }),
+          ],
+        }),
+      ).find(([label]) => label === "Finance"),
+    ).toEqual(["Finance", ["Finance overview", "Invoices"]]);
+  });
+});

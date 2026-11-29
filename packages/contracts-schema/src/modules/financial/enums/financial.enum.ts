@@ -26,20 +26,29 @@ export enum EInvoiceType{
     PROFORMA = 'proforma',
     MISCELLANEOUS = 'miscellaneous'
 }
-export enum EInvoiceStatus{
-    DRAFT = 'draft',
-    ISSUED = 'issued',
-    SUBMITTED = 'submitted',
-    PENDING_APPROVAL = 'pending_approval',
-    APPROVED = 'approved',
-    REJECTED = 'rejected',
-    PAID = 'paid',
-    PARTIALLY_PAID = 'partially_paid',
-    OVERDUE = 'overdue',
-    DISPUTED = 'disputed',
-    CANCELLED = 'cancelled',
-    VOID = 'void'
+/**
+ * An invoice's place in its life. The contractor's finance role drafts and
+ * submits it; the client's finance role certifies or rejects it. A rejected
+ * invoice stays on file and a new one resubmits it. Payments (next) move a
+ * certified invoice to partly paid and paid.
+ */
+export enum EInvoiceStatus {
+  DRAFT = "draft",
+  SUBMITTED = "submitted",
+  CERTIFIED = "certified",
+  REJECTED = "rejected",
+  CANCELLED = "cancelled",
+  PARTIALLY_PAID = "partially_paid",
+  PAID = "paid",
 }
+
+/** Statuses whose lines count as billed. */
+export const BILLED_INVOICE_STATUSES: readonly EInvoiceStatus[] = [
+  EInvoiceStatus.SUBMITTED,
+  EInvoiceStatus.CERTIFIED,
+  EInvoiceStatus.PARTIALLY_PAID,
+  EInvoiceStatus.PAID,
+];
 export enum EPaymentMethod{
     BANK_TRANSFER = 'bank_transfer',
     CHEQUE = 'cheque',

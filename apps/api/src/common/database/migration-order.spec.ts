@@ -51,6 +51,7 @@ describe('database migration configuration', () => {
       'ContractLifecycleTemplates1794100000000',
       'ContractVariationWorkflow1794200000000',
       'SiteDailyLogWorkflow1794300000000',
+      'InvoiceWorkflow1794400000000',
     ]);
   });
 

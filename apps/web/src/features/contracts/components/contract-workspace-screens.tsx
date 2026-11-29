@@ -51,6 +51,13 @@ import { ProjectReviews } from "../project/project-reviews";
 import { projectRoleNames, projectPermissions } from "../project/project-rules";
 import { ProjectStages } from "../project/project-stages";
 import type { ProjectContext } from "../project/project-ui";
+import { FinanceInvoices } from "../finance/finance-invoices";
+import { FinanceSummaryCard } from "../finance/finance-summary";
+import { InvoiceDetail } from "../finance/invoice-detail";
+import {
+  financePermissions,
+  type FinanceContext,
+} from "../finance/invoice-rules";
 
 /**
  * A contract's Project, HSE or Finance workspace: the contract it belongs to
@@ -67,6 +74,7 @@ export function ContractWorkspace({
   milestoneId,
   variationId,
   logId,
+  invoiceId,
   viewer,
 }: {
   companyId: string;
@@ -79,6 +87,8 @@ export function ContractWorkspace({
   variationId?: string;
   /** One daily log's page (Project workspace). */
   logId?: string;
+  /** One invoice's page (Finance workspace). */
+  invoiceId?: string;
   /** The signed-in member's company membership, to mark their own records. */
   viewer?: { membershipId: string; companyName: string };
 }) {
@@ -146,6 +156,20 @@ export function ContractWorkspace({
           }),
         }
       : null;
+  const finance: FinanceContext | null =
+    entered && workspace === "finance"
+      ? {
+          companyId,
+          contractId,
+          contract: detail.contract,
+          permissions: financePermissions({
+            roles: entered.roles,
+            partyType: detail.membership.partyType,
+            contractStatus: detail.contract.status,
+            archived: Boolean(detail.contract.deletedAt),
+          }),
+        }
+      : null;
   const enterable = (access.currentData?.workspaces ?? []).filter(
     (entry) => entry.hasAccess,
   );
@@ -203,9 +227,15 @@ export function ContractWorkspace({
                 viewer={viewer}
               />
             )
+          ) : finance && view === "invoices" ? (
+            invoiceId ? (
+              <InvoiceDetail finance={finance} invoiceId={invoiceId} />
+            ) : (
+              <FinanceInvoices finance={finance} />
+            )
           ) : view !== "overview" && view !== "team" ? (
             <WorkspaceProblem
-              title="This screen belongs to the Project workspace"
+              title={`This screen belongs to the ${view === "invoices" ? "Finance" : "Project"} workspace`}
               text={`The ${meta.label} workspace has no such screen.`}
             />
           ) : view === "team" ? (
@@ -226,6 +256,7 @@ export function ContractWorkspace({
           ) : (
             <div className="space-y-6">
               {project ? <ProjectOverview project={project} /> : null}
+              {finance ? <FinanceSummaryCard finance={finance} /> : null}
               <WorkspaceOverview
                 companyId={companyId}
                 contractId={contractId}

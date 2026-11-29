@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Invoice } from '../entities/invoice.entity';
 import type { Payment } from '../entities/payment.entity';
-import { toInvoiceResponse, toPaymentResponse } from './financial-response.dto';
+import { toPaymentResponse } from './financial-response.dto';
+import { toInvoiceResponse } from './invoice-response.dto';
 
 describe('financial responses', () => {
   const payment = {

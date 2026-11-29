@@ -3,6 +3,7 @@ import type { ComponentProps, SetStateAction } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CONTRACT_ACTIVITY_ACTIONS,
+  INVOICE_ACTIVITY_ACTIONS,
   MILESTONE_ACTIVITY_ACTIONS,
   STAGE_ACTIVITY_ACTIONS,
   type ContractActivityActor,
@@ -221,6 +222,8 @@ describe("activity helpers", () => {
     expect(activityCategory("contract.site_updated")).toBe("sites");
     expect(activityCategory("contract.signatory_recorded")).toBe("signatories");
     expect(activityCategory("contract.restored")).toBe("contract");
+    expect(activityCategory("invoice.certified")).toBe("invoices");
+    expect(activityLabel("invoice.certified")).toBe("Invoice certified");
   });
 
   it("reads an action the API adds later as words, not the raw identifier", () => {
@@ -774,6 +777,8 @@ describe("related-record navigation", () => {
     "site_log.draft_discarded",
     "site_log.correction_started",
     "site_log.corrected",
+    // Invoices live in the Finance workspace.
+    ...INVOICE_ACTIVITY_ACTIONS,
     "contract.value_adjusted",
     "contract.end_date_revised",
     "contract.deleted",

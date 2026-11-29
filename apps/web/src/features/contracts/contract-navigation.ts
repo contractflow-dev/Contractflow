@@ -1,5 +1,6 @@
 import {
   RiBarChartBoxLine,
+  RiBillLine,
   RiCalendarCheckLine,
   RiDashboardLine,
   RiExchangeFundsLine,
@@ -63,6 +64,12 @@ const PROJECT_PAGES: ReadonlyArray<{
   { view: "reviews", label: "Reviews", icon: RiFileCheckLine },
   { view: "activity", label: "Activity", icon: RiTaskLine },
 ];
+
+const FINANCE_PAGES: ReadonlyArray<{
+  view: ContractWorkspaceView;
+  label: string;
+  icon: AppNavItem["icon"];
+}> = [{ view: "invoices", label: "Invoices", icon: RiBillLine }];
 
 /**
  * The contract a path belongs to, from the URL alone, or null on company
@@ -137,6 +144,15 @@ export function contractNavigationGroups({
     if (id === "project") {
       for (const page of PROJECT_PAGES) {
         if (page.view === "reviews" && !canReviewMilestones) continue;
+        items.push({
+          href: contractWorkspaceHref(contractId, id, page.view),
+          label: page.label,
+          icon: page.icon,
+        });
+      }
+    }
+    if (id === "finance") {
+      for (const page of FINANCE_PAGES) {
         items.push({
           href: contractWorkspaceHref(contractId, id, page.view),
           label: page.label,

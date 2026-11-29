@@ -119,6 +119,22 @@ export const CONTRACT_ACTIVITY_ACTIONS = [
   "site_log.draft_discarded",
   "site_log.correction_started",
   "site_log.corrected",
+  "invoice.created",
+  "invoice.updated",
+  "invoice.submitted",
+  "invoice.certified",
+  "invoice.rejected",
+  "invoice.draft_discarded",
+] as const;
+
+/** The invoice workflow's actions (Finance workspace). */
+export const INVOICE_ACTIVITY_ACTIONS = [
+  "invoice.created",
+  "invoice.updated",
+  "invoice.submitted",
+  "invoice.certified",
+  "invoice.rejected",
+  "invoice.draft_discarded",
 ] as const;
 
 /** The daily site log's own actions (Project workspace). */
