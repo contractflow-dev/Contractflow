@@ -76,54 +76,9 @@ interface Resource {
 
 // Stages and milestones are no longer read-only: their reads and writes are
 // covered by delivery/services/milestone-workflow*.spec.ts and the
-// milestone-workflow HTTP integration spec.
+// milestone-workflow HTTP integration spec; variations by
+// delivery/services/variation-workflow*.spec.ts.
 const resources: Resource[] = [
-  {
-    name: 'variations',
-    controller: 'delivery',
-    path: 'contract/variations',
-    list: 'listVariations',
-    get: 'getVariation',
-    workspace: 'project',
-    repository: 'variations',
-    row: {
-      ...base,
-      raisedByPartyId: 'party-1',
-      referenceNumber: 'VO-001',
-      title: 'Extra drainage',
-      description: 'Add drainage',
-      variationType: 'scope',
-      status: 'submitted',
-      amountDeltaMinor: '-150000',
-      currencyCode: 'NGN',
-      timeExtensionDays: 5,
-      submittedAt: new Date('2026-04-01T00:00:00Z'),
-      submittedById: 'cu-1',
-      decidedAt: null,
-      decidedById: '',
-      decisionNote: '',
-    },
-    keys: [
-      'id',
-      'contractId',
-      'raisedByPartyId',
-      'referenceNumber',
-      'title',
-      'description',
-      'variationType',
-      'status',
-      'amountDeltaMinor',
-      'currencyCode',
-      'timeExtensionDays',
-      'submittedAt',
-      'submittedById',
-      'decidedAt',
-      'decidedById',
-      'decisionNote',
-      'createdAt',
-      'updatedAt',
-    ],
-  },
   {
     name: 'invoices',
     controller: 'financial',
@@ -646,12 +601,7 @@ function buildControllers() {
   const r = (name: string) => repositories[name] as never;
   const controllers = {
     delivery: new DeliveryController(
-      new DeliveryService(
-        access as never,
-        {} as never,
-        {} as never,
-        r('variations'),
-      ),
+      new DeliveryService(access as never, {} as never, {} as never),
       {} as never,
       {} as never,
     ),

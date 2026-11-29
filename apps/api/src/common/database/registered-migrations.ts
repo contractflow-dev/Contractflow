@@ -24,6 +24,7 @@ import { SubcontractParentRules1794000000002 } from './migrations/1794000000002-
 import { ContractPartyRules1794000000003 } from './migrations/1794000000003-contract-party-rules';
 import { RemoveActualCompletionDate1794000000004 } from './migrations/1794000000004-remove-actual-completion-date';
 import { ContractLifecycleTemplates1794100000000 } from './migrations/1794100000000-contract-lifecycle-templates';
+import { ContractVariationWorkflow1794200000000 } from './migrations/1794200000000-contract-variation-workflow';
 
 export const registeredMigrations = [
   IdentitySchemaBootstrap1749000000000,
@@ -52,4 +53,5 @@ export const registeredMigrations = [
   ContractPartyRules1794000000003,
   RemoveActualCompletionDate1794000000004,
   ContractLifecycleTemplates1794100000000,
+  ContractVariationWorkflow1794200000000,
 ];

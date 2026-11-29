@@ -431,7 +431,7 @@ export function toUpdateContractRequest(
     awardDate: full.awardDate,
     startDate: full.startDate,
     endDate: full.endDate,
-    revisedEndDate: full.revisedEndDate,
+    // Never sent: approved variations set the revised end date (D-05).
     defectsLiabilityDays: full.defectsLiabilityDays,
     timezone: full.timezone,
   };

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  RiExchangeFundsLine,
   RiArrowRightLine,
   RiBuilding2Line,
   RiFileList3Line,
@@ -75,6 +76,7 @@ export const STATUS_CHANGE_ACTION = "contract.status_transitioned";
 type ActivityCategory =
   | "contract"
   | "project"
+  | "variations"
   | "documents"
   | "roles"
   | "parties"
@@ -87,6 +89,7 @@ const CATEGORY: Record<
 > = {
   contract: { label: "Contract", icon: RiFileList3Line },
   project: { label: "Stages and milestones", icon: RiFlagLine },
+  variations: { label: "Variations", icon: RiExchangeFundsLine },
   documents: { label: "Documents", icon: RiFileTextLine },
   roles: { label: "Roles", icon: RiUserSettingsLine },
   parties: { label: "Parties", icon: RiBuilding2Line },
@@ -137,11 +140,31 @@ const ACTION_LABEL: Record<string, string> = {
   "milestone.rejected": "Milestone rejected",
   "milestone.outstanding_items_updated": "Outstanding work accepted",
   "milestone.completed": "Milestone completed",
+  "variation.created": "Variation drafted",
+  "variation.updated": "Variation changed",
+  "variation.submitted": "Variation submitted",
+  "variation.review_started": "Variation review started",
+  "variation.information_requested":
+    "More information requested on a variation",
+  "variation.resubmitted": "Variation resubmitted",
+  "variation.second_approval_requested": "Variation sent for second approval",
+  "variation.approved": "Variation approved",
+  "variation.rejected": "Variation rejected",
+  "variation.withdrawn": "Variation withdrawn",
+  "contract.value_adjusted": "Contract value changed by a variation",
+  "contract.end_date_revised": "Revised end date changed by a variation",
 };
 
 /** The category an action belongs to, from its name. */
 export function activityCategory(action: string): ActivityCategory {
   if (action.startsWith("document.")) return "documents";
+  if (
+    action.startsWith("variation.") ||
+    action === "contract.value_adjusted" ||
+    action === "contract.end_date_revised"
+  ) {
+    return "variations";
+  }
   if (action.startsWith("stage.") || action.startsWith("milestone.")) {
     return "project";
   }

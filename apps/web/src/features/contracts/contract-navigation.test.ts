@@ -80,7 +80,14 @@ describe("contractNavigationGroups", () => {
       ],
       [
         "Project",
-        ["Project overview", "Stages", "Milestones", "Reviews", "Activity"],
+        [
+          "Project overview",
+          "Stages",
+          "Milestones",
+          "Variations",
+          "Reviews",
+          "Activity",
+        ],
       ],
       ["HSE", ["HSE overview", "HSE team"]],
       ["Administration", ["Role assignments"]],
@@ -108,7 +115,10 @@ describe("contractNavigationGroups", () => {
     });
     expect(named(groups)).toEqual([
       ["Contract", ["Overview", "Parties", "Documents", "Status history"]],
-      ["Project", ["Project overview", "Stages", "Milestones", "Activity"]],
+      [
+        "Project",
+        ["Project overview", "Stages", "Milestones", "Variations", "Activity"],
+      ],
     ]);
   });
 

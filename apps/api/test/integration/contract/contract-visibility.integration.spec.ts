@@ -43,6 +43,17 @@ import { ActivityController } from '../../../src/modules/cross-cutting/controlle
 import { ActivityLogRepository } from '../../../src/modules/cross-cutting/repositories/activity-log.repository';
 import { ActivityService } from '../../../src/modules/cross-cutting/services/activity.service';
 import { DeliveryController } from '../../../src/modules/delivery/controllers/delivery.controller';
+import { VariationController } from '../../../src/modules/delivery/controllers/variation.controller';
+import {
+  VARIATION_WORKFLOW_READER,
+  VARIATION_WORKFLOW_UNIT_OF_WORK,
+} from '../../../src/modules/delivery/interface/variation-workflow-persistence.interface';
+import {
+  TypeOrmVariationWorkflowReader,
+  VariationWorkflowContextFactory,
+} from '../../../src/modules/delivery/repositories/variation-workflow-context.factory';
+import { VariationWorkflowService } from '../../../src/modules/delivery/services/variation-workflow.service';
+import { DocumentService } from '../../../src/modules/cross-cutting/services/document.service';
 import { ContractStageRepository } from '../../../src/modules/delivery/repositories/contract-stage.repository';
 import { ContractVariationRepository } from '../../../src/modules/delivery/repositories/contract-variation.repository';
 import { MilestoneRepository } from '../../../src/modules/delivery/repositories/milestone.repository';
@@ -187,6 +198,7 @@ describe('Contract visibility (PostgreSQL)', () => {
         ContractWorkspaceController,
         ActivityController,
         DeliveryController,
+        VariationController,
         FinancialController,
         HseController,
         SiteOperationsController,
@@ -219,6 +231,20 @@ describe('Contract visibility (PostgreSQL)', () => {
         DeliveryService,
         MilestoneReadService,
         MilestoneWorkflowService,
+        VariationWorkflowService,
+        {
+          provide: VARIATION_WORKFLOW_READER,
+          useValue: new TypeOrmVariationWorkflowReader(dataSource.manager),
+        },
+        {
+          provide: VARIATION_WORKFLOW_UNIT_OF_WORK,
+          useValue: new TypeOrmUnitOfWork(
+            dataSource,
+            new VariationWorkflowContextFactory(),
+          ),
+        },
+        // Only the second approver's evidence link uses it; not reached here.
+        { provide: DocumentService, useValue: {} },
         {
           provide: MILESTONE_WORKFLOW_READER,
           useValue: new TypeOrmMilestoneWorkflowReader(dataSource.manager),

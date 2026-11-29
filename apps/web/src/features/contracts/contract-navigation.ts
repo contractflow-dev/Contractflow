@@ -1,6 +1,7 @@
 import {
   RiBarChartBoxLine,
   RiDashboardLine,
+  RiExchangeFundsLine,
   RiFileCheckLine,
   RiFlagLine,
   RiFolderLine,
@@ -56,6 +57,7 @@ const PROJECT_PAGES: ReadonlyArray<{
 }> = [
   { view: "stages", label: "Stages", icon: RiListCheck3 },
   { view: "milestones", label: "Milestones", icon: RiFlagLine },
+  { view: "variations", label: "Variations", icon: RiExchangeFundsLine },
   { view: "reviews", label: "Reviews", icon: RiFileCheckLine },
   { view: "activity", label: "Activity", icon: RiTaskLine },
 ];

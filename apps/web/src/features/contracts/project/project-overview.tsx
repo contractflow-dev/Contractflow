@@ -21,6 +21,7 @@ import {
 } from "@/services/deliveryApi";
 import { contractWorkspaceHref } from "../contract-workspaces";
 import { milestoneHref } from "./project-milestones";
+import { VariationSummaryCard } from "./variation-summary";
 import { addDays, contractToday } from "./project-rules";
 import {
   BpsMeter,
@@ -206,6 +207,7 @@ export function ProjectOverview({ project }: { project: ProjectContext }) {
           )}
         </CardContent>
       </Card>
+      <VariationSummaryCard companyId={companyId} contractId={contractId} />
     </section>
   );
 }

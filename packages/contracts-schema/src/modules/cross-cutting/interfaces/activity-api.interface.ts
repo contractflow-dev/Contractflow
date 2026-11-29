@@ -101,6 +101,32 @@ export const CONTRACT_ACTIVITY_ACTIONS = [
   "milestone.rejected",
   "milestone.outstanding_items_updated",
   "milestone.completed",
+  "variation.created",
+  "variation.updated",
+  "variation.submitted",
+  "variation.review_started",
+  "variation.information_requested",
+  "variation.resubmitted",
+  "variation.second_approval_requested",
+  "variation.approved",
+  "variation.rejected",
+  "variation.withdrawn",
+  "contract.value_adjusted",
+  "contract.end_date_revised",
+] as const;
+
+/** The variation workflow's own actions (Project workspace). */
+export const VARIATION_ACTIVITY_ACTIONS = [
+  "variation.created",
+  "variation.updated",
+  "variation.submitted",
+  "variation.review_started",
+  "variation.information_requested",
+  "variation.resubmitted",
+  "variation.second_approval_requested",
+  "variation.approved",
+  "variation.rejected",
+  "variation.withdrawn",
 ] as const;
 
 export type ContractActivityAction = (typeof CONTRACT_ACTIVITY_ACTIONS)[number];

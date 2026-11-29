@@ -255,6 +255,12 @@ export class ContractLifecycleService {
       dto.endDate,
       dto.revisedEndDate,
     );
+    // A new contract has no approved variations, so no revised end date (D-05).
+    if (dto.revisedEndDate) {
+      throw new BadRequestException(
+        'A new contract has no revised end date; it is calculated from approved variations.',
+      );
+    }
     // The creating company is always the awarding party: a contractor can't
     // create a main contract without its client on the platform, and the
     // main contractor awards its subcontracts.
@@ -454,12 +460,28 @@ export class ContractLifecycleService {
         contract.startDate = parseDate(dto.startDate);
       }
       if (dto.endDate !== undefined) {
+        // The original end date is fixed once the contract is active; time
+        // changes go through variations (decision D-05).
+        if (
+          contract.status !== EContractStatus.DRAFT &&
+          dto.endDate.slice(0, 10) !== datePart(contract.endDate)
+        ) {
+          throw new ConflictException(
+            'The original end date cannot be changed after activation; raise a time variation instead.',
+          );
+        }
         contract.endDate = parseDate(dto.endDate);
       }
-      if (dto.revisedEndDate !== undefined) {
-        contract.revisedEndDate = dto.revisedEndDate
-          ? parseDate(dto.revisedEndDate)
-          : null;
+      // The revised end date is derived from approved variations (D-05):
+      // sending the current value is harmless, a different one is refused.
+      if (
+        dto.revisedEndDate !== undefined &&
+        (dto.revisedEndDate?.slice(0, 10) || null) !==
+          datePart(contract.revisedEndDate)
+      ) {
+        throw new BadRequestException(
+          'The revised end date is calculated from approved variations and cannot be edited.',
+        );
       }
       if (dto.defectsLiabilityDays !== undefined) {
         contract.defectsLiabilityDays = dto.defectsLiabilityDays;

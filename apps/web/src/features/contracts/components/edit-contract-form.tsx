@@ -146,7 +146,9 @@ export function EditContractWizard({
         {step.id === "commercial" ? (
           <ContractCommercialFields valueLocked={valueLocked} />
         ) : null}
-        {step.id === "dates" ? <ContractDatesFields /> : null}
+        {step.id === "dates" ? (
+          <ContractDatesFields endDateLocked={valueLocked} />
+        ) : null}
 
         {updateState.error ? (
           <Alert variant="destructive">

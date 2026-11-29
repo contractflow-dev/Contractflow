@@ -49,6 +49,7 @@ describe('database migration configuration', () => {
       'ContractPartyRules1794000000003',
       'RemoveActualCompletionDate1794000000004',
       'ContractLifecycleTemplates1794100000000',
+      'ContractVariationWorkflow1794200000000',
     ]);
   });
 

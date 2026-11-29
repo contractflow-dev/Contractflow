@@ -756,6 +756,19 @@ describe("related-record navigation", () => {
   };
   // The record is the contract already open, or no longer exists.
   const NOT_LINKED = [
+    // Variations live in the Project workspace, not in a contract section.
+    "variation.created",
+    "variation.updated",
+    "variation.submitted",
+    "variation.review_started",
+    "variation.information_requested",
+    "variation.resubmitted",
+    "variation.second_approval_requested",
+    "variation.approved",
+    "variation.rejected",
+    "variation.withdrawn",
+    "contract.value_adjusted",
+    "contract.end_date_revised",
     "contract.deleted",
     "contract.restored",
     "contract.subcontract_created",

@@ -84,6 +84,6 @@ const REPOSITORIES = [
       inject: [DataSource],
     },
   ],
-  exports: [...REPOSITORIES, ActivityService],
+  exports: [...REPOSITORIES, ActivityService, DocumentService],
 })
 export class CrossCuttingModule {}

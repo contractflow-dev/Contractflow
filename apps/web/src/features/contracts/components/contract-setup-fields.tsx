@@ -440,13 +440,19 @@ export function ContractCommercialFields({
 /** Step 4: key dates, defects liability and the contract's time zone. */
 export function ContractDatesFields({
   creating = false,
+  endDateLocked = false,
 }: {
   /**
    * The New contract form: the revised end date and the defects liability
-   * period aren't asked for. The contract is created with neither, and they
-   * are set when the contract is edited.
+   * period aren't asked for. The contract is created with neither; the
+   * defects liability period is set when the contract is edited.
    */
   creating?: boolean;
+  /**
+   * The contract is past draft: its original end date is fixed, and time
+   * changes go through variations (decision D-05).
+   */
+  endDateLocked?: boolean;
 } = {}) {
   const {
     register,
@@ -483,10 +489,21 @@ export function ContractDatesFields({
           id={fieldId("endDate")}
           label="End date"
           required
+          description={
+            endDateLocked
+              ? "Fixed once the contract is active; raise a time variation to change it."
+              : undefined
+          }
           error={fieldErrors?.endDate?.message}
         >
           {(control) => (
-            <Input {...control} {...register("dates.endDate")} type="date" />
+            <Input
+              {...control}
+              {...register("dates.endDate")}
+              type="date"
+              readOnly={endDateLocked}
+              aria-readonly={endDateLocked || undefined}
+            />
           )}
         </FormField>
         {creating ? null : (
@@ -495,7 +512,7 @@ export function ContractDatesFields({
               id={fieldId("revisedEndDate")}
               label="Revised end date"
               optional
-              description="Must not be before the end date."
+              description="Calculated from approved variations; it can't be edited here."
               error={fieldErrors?.revisedEndDate?.message}
             >
               {(control) => (
@@ -503,6 +520,8 @@ export function ContractDatesFields({
                   {...control}
                   {...register("dates.revisedEndDate")}
                   type="date"
+                  readOnly
+                  aria-readonly
                 />
               )}
             </FormField>

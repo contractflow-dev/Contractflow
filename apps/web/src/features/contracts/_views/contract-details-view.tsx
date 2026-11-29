@@ -21,6 +21,7 @@ export function ContractDetailsView({
           viewer={{
             membershipId: access.membership.id,
             companyName: access.company.name,
+            canManageCompany: access.membership.canManageCompany,
           }}
         />
       )}

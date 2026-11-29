@@ -40,6 +40,8 @@ import {
 } from "../contract-workspaces";
 import { ContractRoleAssignmentManagement } from "./contract-role-assignment-management";
 import { MilestoneDetail } from "../project/milestone-detail";
+import { ProjectVariations } from "../project/project-variations";
+import { VariationDetail } from "../project/variation-detail";
 import { ProjectActivity } from "../project/project-activity";
 import { ProjectMilestones } from "../project/project-milestones";
 import { ProjectOverview } from "../project/project-overview";
@@ -61,6 +63,7 @@ export function ContractWorkspace({
   workspace,
   view,
   milestoneId,
+  variationId,
   viewer,
 }: {
   companyId: string;
@@ -69,6 +72,8 @@ export function ContractWorkspace({
   view: WorkspaceView;
   /** One milestone's page (Project workspace). */
   milestoneId?: string;
+  /** One variation's page (Project workspace). */
+  variationId?: string;
   /** The signed-in member's company membership, to mark their own records. */
   viewer?: { membershipId: string; companyName: string };
 }) {
@@ -165,6 +170,10 @@ export function ContractWorkspace({
           {project && view !== "overview" && view !== "team" ? (
             view === "milestones" && milestoneId ? (
               <MilestoneDetail project={project} milestoneId={milestoneId} />
+            ) : view === "variations" && variationId ? (
+              <VariationDetail project={project} variationId={variationId} />
+            ) : view === "variations" ? (
+              <ProjectVariations project={project} />
             ) : view === "stages" ? (
               <ProjectStages project={project} />
             ) : view === "milestones" ? (
