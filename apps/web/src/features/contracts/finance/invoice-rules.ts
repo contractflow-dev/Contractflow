@@ -41,6 +41,12 @@ export interface FinancePermissions {
   canIssue: boolean;
   /** Certify or reject submitted invoices now. */
   canCertify: boolean;
+  /** Record payments against certified invoices (the client side). */
+  canRecordPayments: boolean;
+  /** Approve or reject payments: the client's Finance Director. */
+  canDecidePayments: boolean;
+  /** Confirm receiving approved payments (the contractor side). */
+  canConfirmReceipt: boolean;
   /** Why the contract's status stops invoicing, or null. */
   statusNotice: string | null;
 }
@@ -61,18 +67,27 @@ export function financePermissions({
   const isCertifier = finance && partyType === EPartyType.AWARDING;
   const open =
     !archived && INVOICING_STATUSES.includes(contractStatus as EContractStatus);
+  // Certified invoices can still be paid while the contract is suspended.
+  const paying =
+    open || (!archived && contractStatus === EContractStatus.SUSPENDED);
   return {
     isIssuer,
     isCertifier,
     canIssue: isIssuer && open,
     canCertify: isCertifier && open,
+    canRecordPayments: isCertifier && paying,
+    canDecidePayments:
+      isCertifier &&
+      paying &&
+      roles.includes(EClientContractRole.FINANCE_DIRECTOR),
+    canConfirmReceipt: isIssuer && paying,
     statusNotice: archived
       ? "This contract is archived: its invoices can be read but not changed."
       : open
         ? null
         : contractStatus === EContractStatus.DRAFT
           ? "This contract is still a draft: invoices can be raised once it is active."
-          : "This contract is suspended: invoices can't be raised, certified or rejected until it resumes.",
+          : "This contract is suspended: invoices can't be raised, certified or rejected until it resumes. Certified invoices can still be paid.",
   };
 }
 
@@ -312,4 +327,6 @@ export interface FinanceContext {
   contractId: string;
   contract: Contract;
   permissions: FinancePermissions;
+  /** The viewer's company membership, which `recordedById` names. */
+  viewerMembershipId?: string;
 }

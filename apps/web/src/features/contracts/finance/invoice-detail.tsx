@@ -51,6 +51,7 @@ import {
   ProjectStatusNotice,
 } from "../project/project-ui";
 import { InvoiceStatus, invoiceHref } from "./finance-invoices";
+import { InvoicePayments } from "./finance-payments";
 import { InvoiceSheet } from "./invoice-form";
 import {
   financeSides,
@@ -302,6 +303,7 @@ export function InvoiceDetail({
       </Card>
 
       <InvoiceAmounts invoice={invoice} />
+      <InvoicePayments finance={finance} invoice={invoice} />
 
       <Card>
         <CardHeader>

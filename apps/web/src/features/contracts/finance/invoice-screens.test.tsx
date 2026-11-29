@@ -33,6 +33,9 @@ const mocks = vi.hoisted(() => ({
   certify: vi.fn(),
   reject: vi.fn(),
   push: vi.fn(),
+  payments: vi.fn(),
+  act: vi.fn(),
+  record: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -55,6 +58,8 @@ vi.mock("@/services/invoicesApi", () => ({
       advanceTotalMinor: "10000000",
       advanceRecoveredMinor: "500000",
       awaitingCertification: 2,
+      paymentsAwaitingApproval: 1,
+      paymentsAwaitingReceipt: 0,
     }),
   useSubmitInvoiceMutation: () => mutation(mocks.submit),
   useDiscardInvoiceMutation: () => mutation(vi.fn()),
@@ -62,6 +67,11 @@ vi.mock("@/services/invoicesApi", () => ({
   useRejectInvoiceMutation: () => mutation(mocks.reject),
   useCreateInvoiceMutation: () => mutation(vi.fn()),
   useUpdateInvoiceMutation: () => mutation(vi.fn()),
+}));
+vi.mock("@/services/paymentsApi", () => ({
+  useGetPaymentsQuery: mocks.payments,
+  useActOnPaymentMutation: () => mutation(mocks.act),
+  useRecordPaymentMutation: () => mutation(mocks.record),
 }));
 vi.mock("@/services/documentsApi", () => ({
   useCreateDocumentDownloadUrlMutation: () => mutation(vi.fn()),
@@ -175,6 +185,7 @@ beforeEach(() => {
   mocks.reject.mockReset().mockResolvedValue({ data: invoice() });
   mocks.submit.mockReset().mockResolvedValue({ data: invoice() });
   mocks.invoices.mockReturnValue(loaded(page([])));
+  mocks.payments.mockReturnValue(loaded(page([])));
 });
 afterEach(cleanup);
 

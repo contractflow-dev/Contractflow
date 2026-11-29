@@ -52,6 +52,7 @@ import { projectRoleNames, projectPermissions } from "../project/project-rules";
 import { ProjectStages } from "../project/project-stages";
 import type { ProjectContext } from "../project/project-ui";
 import { FinanceInvoices } from "../finance/finance-invoices";
+import { FinancePayments } from "../finance/finance-payments";
 import { FinanceSummaryCard } from "../finance/finance-summary";
 import { InvoiceDetail } from "../finance/invoice-detail";
 import {
@@ -162,6 +163,7 @@ export function ContractWorkspace({
           companyId,
           contractId,
           contract: detail.contract,
+          viewerMembershipId: viewer?.membershipId,
           permissions: financePermissions({
             roles: entered.roles,
             partyType: detail.membership.partyType,
@@ -233,9 +235,11 @@ export function ContractWorkspace({
             ) : (
               <FinanceInvoices finance={finance} />
             )
+          ) : finance && view === "payments" ? (
+            <FinancePayments finance={finance} />
           ) : view !== "overview" && view !== "team" ? (
             <WorkspaceProblem
-              title={`This screen belongs to the ${view === "invoices" ? "Finance" : "Project"} workspace`}
+              title={`This screen belongs to the ${view === "invoices" || view === "payments" ? "Finance" : "Project"} workspace`}
               text={`The ${meta.label} workspace has no such screen.`}
             />
           ) : view === "team" ? (

@@ -4,8 +4,8 @@ import { DataSource } from 'typeorm';
 import { TypeOrmUnitOfWork } from '../../common/database/typeorm-unit-of-work';
 import { ContractModule } from '../contract/contract-module';
 import { IdentityModule } from '../identity/identity.module';
-import { FinancialController } from './controllers/financial.controller';
 import { InvoiceController } from './controllers/invoice.controller';
+import { PaymentController } from './controllers/payment.controller';
 import {
   InvoiceAdjustment,
   InvoiceAttachment,
@@ -22,9 +22,8 @@ import {
   InvoiceContextFactory,
   TypeOrmInvoiceReader,
 } from './repositories/invoice-context.factory';
-import { PaymentRepository } from './repositories/payment.repository';
-import { FinancialService } from './services/financial.service';
 import { InvoiceService } from './services/invoice.service';
+import { PaymentService } from './services/payment.service';
 
 @Module({
   imports: [
@@ -38,11 +37,10 @@ import { InvoiceService } from './services/invoice.service';
     ContractModule,
     IdentityModule,
   ],
-  controllers: [FinancialController, InvoiceController],
+  controllers: [InvoiceController, PaymentController],
   providers: [
-    FinancialService,
     InvoiceService,
-    PaymentRepository,
+    PaymentService,
     {
       provide: INVOICE_UNIT_OF_WORK,
       useFactory: (dataSource: DataSource) =>
@@ -59,6 +57,5 @@ import { InvoiceService } from './services/invoice.service';
       inject: [DataSource],
     },
   ],
-  exports: [FinancialService],
 })
 export class FinancialModule {}

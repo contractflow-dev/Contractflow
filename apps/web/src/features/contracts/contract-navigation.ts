@@ -1,4 +1,5 @@
 import {
+  RiBankCardLine,
   RiBarChartBoxLine,
   RiBillLine,
   RiCalendarCheckLine,
@@ -69,7 +70,10 @@ const FINANCE_PAGES: ReadonlyArray<{
   view: ContractWorkspaceView;
   label: string;
   icon: AppNavItem["icon"];
-}> = [{ view: "invoices", label: "Invoices", icon: RiBillLine }];
+}> = [
+  { view: "invoices", label: "Invoices", icon: RiBillLine },
+  { view: "payments", label: "Payments", icon: RiBankCardLine },
+];
 
 /**
  * The contract a path belongs to, from the URL alone, or null on company

@@ -1,6 +1,5 @@
 import type {
   DateOnlyString,
-  IntegerString,
   TimestampString,
 } from "../../../common/interfaces/workspace-values.interface.js";
 import type { MinorAmount } from "../../../common/money/minor-amount.js";
@@ -143,6 +142,10 @@ export interface FinanceSummary {
   advanceTotalMinor: MinorAmount;
   advanceRecoveredMinor: MinorAmount;
   awaitingCertification: number;
+  /** Recorded payments waiting for a Finance Director. */
+  paymentsAwaitingApproval: number;
+  /** Approved payments the contractor hasn't confirmed receiving. */
+  paymentsAwaitingReceipt: number;
 }
 
 export interface InvoiceLineInput {
@@ -188,36 +191,63 @@ export interface InvoiceListQuery {
 }
 
 /**
- * `GET /contract/payments`, Finance workspace. The idempotency key that
- * de-duplicates recording requests is internal and never returned.
+ * `GET /contract/payments`, Finance workspace: a payment against a certified
+ * invoice, in the invoice's currency. The contractor sees payments once they
+ * are approved. The idempotency key that de-duplicates recording requests is
+ * internal and never returned.
  */
 export interface Payment {
   id: string;
   contractId: string;
   invoiceId: string;
+  invoiceNumber: string;
+  /** `PAY-001`, unique on the contract. */
   paymentReference: string;
+  sequence: number;
   amountMinor: MinorAmount;
   currencyCode: ECurrencyCode;
-  /** The amount applied to the invoice, in the invoice currency. */
-  invoiceAmountMinor: MinorAmount;
-  invoiceCurrencyCode: ECurrencyCode;
-  /** Set for cross-currency payments. */
-  fxBaseCurrencyCode: ECurrencyCode | null;
-  /** Exchange rate multiplied by 1,000,000. */
-  fxRateMicro: IntegerString | null;
-  fxRateSource: string | null;
-  fxRateAt: TimestampString | null;
   paymentMethod: EPaymentMethod;
   status: EPaymentStatus;
+  /** When the money was paid, as the payer records it. */
   paymentDate: DateOnlyString;
-  externalReference: string;
+  /** The bank's or cheque's reference, if any. */
+  externalReference: string | null;
+  notes: string | null;
   recordedAt: TimestampString;
   recordedById: string;
   approvedAt: TimestampString | null;
   approvedById: string | null;
+  rejectedAt: TimestampString | null;
+  rejectedById: string | null;
+  rejectionReason: string | null;
+  cancelledAt: TimestampString | null;
+  cancelledById: string | null;
   receiptConfirmedAt: TimestampString | null;
   receiptConfirmedById: string | null;
-  notes: string;
   createdAt: TimestampString;
   updatedAt: TimestampString;
+}
+
+/** `POST /contract/payments`: the client's Finance Officer or Director. */
+export interface RecordPaymentRequest {
+  invoiceId: string;
+  amountMinor: MinorAmount;
+  paymentMethod: EPaymentMethod;
+  paymentDate: DateOnlyString;
+  externalReference?: string | null;
+  notes?: string | null;
+  /**
+   * A key the client generates once per payment it means to record; a retry
+   * with the same key returns the payment already recorded.
+   */
+  idempotencyKey: string;
+}
+
+export interface RejectPaymentRequest {
+  reason: string;
+}
+
+export interface PaymentListQuery {
+  status?: EPaymentStatus;
+  invoiceId?: string;
 }

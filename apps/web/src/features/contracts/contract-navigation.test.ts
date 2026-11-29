@@ -217,7 +217,7 @@ describe("contractBreadcrumbs", () => {
 });
 
 describe("the Finance workspace's pages", () => {
-  it("lists Invoices for a member with a Finance role", () => {
+  it("lists Invoices and Payments for a member with a Finance role", () => {
     expect(
       named(
         groupsFor({
@@ -226,6 +226,6 @@ describe("the Finance workspace's pages", () => {
           ],
         }),
       ).find(([label]) => label === "Finance"),
-    ).toEqual(["Finance", ["Finance overview", "Invoices"]]);
+    ).toEqual(["Finance", ["Finance overview", "Invoices", "Payments"]]);
   });
 });

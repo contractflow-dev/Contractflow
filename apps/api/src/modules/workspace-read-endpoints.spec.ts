@@ -22,15 +22,13 @@ import { ComplianceController } from './compliance/controllers/compliance-contro
 import { ComplianceService } from './compliance/services/compliance-service';
 import { DeliveryController } from './delivery/controllers/delivery.controller';
 import { DeliveryService } from './delivery/services/delivery.service';
-import { FinancialController } from './financial/controllers/financial.controller';
-import { FinancialService } from './financial/services/financial.service';
 import { HseController } from './hse/controllers/hse.controller';
 import { HseService } from './hse/services/hse.service';
 import { SiteOperationsController } from './site-operations/controllers/site-operations.controller';
 import { SiteOperationsService } from './site-operations/services/site-operations.service';
 
 /*
- * The read endpoints of the contract workspaces (delivery, financial, HSE,
+ * The read endpoints of the contract workspaces (delivery, HSE,
  * site operations, compliance), exercised through the real controllers,
  * services, readers and response mappers. Only the access service and the
  * repositories are replaced. Access rules themselves are covered in depth by
@@ -63,8 +61,7 @@ const leaks = {
 
 interface Resource {
   name: string;
-  controller:
-    'delivery' | 'financial' | 'hse' | 'siteOperations' | 'compliance';
+  controller: 'delivery' | 'hse' | 'siteOperations' | 'compliance';
   path: string;
   list: string;
   get: string;
@@ -78,70 +75,9 @@ interface Resource {
 // covered by delivery/services/milestone-workflow*.spec.ts and the
 // milestone-workflow HTTP integration spec; variations by
 // delivery/services/variation-workflow*.spec.ts; daily logs by
-// site-operations/services/daily-log*.spec.ts; invoices by
-// financial/services/invoice*.spec.ts.
+// site-operations/services/daily-log*.spec.ts; invoices and payments by
+// financial/services/invoice*.spec.ts and payment*.spec.ts.
 const resources: Resource[] = [
-  {
-    name: 'payments',
-    controller: 'financial',
-    path: 'contract/payments',
-    list: 'listPayments',
-    get: 'getPayment',
-    workspace: 'finance',
-    repository: 'payments',
-    row: {
-      ...base,
-      invoiceId: 'inv-1',
-      paymentReference: 'PAY-1',
-      idempotencyKey: 'internal-dedupe-key',
-      amountMinor: '950000',
-      currencyCode: 'NGN',
-      invoiceAmountMinor: '950000',
-      invoiceCurrencyCode: 'NGN',
-      fxBaseCurrencyCode: '',
-      fxRateMicro: null,
-      fxRateSource: '',
-      fxRateAt: null,
-      paymentMethod: 'bank_transfer',
-      status: 'recorded',
-      paymentDate: '2026-05-02',
-      externalReference: 'BANK-REF',
-      recordedAt: new Date('2026-05-02T10:00:00Z'),
-      recordedById: 'cu-1',
-      approvedAt: null,
-      approvedById: '',
-      receiptConfirmedAt: null,
-      receiptConfirmedById: '',
-      notes: '',
-    },
-    keys: [
-      'id',
-      'contractId',
-      'invoiceId',
-      'paymentReference',
-      'amountMinor',
-      'currencyCode',
-      'invoiceAmountMinor',
-      'invoiceCurrencyCode',
-      'fxBaseCurrencyCode',
-      'fxRateMicro',
-      'fxRateSource',
-      'fxRateAt',
-      'paymentMethod',
-      'status',
-      'paymentDate',
-      'externalReference',
-      'recordedAt',
-      'recordedById',
-      'approvedAt',
-      'approvedById',
-      'receiptConfirmedAt',
-      'receiptConfirmedById',
-      'notes',
-      'createdAt',
-      'updatedAt',
-    ],
-  },
   {
     name: 'HSE incidents',
     controller: 'hse',
@@ -474,7 +410,6 @@ const resources: Resource[] = [
 
 const controllerClasses = {
   delivery: DeliveryController,
-  financial: FinancialController,
   hse: HseController,
   siteOperations: SiteOperationsController,
   compliance: ComplianceController,
@@ -502,9 +437,6 @@ function buildControllers() {
       new DeliveryService(access as never, {} as never, {} as never),
       {} as never,
       {} as never,
-    ),
-    financial: new FinancialController(
-      new FinancialService(access as never, r('payments')),
     ),
     hse: new HseController(
       new HseService(

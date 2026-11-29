@@ -60,16 +60,24 @@ export enum EPaymentMethod{
     ESCROW = 'escrow',
     OTHER = 'other'
 }
-export enum EPaymentStatus{
-    PENDING = 'pending',
-    INITIATED = 'initiated',
-    PROCESSING = 'processing',
-    AUTHORIZED = 'authorized',
-    COMPLETED = 'completed',
-    PARTIALLY_PAID = 'partially_paid',
-    FAILED = 'failed',
-    REVERSED = 'reversed',
-    DISPUTED = 'disputed',
-    CANCELLED = 'cancelled',
-    HOLD = 'hold'
+/**
+ * A payment's place in its life: the client's finance role records it, a
+ * Finance Director other than the recorder approves or rejects it, and the
+ * contractor's finance role confirms receipt. Only a received payment counts
+ * towards the invoice's amount paid. The recorder can cancel it before it is
+ * decided.
+ */
+export enum EPaymentStatus {
+  PENDING_APPROVAL = "pending_approval",
+  APPROVED = "approved",
+  REJECTED = "rejected",
+  CANCELLED = "cancelled",
+  RECEIVED = "received",
 }
+
+/** Payments that hold part of an invoice's net payable. */
+export const OPEN_PAYMENT_STATUSES: readonly EPaymentStatus[] = [
+  EPaymentStatus.PENDING_APPROVAL,
+  EPaymentStatus.APPROVED,
+  EPaymentStatus.RECEIVED,
+];

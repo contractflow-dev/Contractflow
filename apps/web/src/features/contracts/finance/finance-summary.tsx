@@ -19,6 +19,22 @@ import { contractWorkspaceHref } from "../contract-workspaces";
 import { Detail, ProjectStatusNotice } from "../project/project-ui";
 import { financeSides, type FinanceContext } from "./invoice-rules";
 
+const plural = (count: number, word: string) =>
+  `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/** What waits on payments, or a plain link when nothing does. */
+function paymentsLink(awaitingApproval: number, awaitingReceipt: number) {
+  const parts = [
+    awaitingApproval
+      ? `${plural(awaitingApproval, "payment")} awaiting approval`
+      : null,
+    awaitingReceipt
+      ? `${plural(awaitingReceipt, "payment")} awaiting receipt`
+      : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(", ") : "All payments";
+}
+
 /**
  * The contract's financial position on the Finance overview: what has been
  * billed, certified and paid, the retention held and the advance recovered.
@@ -119,15 +135,31 @@ export function FinanceSummaryCard({ finance }: { finance: FinanceContext }) {
                   </span>
                 </Detail>
               </dl>
-              <Link
-                href={invoices}
-                className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
-              >
-                {data.awaitingCertification
-                  ? `${data.awaitingCertification} invoice${data.awaitingCertification === 1 ? "" : "s"} awaiting certification`
-                  : "All invoices"}
-                <RiArrowRightLine aria-hidden="true" className="size-3.5" />
-              </Link>
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
+                <Link
+                  href={invoices}
+                  className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+                >
+                  {data.awaitingCertification
+                    ? `${plural(data.awaitingCertification, "invoice")} awaiting certification`
+                    : "All invoices"}
+                  <RiArrowRightLine aria-hidden="true" className="size-3.5" />
+                </Link>
+                <Link
+                  href={contractWorkspaceHref(
+                    contractId,
+                    "finance",
+                    "payments",
+                  )}
+                  className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+                >
+                  {paymentsLink(
+                    data.paymentsAwaitingApproval,
+                    data.paymentsAwaitingReceipt,
+                  )}
+                  <RiArrowRightLine aria-hidden="true" className="size-3.5" />
+                </Link>
+              </div>
             </>
           )}
         </CardContent>

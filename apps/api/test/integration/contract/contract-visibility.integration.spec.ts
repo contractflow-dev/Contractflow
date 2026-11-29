@@ -88,10 +88,9 @@ import {
   MilestoneWorkflowContextFactory,
   TypeOrmMilestoneWorkflowReader,
 } from '../../../src/modules/delivery/repositories/milestone-workflow-context.factory';
-import { FinancialController } from '../../../src/modules/financial/controllers/financial.controller';
+import { PaymentController } from '../../../src/modules/financial/controllers/payment.controller';
 import { InvoiceRepository } from '../../../src/modules/financial/repositories/invoice.repository';
-import { PaymentRepository } from '../../../src/modules/financial/repositories/payment.repository';
-import { FinancialService } from '../../../src/modules/financial/services/financial.service';
+import { PaymentService } from '../../../src/modules/financial/services/payment.service';
 import { HseController } from '../../../src/modules/hse/controllers/hse.controller';
 import { HseCorrectiveActionRepository } from '../../../src/modules/hse/repositories/hse-corrective-action.repository';
 import { HseIncidentRepository } from '../../../src/modules/hse/repositories/hse-incident.repository';
@@ -221,7 +220,7 @@ describe('Contract visibility (PostgreSQL)', () => {
         VariationController,
         DailyLogController,
         InvoiceController,
-        FinancialController,
+        PaymentController,
         HseController,
         SiteOperationsController,
       ],
@@ -238,7 +237,6 @@ describe('Contract visibility (PostgreSQL)', () => {
         MilestoneRepository,
         ContractVariationRepository,
         InvoiceRepository,
-        PaymentRepository,
         HseIncidentRepository,
         HseInspectionRepository,
         HseCorrectiveActionRepository,
@@ -302,7 +300,7 @@ describe('Contract visibility (PostgreSQL)', () => {
             new MilestoneWorkflowContextFactory(),
           ),
         },
-        FinancialService,
+        PaymentService,
         HseService,
         SiteOperationsService,
         {

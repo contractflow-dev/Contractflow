@@ -15,6 +15,7 @@ import {
   EInvoiceAdjustmentType,
   EInvoiceStatus,
   EPartyType,
+  EPaymentStatus,
   type BillableMilestone,
   type ContractRole,
   type CreateInvoiceRequest,
@@ -172,7 +173,9 @@ export class InvoiceService {
   }
 
   async summary(caller: InvoiceCaller): Promise<FinanceSummary> {
-    const { scope } = await this.authorizeReader(caller);
+    const { scope, visibility } = await this.authorizeReader(caller);
+    // The payments the viewer's side sees: the contractor's, once approved.
+    const payments = await this.reader.paymentCounts(scope, visibility);
     const terms = await this.reader.contractTerms(scope);
     if (!terms) throw new NotFoundException('Contract was not found.');
     const invoices = await this.reader.submittedInvoices(scope);
@@ -224,6 +227,9 @@ export class InvoiceService {
       awaitingCertification: invoices.filter(
         ({ status }) => status === EInvoiceStatus.SUBMITTED,
       ).length,
+      paymentsAwaitingApproval:
+        payments.get(EPaymentStatus.PENDING_APPROVAL) ?? 0,
+      paymentsAwaitingReceipt: payments.get(EPaymentStatus.APPROVED) ?? 0,
     };
   }
 

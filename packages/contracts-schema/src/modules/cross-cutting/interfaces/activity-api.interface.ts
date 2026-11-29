@@ -125,6 +125,11 @@ export const CONTRACT_ACTIVITY_ACTIONS = [
   "invoice.certified",
   "invoice.rejected",
   "invoice.draft_discarded",
+  "payment.recorded",
+  "payment.approved",
+  "payment.rejected",
+  "payment.cancelled",
+  "payment.receipt_confirmed",
 ] as const;
 
 /** The invoice workflow's actions (Finance workspace). */
@@ -135,6 +140,15 @@ export const INVOICE_ACTIVITY_ACTIONS = [
   "invoice.certified",
   "invoice.rejected",
   "invoice.draft_discarded",
+] as const;
+
+/** The payment workflow's actions (Finance workspace). */
+export const PAYMENT_ACTIVITY_ACTIONS = [
+  "payment.recorded",
+  "payment.approved",
+  "payment.rejected",
+  "payment.cancelled",
+  "payment.receipt_confirmed",
 ] as const;
 
 /** The daily site log's own actions (Project workspace). */

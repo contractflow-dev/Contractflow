@@ -1,6 +1,8 @@
 import type {
   ContractRole,
+  EPaymentStatus,
   InvoiceListQuery,
+  PaymentListQuery,
 } from '@contractflow/contracts-schema';
 import type { ActivityEntryInput } from '../../../common/application/activity-entry';
 import type { IUnitOfWork } from '../../../common/application/unit-of-work.interface';
@@ -15,8 +17,13 @@ import type {
   InvoiceLineItem,
 } from '../entities/invoice-parts.entity';
 import type { Invoice } from '../entities/invoice.entity';
+import type { Payment } from '../entities/payment.entity';
 import type { IInvoiceAttachmentRecord } from '../repositories/invoice-parts.repositories';
 import type { IInvoiceVisibility } from '../repositories/invoice.repository';
+import type {
+  IPaymentVisibility,
+  PaymentWithInvoice,
+} from '../repositories/payment.repository';
 
 export const INVOICE_UNIT_OF_WORK = Symbol('INVOICE_UNIT_OF_WORK');
 export const INVOICE_READER = Symbol('INVOICE_READER');
@@ -92,6 +99,21 @@ export interface IInvoiceContext {
     nextSequence(scope: Scope): Promise<number>;
     findResubmission(scope: Scope, invoiceId: string): Promise<Invoice | null>;
   };
+  payments: {
+    findForUpdate(scope: Scope, paymentId: string): Promise<Payment | null>;
+    append(scope: Scope, data: Partial<Payment>): Promise<Payment>;
+    update(
+      scope: Scope,
+      paymentId: string,
+      changes: Partial<Payment>,
+    ): Promise<Payment>;
+    nextSequence(scope: Scope): Promise<number>;
+    findByIdempotencyKey(
+      scope: Scope,
+      idempotencyKey: string,
+    ): Promise<Payment | null>;
+    openTotalForInvoice(scope: Scope, invoiceId: string): Promise<bigint>;
+  };
   lines: PartsPort<InvoiceLineItem>;
   adjustments: PartsPort<InvoiceAdjustment>;
   attachments: PartsPort<InvoiceAttachment>;
@@ -144,4 +166,19 @@ export interface IInvoiceReader extends InvoiceTotals {
     invoiceId: string,
   ): Promise<IInvoiceAttachmentRecord[]>;
   submittedInvoices(scope: Scope): Promise<Invoice[]>;
+  listPayments(
+    scope: Scope,
+    visibility: IPaymentVisibility,
+    filters: PaymentListQuery,
+    page: { skip: number; take: number },
+  ): Promise<{ items: PaymentWithInvoice[]; total: number }>;
+  findPayment(
+    scope: Scope,
+    visibility: IPaymentVisibility,
+    paymentId: string,
+  ): Promise<PaymentWithInvoice | null>;
+  paymentCounts(
+    scope: Scope,
+    visibility: IPaymentVisibility,
+  ): Promise<Map<EPaymentStatus, number>>;
 }

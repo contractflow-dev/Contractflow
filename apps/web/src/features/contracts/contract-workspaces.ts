@@ -42,15 +42,16 @@ export const CONTRACT_WORKSPACES: Array<{
     id: "finance",
     label: "Finance",
     purpose:
-      "The money side of the contract: the contractor's invoices for approved payment milestones, their certification by the client, and payments.",
+      "The money side of the contract: the contractor's invoices for approved payment milestones, their certification by the client, and the payments that settle them.",
     sections: ["documents", "history"],
-    planned: ["Payments"],
+    planned: [],
   },
 ];
 
 /**
  * A workspace's screens. Stages, milestones, variations, daily logs, reviews
- * and activity belong to the Project workspace; invoices to Finance.
+ * and activity belong to the Project workspace; invoices and payments to
+ * Finance.
  */
 export type ContractWorkspaceView =
   | "overview"
@@ -61,7 +62,8 @@ export type ContractWorkspaceView =
   | "daily-logs"
   | "reviews"
   | "activity"
-  | "invoices";
+  | "invoices"
+  | "payments";
 
 export const PROJECT_WORKSPACE_VIEWS: readonly ContractWorkspaceView[] = [
   "stages",

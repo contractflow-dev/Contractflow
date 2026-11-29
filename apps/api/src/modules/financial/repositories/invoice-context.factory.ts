@@ -23,6 +23,7 @@ import {
   InvoiceLineItem,
 } from '../entities/invoice-parts.entity';
 import { Invoice } from '../entities/invoice.entity';
+import { Payment } from '../entities/payment.entity';
 import type {
   IBillableMilestoneRow,
   IInvoiceContext,
@@ -34,6 +35,7 @@ import {
   InvoiceLineItemRepository,
 } from './invoice-parts.repositories';
 import { InvoiceRepository } from './invoice.repository';
+import { PaymentRepository } from './payment.repository';
 
 function repositoriesFor(manager: EntityManager) {
   return {
@@ -46,6 +48,7 @@ function repositoriesFor(manager: EntityManager) {
     documents: new DocumentRepository(manager.getRepository(Document)),
     activity: new ActivityLogRepository(manager.getRepository(ActivityLog)),
     invoices: new InvoiceRepository(manager.getRepository(Invoice)),
+    payments: new PaymentRepository(manager.getRepository(Payment)),
     lines: new InvoiceLineItemRepository(
       manager.getRepository(InvoiceLineItem),
     ),
@@ -90,6 +93,7 @@ export class TypeOrmInvoiceContext implements IInvoiceContext {
   readonly roleAssignments: IInvoiceContext['roleAssignments'];
   readonly contracts: IInvoiceContext['contracts'];
   readonly invoices: IInvoiceContext['invoices'];
+  readonly payments: IInvoiceContext['payments'];
   readonly lines: IInvoiceContext['lines'];
   readonly adjustments: IInvoiceContext['adjustments'];
   readonly attachments: IInvoiceContext['attachments'];
@@ -152,6 +156,16 @@ export class TypeOrmInvoiceContext implements IInvoiceContext {
         r.invoices.invoicedByMilestone(scope, ids, exclude),
       billableMilestones: (scope) =>
         billableMilestones(manager, scope.contractId),
+    };
+    this.payments = {
+      findForUpdate: (scope, id) => r.payments.findForUpdate(scope, id),
+      append: (scope, data) => r.payments.append(scope, data),
+      update: (scope, id, changes) => r.payments.update(scope, id, changes),
+      nextSequence: (scope) => r.payments.nextSequence(scope),
+      findByIdempotencyKey: (scope, key) =>
+        r.payments.findByIdempotencyKey(scope, key),
+      openTotalForInvoice: (scope, id) =>
+        r.payments.openTotalForInvoice(scope, id),
     };
     this.lines = {
       replace: (scope, id, rows) => r.lines.replace(scope, id, rows as never),
@@ -286,6 +300,19 @@ export class TypeOrmInvoiceReader implements IInvoiceReader {
 
   submittedInvoices: IInvoiceReader['submittedInvoices'] = (scope) =>
     this.r.invoices.listSubmitted(scope);
+
+  listPayments: IInvoiceReader['listPayments'] = (
+    scope,
+    visibility,
+    filters,
+    page,
+  ) => this.r.payments.findVisiblePage(scope, visibility, filters, page);
+
+  findPayment: IInvoiceReader['findPayment'] = (scope, visibility, id) =>
+    this.r.payments.findVisible(scope, visibility, id);
+
+  paymentCounts: IInvoiceReader['paymentCounts'] = (scope, visibility) =>
+    this.r.payments.countByStatus(scope, visibility);
 
   billedGross: IInvoiceReader['billedGross'] = (scope, exclude) =>
     this.r.invoices.billedGross(scope, exclude);

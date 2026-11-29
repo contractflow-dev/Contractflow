@@ -5,6 +5,7 @@ import {
   MILESTONE_ACTIVITY_ACTIONS,
   MILESTONE_DECISION_ACTIONS,
   INVOICE_ACTIVITY_ACTIONS,
+  PAYMENT_ACTIVITY_ACTIONS,
   SITE_LOG_ACTIVITY_ACTIONS,
   STAGE_ACTIVITY_ACTIONS,
   VARIATION_ACTIVITY_ACTIONS,
@@ -28,7 +29,7 @@ describe('CONTRACT_ACTIVITY_ACTIONS', () => {
     const written = new Set<string>();
     for (const file of serviceFiles(join(__dirname, '..', '..'))) {
       for (const match of readFileSync(file, 'utf8').matchAll(
-        /'((?:contract|document|stage|milestone|variation|site_log|invoice)\.[a-z_]+)'/g,
+        /'((?:contract|document|stage|milestone|variation|site_log|invoice|payment)\.[a-z_]+)'/g,
       )) {
         written.add(match[1]);
       }
@@ -74,6 +75,12 @@ describe('CONTRACT_ACTIVITY_ACTIONS', () => {
   it('groups every invoice action', () => {
     expect([...INVOICE_ACTIVITY_ACTIONS].sort()).toEqual(
       CONTRACT_ACTIVITY_ACTIONS.filter((a) => a.startsWith('invoice.')).sort(),
+    );
+  });
+
+  it('groups every payment action', () => {
+    expect([...PAYMENT_ACTIVITY_ACTIONS].sort()).toEqual(
+      CONTRACT_ACTIVITY_ACTIONS.filter((a) => a.startsWith('payment.')).sort(),
     );
   });
 
