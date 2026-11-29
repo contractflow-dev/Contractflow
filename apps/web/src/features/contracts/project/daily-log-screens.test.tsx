@@ -13,6 +13,7 @@ import {
   ESiteDailyLogStatus,
   EWeatherCondition,
 } from "@contractflow/contracts-schema";
+import { formatCalendarDate } from "@/lib/format";
 import type { SiteDailyLogDetail } from "@/services/dailyLogsApi";
 import {
   loaded,
@@ -133,11 +134,9 @@ function log(overrides: Partial<SiteDailyLogDetail> = {}): SiteDailyLogDetail {
 
 beforeEach(() => {
   mocks.submit.mockReset().mockResolvedValue({ data: log() });
-  mocks.correct
-    .mockReset()
-    .mockResolvedValue({
-      data: log({ id: "01J000000000000000000LOG02", version: 2 }),
-    });
+  mocks.correct.mockReset().mockResolvedValue({
+    data: log({ id: "01J000000000000000000LOG02", version: 2 }),
+  });
   mocks.push.mockReset();
 });
 afterEach(cleanup);
@@ -299,10 +298,14 @@ describe("LogCalendar", () => {
       />,
     );
     expect(
-      screen.getByRole("button", { name: /8 Jan 2027: Submitted/ }),
+      screen.getByRole("button", {
+        name: `Pump station, ${formatCalendarDate("2027-01-08")}: Submitted`,
+      }),
     ).toBeTruthy();
     await user.click(
-      screen.getByRole("button", { name: /9 Jan 2027: Missing/ }),
+      screen.getByRole("button", {
+        name: `Pump station, ${formatCalendarDate("2027-01-09")}: Missing`,
+      }),
     );
     expect(onOpen).toHaveBeenCalledWith(
       expect.objectContaining({ logDate: "2027-01-09", missing: true }),
