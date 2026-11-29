@@ -113,6 +113,22 @@ export const CONTRACT_ACTIVITY_ACTIONS = [
   "variation.withdrawn",
   "contract.value_adjusted",
   "contract.end_date_revised",
+  "site_log.created",
+  "site_log.updated",
+  "site_log.submitted",
+  "site_log.draft_discarded",
+  "site_log.correction_started",
+  "site_log.corrected",
+] as const;
+
+/** The daily site log's own actions (Project workspace). */
+export const SITE_LOG_ACTIVITY_ACTIONS = [
+  "site_log.created",
+  "site_log.updated",
+  "site_log.submitted",
+  "site_log.draft_discarded",
+  "site_log.correction_started",
+  "site_log.corrected",
 ] as const;
 
 /** The variation workflow's own actions (Project workspace). */

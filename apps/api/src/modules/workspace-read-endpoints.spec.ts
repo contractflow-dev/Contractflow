@@ -77,7 +77,8 @@ interface Resource {
 // Stages and milestones are no longer read-only: their reads and writes are
 // covered by delivery/services/milestone-workflow*.spec.ts and the
 // milestone-workflow HTTP integration spec; variations by
-// delivery/services/variation-workflow*.spec.ts.
+// delivery/services/variation-workflow*.spec.ts; daily logs by
+// site-operations/services/daily-log*.spec.ts.
 const resources: Resource[] = [
   {
     name: 'invoices',
@@ -377,54 +378,6 @@ const resources: Resource[] = [
     ],
   },
   {
-    name: 'daily logs',
-    controller: 'siteOperations',
-    path: 'contract/daily-logs',
-    list: 'listDailyLogs',
-    get: 'getDailyLog',
-    workspace: 'project',
-    repository: 'dailyLogs',
-    row: {
-      ...base,
-      contractSiteId: 'site-1',
-      contractPartyId: 'party-2',
-      logDate: '2026-04-10',
-      weatherCondition: 'rain',
-      temperatureCelsius: 27,
-      weatherDelayMinutes: 45,
-      workPerformed: 'Excavation',
-      workPlannedNext: 'Backfill',
-      issuesAndDelays: 'Rain',
-      status: 'submitted',
-      submittedAt: new Date('2026-04-10T18:00:00Z'),
-      submittedById: 'cu-1',
-      approvedAt: null,
-      approvedById: '',
-      rejectionReason: '',
-    },
-    keys: [
-      'id',
-      'contractId',
-      'contractSiteId',
-      'contractPartyId',
-      'logDate',
-      'weatherCondition',
-      'temperatureCelsius',
-      'weatherDelayMinutes',
-      'workPerformed',
-      'workPlannedNext',
-      'issuesAndDelays',
-      'status',
-      'submittedAt',
-      'submittedById',
-      'approvedAt',
-      'approvedById',
-      'rejectionReason',
-      'createdAt',
-      'updatedAt',
-    ],
-  },
-  {
     name: 'inventory items',
     controller: 'siteOperations',
     path: 'contract/inventory-items',
@@ -620,7 +573,6 @@ function buildControllers() {
       new SiteOperationsService(
         access as never,
         r('sites'),
-        r('dailyLogs'),
         r('inventoryItems'),
         r('inventoryTransactions'),
       ),

@@ -45,6 +45,26 @@ vi.mock("@/services/deliveryApi", () => ({
 vi.mock("@/services/contractApi", () => ({
   useGetContractActivityQuery: mocks.activity,
 }));
+vi.mock("@/services/dailyLogsApi", () => ({
+  useGetDailyLogCalendarQuery: () => ({
+    isLoading: false,
+    currentData: {
+      fromDay: "2027-01-04",
+      toDay: "2027-01-10",
+      today: "2027-01-10",
+      days: [
+        {
+          logDate: "2027-01-10",
+          contractSiteId: "site-1",
+          logId: null,
+          status: null,
+          missing: true,
+        },
+      ],
+      missingCount: 1,
+    },
+  }),
+}));
 vi.mock("@/services/variationsApi", () => ({
   useGetContractVariationSummaryQuery: () => ({
     isLoading: false,

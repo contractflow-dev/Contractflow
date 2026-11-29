@@ -4,6 +4,7 @@ import {
   CONTRACT_ACTIVITY_ACTIONS,
   MILESTONE_ACTIVITY_ACTIONS,
   MILESTONE_DECISION_ACTIONS,
+  SITE_LOG_ACTIVITY_ACTIONS,
   STAGE_ACTIVITY_ACTIONS,
   VARIATION_ACTIVITY_ACTIONS,
 } from '@contractflow/contracts-schema';
@@ -26,7 +27,7 @@ describe('CONTRACT_ACTIVITY_ACTIONS', () => {
     const written = new Set<string>();
     for (const file of serviceFiles(join(__dirname, '..', '..'))) {
       for (const match of readFileSync(file, 'utf8').matchAll(
-        /'((?:contract|document|stage|milestone|variation)\.[a-z_]+)'/g,
+        /'((?:contract|document|stage|milestone|variation|site_log)\.[a-z_]+)'/g,
       )) {
         written.add(match[1]);
       }
@@ -60,6 +61,12 @@ describe('CONTRACT_ACTIVITY_ACTIONS', () => {
       CONTRACT_ACTIVITY_ACTIONS.filter((a) =>
         a.startsWith('variation.'),
       ).sort(),
+    );
+  });
+
+  it('groups every daily log action', () => {
+    expect([...SITE_LOG_ACTIVITY_ACTIONS].sort()).toEqual(
+      CONTRACT_ACTIVITY_ACTIONS.filter((a) => a.startsWith('site_log.')).sort(),
     );
   });
 

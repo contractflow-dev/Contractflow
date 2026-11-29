@@ -21,6 +21,7 @@ import {
 } from "@/services/deliveryApi";
 import { contractWorkspaceHref } from "../contract-workspaces";
 import { milestoneHref } from "./project-milestones";
+import { DailyLogSummaryCard } from "./daily-log-summary";
 import { VariationSummaryCard } from "./variation-summary";
 import { addDays, contractToday } from "./project-rules";
 import {
@@ -207,7 +208,10 @@ export function ProjectOverview({ project }: { project: ProjectContext }) {
           )}
         </CardContent>
       </Card>
-      <VariationSummaryCard companyId={companyId} contractId={contractId} />
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <VariationSummaryCard companyId={companyId} contractId={contractId} />
+        <DailyLogSummaryCard project={project} />
+      </div>
     </section>
   );
 }

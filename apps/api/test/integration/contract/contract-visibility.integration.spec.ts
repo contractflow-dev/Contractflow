@@ -44,6 +44,16 @@ import { ActivityLogRepository } from '../../../src/modules/cross-cutting/reposi
 import { ActivityService } from '../../../src/modules/cross-cutting/services/activity.service';
 import { DeliveryController } from '../../../src/modules/delivery/controllers/delivery.controller';
 import { VariationController } from '../../../src/modules/delivery/controllers/variation.controller';
+import { DailyLogController } from '../../../src/modules/site-operations/controllers/daily-log.controller';
+import {
+  DAILY_LOG_READER,
+  DAILY_LOG_UNIT_OF_WORK,
+} from '../../../src/modules/site-operations/interface/daily-log-persistence.interface';
+import {
+  DailyLogContextFactory,
+  TypeOrmDailyLogReader,
+} from '../../../src/modules/site-operations/repositories/daily-log-context.factory';
+import { DailyLogService } from '../../../src/modules/site-operations/services/daily-log.service';
 import {
   VARIATION_WORKFLOW_READER,
   VARIATION_WORKFLOW_UNIT_OF_WORK,
@@ -199,6 +209,7 @@ describe('Contract visibility (PostgreSQL)', () => {
         ActivityController,
         DeliveryController,
         VariationController,
+        DailyLogController,
         FinancialController,
         HseController,
         SiteOperationsController,
@@ -232,6 +243,18 @@ describe('Contract visibility (PostgreSQL)', () => {
         MilestoneReadService,
         MilestoneWorkflowService,
         VariationWorkflowService,
+        DailyLogService,
+        {
+          provide: DAILY_LOG_READER,
+          useValue: new TypeOrmDailyLogReader(dataSource.manager),
+        },
+        {
+          provide: DAILY_LOG_UNIT_OF_WORK,
+          useValue: new TypeOrmUnitOfWork(
+            dataSource,
+            new DailyLogContextFactory(),
+          ),
+        },
         {
           provide: VARIATION_WORKFLOW_READER,
           useValue: new TypeOrmVariationWorkflowReader(dataSource.manager),

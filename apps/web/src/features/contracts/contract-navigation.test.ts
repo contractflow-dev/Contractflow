@@ -85,6 +85,7 @@ describe("contractNavigationGroups", () => {
           "Stages",
           "Milestones",
           "Variations",
+          "Daily logs",
           "Reviews",
           "Activity",
         ],
@@ -117,7 +118,14 @@ describe("contractNavigationGroups", () => {
       ["Contract", ["Overview", "Parties", "Documents", "Status history"]],
       [
         "Project",
-        ["Project overview", "Stages", "Milestones", "Variations", "Activity"],
+        [
+          "Project overview",
+          "Stages",
+          "Milestones",
+          "Variations",
+          "Daily logs",
+          "Activity",
+        ],
       ],
     ]);
   });

@@ -767,6 +767,13 @@ describe("related-record navigation", () => {
     "variation.approved",
     "variation.rejected",
     "variation.withdrawn",
+    // Daily logs live in the Project workspace too.
+    "site_log.created",
+    "site_log.updated",
+    "site_log.submitted",
+    "site_log.draft_discarded",
+    "site_log.correction_started",
+    "site_log.corrected",
     "contract.value_adjusted",
     "contract.end_date_revised",
     "contract.deleted",

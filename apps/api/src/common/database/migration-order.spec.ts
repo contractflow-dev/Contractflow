@@ -50,6 +50,7 @@ describe('database migration configuration', () => {
       'RemoveActualCompletionDate1794000000004',
       'ContractLifecycleTemplates1794100000000',
       'ContractVariationWorkflow1794200000000',
+      'SiteDailyLogWorkflow1794300000000',
     ]);
   });
 

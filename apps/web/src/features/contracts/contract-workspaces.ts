@@ -23,7 +23,7 @@ export const CONTRACT_WORKSPACES: Array<{
     purpose:
       "Delivery of the contract: its stages, milestones, variations and the contractor's daily site logs, shared between the client's project team and the contractor's.",
     sections: ["overview", "sites", "documents", "history"],
-    planned: ["Daily site logs"],
+    planned: [],
   },
   {
     id: "hse",
@@ -58,6 +58,7 @@ export type ContractWorkspaceView =
   | "stages"
   | "milestones"
   | "variations"
+  | "daily-logs"
   | "reviews"
   | "activity";
 
@@ -65,6 +66,7 @@ export const PROJECT_WORKSPACE_VIEWS: readonly ContractWorkspaceView[] = [
   "stages",
   "milestones",
   "variations",
+  "daily-logs",
   "reviews",
   "activity",
 ];

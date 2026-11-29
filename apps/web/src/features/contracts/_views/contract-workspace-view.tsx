@@ -11,6 +11,7 @@ export function ContractWorkspaceView({
   view,
   milestoneId,
   variationId,
+  logId,
 }: {
   contractId: string;
   workspace: AssignableContractWorkspace;
@@ -19,6 +20,8 @@ export function ContractWorkspaceView({
   milestoneId?: string;
   /** One variation's page, within the variations view. */
   variationId?: string;
+  /** One daily log's page, within the daily logs view. */
+  logId?: string;
 }) {
   return (
     <CompanyAdminShell>
@@ -30,6 +33,7 @@ export function ContractWorkspaceView({
           view={view}
           milestoneId={milestoneId}
           variationId={variationId}
+          logId={logId}
           viewer={{
             membershipId: access.membership.id,
             companyName: access.company.name,

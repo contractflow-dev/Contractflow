@@ -41,6 +41,8 @@ import {
 import { ContractRoleAssignmentManagement } from "./contract-role-assignment-management";
 import { MilestoneDetail } from "../project/milestone-detail";
 import { ProjectVariations } from "../project/project-variations";
+import { ProjectDailyLogs } from "../project/project-daily-logs";
+import { DailyLogDetail } from "../project/daily-log-detail";
 import { VariationDetail } from "../project/variation-detail";
 import { ProjectActivity } from "../project/project-activity";
 import { ProjectMilestones } from "../project/project-milestones";
@@ -64,6 +66,7 @@ export function ContractWorkspace({
   view,
   milestoneId,
   variationId,
+  logId,
   viewer,
 }: {
   companyId: string;
@@ -74,6 +77,8 @@ export function ContractWorkspace({
   milestoneId?: string;
   /** One variation's page (Project workspace). */
   variationId?: string;
+  /** One daily log's page (Project workspace). */
+  logId?: string;
   /** The signed-in member's company membership, to mark their own records. */
   viewer?: { membershipId: string; companyName: string };
 }) {
@@ -174,6 +179,10 @@ export function ContractWorkspace({
               <VariationDetail project={project} variationId={variationId} />
             ) : view === "variations" ? (
               <ProjectVariations project={project} />
+            ) : view === "daily-logs" && logId ? (
+              <DailyLogDetail project={project} logId={logId} />
+            ) : view === "daily-logs" ? (
+              <ProjectDailyLogs project={project} />
             ) : view === "stages" ? (
               <ProjectStages project={project} />
             ) : view === "milestones" ? (
@@ -353,31 +362,34 @@ function WorkspaceOverview({
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>Coming to this workspace</h2>
-            </CardTitle>
-            <CardDescription>
-              These are planned and not available yet.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="space-y-2">
-              {meta.planned.map((item) => (
-                <li
-                  key={item}
-                  className="flex flex-wrap items-center justify-between gap-2 text-sm"
-                >
-                  <span className="min-w-0 break-words">{item}</span>
-                  <Badge variant="outline" className="font-normal">
-                    Planned
-                  </Badge>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        {/* Shown only while something is still to come. */}
+        {meta.planned.length ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>Coming to this workspace</h2>
+              </CardTitle>
+              <CardDescription>
+                These are planned and not available yet.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-2">
+                {meta.planned.map((item) => (
+                  <li
+                    key={item}
+                    className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                  >
+                    <span className="min-w-0 break-words">{item}</span>
+                    <Badge variant="outline" className="font-normal">
+                      Planned
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        ) : null}
       </div>
 
       <Card className="self-start">

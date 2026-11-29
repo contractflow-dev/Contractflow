@@ -49,3 +49,14 @@ export enum ESiteStatus {
     HOLD = "hold",
     CLOSED = "closed"
 }
+
+/**
+ * A daily site log's place in its life: written as a draft during the day,
+ * submitted at the end of it, and superseded when a correction is submitted.
+ * A submitted or superseded log never changes; the client reads it.
+ */
+export enum ESiteDailyLogStatus {
+  DRAFT = "draft",
+  SUBMITTED = "submitted",
+  SUPERSEDED = "superseded",
+}

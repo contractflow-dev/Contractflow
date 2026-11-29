@@ -44,36 +44,6 @@ export class SiteOperationsController {
     );
   }
 
-  @Get('daily-logs')
-  listDailyLogs(
-    @CurrentUser() user: AuthenticatedUser,
-    @CurrentCompanyId() companyId: string,
-    @CurrentContractId() contractId: string,
-    @Query() query: PaginationQueryDto,
-  ) {
-    return this.siteOperations.dailyLogs.list(
-      user.id,
-      companyId,
-      contractId,
-      query,
-    );
-  }
-
-  @Get('daily-logs/:logId')
-  getDailyLog(
-    @CurrentUser() user: AuthenticatedUser,
-    @CurrentCompanyId() companyId: string,
-    @CurrentContractId() contractId: string,
-    @Param('logId', ParseUlidPipe) logId: string,
-  ) {
-    return this.siteOperations.dailyLogs.get(
-      user.id,
-      companyId,
-      contractId,
-      logId,
-    );
-  }
-
   @Get('inventory-items')
   listInventoryItems(
     @CurrentUser() user: AuthenticatedUser,
