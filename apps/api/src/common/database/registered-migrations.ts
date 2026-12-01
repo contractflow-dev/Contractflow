@@ -29,6 +29,7 @@ import { SiteDailyLogWorkflow1794300000000 } from './migrations/1794300000000-si
 import { InvoiceWorkflow1794400000000 } from './migrations/1794400000000-invoice-workflow';
 import { PaymentWorkflow1794500000000 } from './migrations/1794500000000-payment-workflow';
 import { HseIncidentWorkflow1794600000000 } from './migrations/1794600000000-hse-incident-workflow';
+import { HseInspectionWorkflow1794700000000 } from './migrations/1794700000000-hse-inspection-workflow';
 
 export const registeredMigrations = [
   IdentitySchemaBootstrap1749000000000,
@@ -62,4 +63,5 @@ export const registeredMigrations = [
   InvoiceWorkflow1794400000000,
   PaymentWorkflow1794500000000,
   HseIncidentWorkflow1794600000000,
+  HseInspectionWorkflow1794700000000,
 ];

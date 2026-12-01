@@ -1,7 +1,9 @@
 import type {
   ContractRole,
+  EHseInspectionStatus,
   HseCorrectiveActionListQuery,
   HseIncidentListQuery,
+  HseInspectionListQuery,
 } from '@contractflow/contracts-schema';
 import type { ActivityEntryInput } from '../../../common/application/activity-entry';
 import type { IUnitOfWork } from '../../../common/application/unit-of-work.interface';
@@ -13,7 +15,13 @@ import type { ContractSite } from '../../site-operations/entities/contract-site.
 import type { HseCorrectiveAction } from '../entities/hse-corrective-action.entity';
 import type { HseIncidentPerson } from '../entities/hse-incident-person.entity';
 import type { HseIncident } from '../entities/hse-incident.entity';
+import type { HseInspectionFinding } from '../entities/hse-inspection-finding.entity';
+import type { HseInspection } from '../entities/hse-inspection.entity';
 
+/**
+ * The HSE workspace's persistence: incidents, inspections and their
+ * corrective actions share one unit of work.
+ */
 export const INCIDENT_UNIT_OF_WORK = Symbol('INCIDENT_UNIT_OF_WORK');
 export const INCIDENT_READER = Symbol('INCIDENT_READER');
 
@@ -92,6 +100,45 @@ export interface IIncidentContext {
       scope: Scope,
       incidentId: string,
     ): Promise<HseCorrectiveAction[]>;
+    listForFindings(
+      scope: Scope,
+      findingIds: string[],
+    ): Promise<HseCorrectiveAction[]>;
+  };
+  inspections: {
+    findForUpdate(
+      scope: Scope,
+      inspectionId: string,
+    ): Promise<HseInspection | null>;
+    append(scope: Scope, data: Partial<HseInspection>): Promise<HseInspection>;
+    update(
+      scope: Scope,
+      inspectionId: string,
+      changes: Partial<HseInspection>,
+    ): Promise<HseInspection>;
+    nextSequence(scope: Scope): Promise<number>;
+  };
+  findings: {
+    listForInspection(
+      scope: Scope,
+      inspectionId: string,
+    ): Promise<HseInspectionFinding[]>;
+    findForUpdate(
+      scope: Scope,
+      findingId: string,
+    ): Promise<HseInspectionFinding | null>;
+    append(
+      scope: Scope,
+      data: Partial<HseInspectionFinding>,
+    ): Promise<HseInspectionFinding>;
+    update(
+      scope: Scope,
+      findingId: string,
+      changes: Partial<HseInspectionFinding>,
+    ): Promise<HseInspectionFinding>;
+    delete(scope: Scope, findingId: string): Promise<void>;
+    /** Callers hold the inspection's lock. */
+    nextItemNumber(scope: Scope, inspectionId: string): Promise<number>;
   };
   activity: {
     record(scope: Scope, entry: ActivityEntryInput): Promise<void>;
@@ -118,12 +165,13 @@ export interface IIncidentReader {
     scope: Scope,
     incidentIds: string[],
   ): Promise<HseCorrectiveAction[]>;
+  /** Incident actions and those of the inspections the party can read. */
   listActions(
     scope: Scope,
-    filters: HseCorrectiveActionListQuery & { today: string },
+    filters: HseCorrectiveActionListQuery & { today: string; partyId: string },
     page: Page,
   ): Promise<{ items: HseCorrectiveAction[]; total: number }>;
-  allActions(scope: Scope): Promise<HseCorrectiveAction[]>;
+  allActions(scope: Scope, partyId: string): Promise<HseCorrectiveAction[]>;
   findAction(
     scope: Scope,
     actionId: string,
@@ -142,4 +190,46 @@ export interface IIncidentReader {
   awardedPartyId(scope: Scope): Promise<string | null>;
   /** Sites that aren't closed. */
   openSites(scope: Scope): Promise<Array<{ id: string; name: string }>>;
+
+  /** The party's own inspections and the other side's completed ones. */
+  listInspections(
+    scope: Scope,
+    partyId: string,
+    filters: HseInspectionListQuery,
+    page: Page,
+  ): Promise<{ items: HseInspection[]; total: number }>;
+  visibleInspections(scope: Scope, partyId: string): Promise<HseInspection[]>;
+  findInspection(
+    scope: Scope,
+    inspectionId: string,
+  ): Promise<HseInspection | null>;
+  findingsFor(
+    scope: Scope,
+    inspectionIds: string[],
+  ): Promise<HseInspectionFinding[]>;
+  actionsForFindings(
+    scope: Scope,
+    findingIds: string[],
+  ): Promise<HseCorrectiveAction[]>;
+  /** Each finding's inspection, for a corrective action's link. */
+  findingInspections(
+    scope: Scope,
+    findingIds: string[],
+  ): Promise<
+    Map<
+      string,
+      {
+        inspectionId: string;
+        referenceNumber: string;
+        contractPartyId: string;
+        status: EHseInspectionStatus;
+      }
+    >
+  >;
+  /** Members with one of the roles through the party, with their names. */
+  partyMembersWithRoles(
+    scope: Scope,
+    contractPartyId: string,
+    roles: readonly string[],
+  ): Promise<Array<{ companyUserId: string; name: string }>>;
 }

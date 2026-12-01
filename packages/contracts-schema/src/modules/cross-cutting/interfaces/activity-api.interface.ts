@@ -142,6 +142,14 @@ export const CONTRACT_ACTIVITY_ACTIONS = [
   "corrective_action.verified",
   "corrective_action.returned",
   "corrective_action.cancelled",
+  "inspection.scheduled",
+  "inspection.updated",
+  "inspection.started",
+  "inspection.finding_recorded",
+  "inspection.finding_updated",
+  "inspection.finding_removed",
+  "inspection.completed",
+  "inspection.cancelled",
 ] as const;
 
 /** The invoice workflow's actions (Finance workspace). */
@@ -168,6 +176,18 @@ export const INCIDENT_ACTIVITY_ACTIONS = [
   "corrective_action.verified",
   "corrective_action.returned",
   "corrective_action.cancelled",
+] as const;
+
+/** The inspection workflow's actions (HSE workspace). */
+export const INSPECTION_ACTIVITY_ACTIONS = [
+  "inspection.scheduled",
+  "inspection.updated",
+  "inspection.started",
+  "inspection.finding_recorded",
+  "inspection.finding_updated",
+  "inspection.finding_removed",
+  "inspection.completed",
+  "inspection.cancelled",
 ] as const;
 
 /** The payment workflow's actions (Finance workspace). */

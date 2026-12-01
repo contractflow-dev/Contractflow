@@ -3,6 +3,7 @@ import type {
   TimestampString,
 } from "../../../common/interfaces/workspace-values.interface.js";
 import type { MinorAmount } from "../../../common/money/minor-amount.js";
+import type { EPartyType } from "../../contract/enums/contract.enum.js";
 import type { ECurrencyCode } from "../../identity/enums/identity.enum.js";
 import type {
   EHseActionStatus,
@@ -10,6 +11,8 @@ import type {
   EHseIncidentPersonInvolvement,
   EHseIncidentStatus,
   EHseIncidentType,
+  EHseInspectionResult,
+  EHseInspectionRiskLevel,
   EHseInspectionStatus,
   EHseInspectionType,
   EHseOverallResult,
@@ -93,6 +96,12 @@ export interface HseSummary {
   openActions: number;
   overdueActions: number;
   lostTimeDays: number;
+  /** Visible inspections not yet completed or cancelled. */
+  inspectionsScheduled: number;
+  /** Still pending after their scheduled date. */
+  inspectionsOverdue: number;
+  /** Completed with an overall result of fail. */
+  failedInspections: number;
 }
 
 /** `GET /contract/hse/sites`: the contract's open sites, to report against. */
@@ -186,32 +195,117 @@ export interface HseCorrectiveActionListQuery {
   overdue?: boolean;
 }
 
-/** `GET /contract/hse/inspections`, HSE workspace. */
+/**
+ * `GET /contract/hse/inspections`: an inspection of one of the contract's
+ * sites. Either side's HSE roles schedule and carry out their own
+ * inspections; the other side reads them once they are completed.
+ */
 export interface HseInspection {
   id: string;
   contractId: string;
   contractSiteId: string;
-  /** The inspecting member, when the inspector is on a party team. */
-  inspectorCompanyUserId: string | null;
+  siteName: string;
+  /** `INS-001`, unique on the contract. */
   referenceNumber: string;
+  sequence: number;
+  /** The side that runs the inspection. */
+  contractPartyId: string;
+  partyType: EPartyType;
+  /** The member accountable for it, also when an outside inspector did it. */
+  inspectorCompanyUserId: string;
+  inspectorName: string | null;
   inspectionType: EHseInspectionType;
   status: EHseInspectionStatus;
   scheduledDate: DateOnlyString;
+  startedAt: TimestampString | null;
+  /** When the inspection took place, recorded on completion. */
   conductedAt: TimestampString | null;
   /** Set when an outside inspector carried out the inspection. */
   externalInspectorFirstName: string | null;
   externalInspectorLastName: string | null;
   externalInspectorOrganization: string | null;
   overallResult: EHseOverallResult | null;
+  /** 0 to 10000 (100.00%). */
   scoreBps: number | null;
   summary: string | null;
+  completedAt: TimestampString | null;
+  completedById: string | null;
+  cancelledAt: TimestampString | null;
+  cancellationReason: string | null;
+  findingCount: number;
+  nonCompliantCount: number;
+  /** Corrective actions on its findings not yet verified or cancelled. */
+  openActionCount: number;
   createdAt: TimestampString;
   updatedAt: TimestampString;
 }
 
+/** One checked item of an inspection. */
+export interface HseInspectionFinding {
+  id: string;
+  itemNumber: number;
+  category: string;
+  description: string;
+  result: EHseInspectionResult;
+  riskLevel: EHseInspectionRiskLevel;
+  recommendation: string | null;
+  actions: HseCorrectiveAction[];
+}
+
+/** `GET /contract/hse/inspections/:id`. */
+export interface HseInspectionDetail extends HseInspection {
+  findings: HseInspectionFinding[];
+}
+
+/** `POST /contract/hse/inspections`: either side's HSE roles. */
+export interface ScheduleHseInspectionRequest {
+  contractSiteId: string;
+  inspectionType: EHseInspectionType;
+  scheduledDate: DateOnlyString;
+  externalInspectorFirstName?: string | null;
+  externalInspectorLastName?: string | null;
+  externalInspectorOrganization?: string | null;
+}
+
+/** `PATCH /contract/hse/inspections/:id`: before it is completed. */
+export interface UpdateHseInspectionRequest {
+  contractSiteId?: string;
+  inspectionType?: EHseInspectionType;
+  scheduledDate?: DateOnlyString;
+  externalInspectorFirstName?: string | null;
+  externalInspectorLastName?: string | null;
+  externalInspectorOrganization?: string | null;
+}
+
+/** `POST .../findings` and `PATCH .../findings/:id`, while in progress. */
+export interface HseInspectionFindingInput {
+  category: string;
+  description: string;
+  result: EHseInspectionResult;
+  riskLevel: EHseInspectionRiskLevel;
+  recommendation?: string | null;
+}
+
+/** `POST /contract/hse/inspections/:id/complete`. */
+export interface CompleteHseInspectionRequest {
+  conductedAt: TimestampString;
+  overallResult: EHseOverallResult;
+  scoreBps?: number | null;
+  summary: string;
+}
+
+export interface HseInspectionListQuery {
+  status?: EHseInspectionStatus;
+  inspectionType?: EHseInspectionType;
+  overallResult?: EHseOverallResult;
+  contractSiteId?: string;
+  /** Reference number. */
+  search?: string;
+}
+
 /**
  * `GET /contract/hse/corrective-actions`: what an incident's investigation
- * says must change, with who does it and by when.
+ * or an inspection finding says must change, with who does it and by when.
  */
 export interface HseCorrectiveAction {
   id: string;
@@ -219,6 +313,8 @@ export interface HseCorrectiveAction {
   hseIncidentId: string | null;
   incidentReference: string | null;
   hseInspectionFindingId: string | null;
+  hseInspectionId: string | null;
+  inspectionReference: string | null;
   assignedToCompanyUserId: string;
   assigneeName: string | null;
   description: string;

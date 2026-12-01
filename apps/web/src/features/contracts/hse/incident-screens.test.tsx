@@ -156,6 +156,8 @@ function incident(
         hseIncidentId: ID,
         incidentReference: "INC-001",
         hseInspectionFindingId: null,
+        hseInspectionId: null,
+        inspectionReference: null,
         assignedToCompanyUserId: "member-1",
         assigneeName: "Ada Obi",
         description: "Fit anti-slip strips.",

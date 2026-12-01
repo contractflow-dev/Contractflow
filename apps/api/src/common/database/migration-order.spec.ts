@@ -54,6 +54,7 @@ describe('database migration configuration', () => {
       'InvoiceWorkflow1794400000000',
       'PaymentWorkflow1794500000000',
       'HseIncidentWorkflow1794600000000',
+      'HseInspectionWorkflow1794700000000',
     ]);
   });
 

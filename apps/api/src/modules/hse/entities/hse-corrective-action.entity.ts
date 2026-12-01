@@ -41,7 +41,7 @@ export class HseCorrectiveAction extends BaseCustomEntity {
     nullable: true,
   })
   hseInspectionFindingId!: string | null;
-  @ManyToOne(() => HseInspectionFinding, { onDelete: 'CASCADE' })
+  @ManyToOne(() => HseInspectionFinding, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'hse_inspection_finding_id', referencedColumnName: 'id' })
   hseInspectionFinding!: HseInspectionFinding | null;
 

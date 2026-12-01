@@ -9,6 +9,7 @@ import {
   RiFileCheckLine,
   RiFlagLine,
   RiFolderLine,
+  RiSearchEyeLine,
   RiHistoryLine,
   RiListCheck3,
   RiListCheck2,
@@ -75,6 +76,7 @@ const HSE_PAGES: ReadonlyArray<{
   icon: AppNavItem["icon"];
 }> = [
   { view: "incidents", label: "Incidents", icon: RiAlarmWarningLine },
+  { view: "inspections", label: "Inspections", icon: RiSearchEyeLine },
   {
     view: "corrective-actions",
     label: "Corrective actions",
