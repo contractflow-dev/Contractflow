@@ -86,11 +86,12 @@ describe("contractNavigationGroups", () => {
           "Milestones",
           "Variations",
           "Daily logs",
+          "Incidents",
           "Reviews",
           "Activity",
         ],
       ],
-      ["HSE", ["HSE overview", "HSE team"]],
+      ["HSE", ["HSE overview", "Incidents", "Corrective actions", "HSE team"]],
       ["Administration", ["Role assignments"]],
     ]);
   });
@@ -124,6 +125,7 @@ describe("contractNavigationGroups", () => {
           "Milestones",
           "Variations",
           "Daily logs",
+          "Incidents",
           "Activity",
         ],
       ],

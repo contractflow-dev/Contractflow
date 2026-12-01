@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  RiAlarmWarningLine,
   RiBankCardLine,
   RiBillLine,
   RiCalendarCheckLine,
@@ -83,6 +84,7 @@ type ActivityCategory =
   | "siteLogs"
   | "invoices"
   | "payments"
+  | "hse"
   | "documents"
   | "roles"
   | "parties"
@@ -99,6 +101,7 @@ const CATEGORY: Record<
   siteLogs: { label: "Daily site logs", icon: RiCalendarCheckLine },
   invoices: { label: "Invoices", icon: RiBillLine },
   payments: { label: "Payments", icon: RiBankCardLine },
+  hse: { label: "Incidents", icon: RiAlarmWarningLine },
   documents: { label: "Documents", icon: RiFileTextLine },
   roles: { label: "Roles", icon: RiUserSettingsLine },
   parties: { label: "Parties", icon: RiBuilding2Line },
@@ -179,6 +182,18 @@ const ACTION_LABEL: Record<string, string> = {
   "payment.rejected": "Payment rejected",
   "payment.cancelled": "Payment cancelled",
   "payment.receipt_confirmed": "Payment receipt confirmed",
+  "incident.reported": "Incident reported",
+  "incident.investigation_started": "Incident investigation started",
+  "incident.updated": "Incident investigation updated",
+  "incident.people_updated": "People involved updated",
+  "incident.submitted_for_closure": "Incident submitted for closure",
+  "incident.returned": "Incident returned to the investigation",
+  "incident.closed": "Incident closed",
+  "corrective_action.raised": "Corrective action raised",
+  "corrective_action.completed": "Corrective action completed",
+  "corrective_action.verified": "Corrective action verified",
+  "corrective_action.returned": "Corrective action sent back",
+  "corrective_action.cancelled": "Corrective action cancelled",
 };
 
 /** The category an action belongs to, from its name. */
@@ -187,6 +202,8 @@ export function activityCategory(action: string): ActivityCategory {
   if (action.startsWith("site_log.")) return "siteLogs";
   if (action.startsWith("invoice.")) return "invoices";
   if (action.startsWith("payment.")) return "payments";
+  if (action.startsWith("incident.") || action.startsWith("corrective_action."))
+    return "hse";
   if (
     action.startsWith("variation.") ||
     action === "contract.value_adjusted" ||

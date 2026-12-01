@@ -130,6 +130,18 @@ export const CONTRACT_ACTIVITY_ACTIONS = [
   "payment.rejected",
   "payment.cancelled",
   "payment.receipt_confirmed",
+  "incident.reported",
+  "incident.investigation_started",
+  "incident.updated",
+  "incident.people_updated",
+  "incident.submitted_for_closure",
+  "incident.returned",
+  "incident.closed",
+  "corrective_action.raised",
+  "corrective_action.completed",
+  "corrective_action.verified",
+  "corrective_action.returned",
+  "corrective_action.cancelled",
 ] as const;
 
 /** The invoice workflow's actions (Finance workspace). */
@@ -140,6 +152,22 @@ export const INVOICE_ACTIVITY_ACTIONS = [
   "invoice.certified",
   "invoice.rejected",
   "invoice.draft_discarded",
+] as const;
+
+/** The incident workflow's actions (HSE workspace). */
+export const INCIDENT_ACTIVITY_ACTIONS = [
+  "incident.reported",
+  "incident.investigation_started",
+  "incident.updated",
+  "incident.people_updated",
+  "incident.submitted_for_closure",
+  "incident.returned",
+  "incident.closed",
+  "corrective_action.raised",
+  "corrective_action.completed",
+  "corrective_action.verified",
+  "corrective_action.returned",
+  "corrective_action.cancelled",
 ] as const;
 
 /** The payment workflow's actions (Finance workspace). */

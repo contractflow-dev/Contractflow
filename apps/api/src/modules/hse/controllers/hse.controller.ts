@@ -9,30 +9,14 @@ import type { AuthenticatedUser } from '../../identity/interface/auth-context.in
 import { HseService } from '../services/hse.service';
 import { ParseUlidPipe } from '../../../common/pipes/parse-ulid.pipe';
 
+/**
+ * HSE inspections, read only until they get their own workflow. Incidents
+ * and corrective actions are `IncidentController`.
+ */
 @Controller('contract/hse')
 @UseGuards(CompanyContextGuard, ContractContextGuard)
 export class HseController {
   constructor(private readonly hse: HseService) {}
-
-  @Get('incidents')
-  listIncidents(
-    @CurrentUser() user: AuthenticatedUser,
-    @CurrentCompanyId() companyId: string,
-    @CurrentContractId() contractId: string,
-    @Query() query: PaginationQueryDto,
-  ) {
-    return this.hse.incidents.list(user.id, companyId, contractId, query);
-  }
-
-  @Get('incidents/:incidentId')
-  getIncident(
-    @CurrentUser() user: AuthenticatedUser,
-    @CurrentCompanyId() companyId: string,
-    @CurrentContractId() contractId: string,
-    @Param('incidentId', ParseUlidPipe) incidentId: string,
-  ) {
-    return this.hse.incidents.get(user.id, companyId, contractId, incidentId);
-  }
 
   @Get('inspections')
   listInspections(
@@ -56,36 +40,6 @@ export class HseController {
       companyId,
       contractId,
       inspectionId,
-    );
-  }
-
-  @Get('corrective-actions')
-  listCorrectiveActions(
-    @CurrentUser() user: AuthenticatedUser,
-    @CurrentCompanyId() companyId: string,
-    @CurrentContractId() contractId: string,
-    @Query() query: PaginationQueryDto,
-  ) {
-    return this.hse.correctiveActions.list(
-      user.id,
-      companyId,
-      contractId,
-      query,
-    );
-  }
-
-  @Get('corrective-actions/:actionId')
-  getCorrectiveAction(
-    @CurrentUser() user: AuthenticatedUser,
-    @CurrentCompanyId() companyId: string,
-    @CurrentContractId() contractId: string,
-    @Param('actionId', ParseUlidPipe) actionId: string,
-  ) {
-    return this.hse.correctiveActions.get(
-      user.id,
-      companyId,
-      contractId,
-      actionId,
     );
   }
 }
