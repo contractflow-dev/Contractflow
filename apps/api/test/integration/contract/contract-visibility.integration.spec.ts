@@ -92,8 +92,16 @@ import { PaymentController } from '../../../src/modules/financial/controllers/pa
 import { InvoiceRepository } from '../../../src/modules/financial/repositories/invoice.repository';
 import { PaymentService } from '../../../src/modules/financial/services/payment.service';
 import { HseController } from '../../../src/modules/hse/controllers/hse.controller';
-import { HseCorrectiveActionRepository } from '../../../src/modules/hse/repositories/hse-corrective-action.repository';
-import { HseIncidentRepository } from '../../../src/modules/hse/repositories/hse-incident.repository';
+import { IncidentController } from '../../../src/modules/hse/controllers/incident.controller';
+import {
+  INCIDENT_READER,
+  INCIDENT_UNIT_OF_WORK,
+} from '../../../src/modules/hse/interface/incident-persistence.interface';
+import {
+  IncidentContextFactory,
+  TypeOrmIncidentReader,
+} from '../../../src/modules/hse/repositories/incident-context.factory';
+import { IncidentService } from '../../../src/modules/hse/services/incident.service';
 import { HseInspectionRepository } from '../../../src/modules/hse/repositories/hse-inspection.repository';
 import { HseService } from '../../../src/modules/hse/services/hse.service';
 import { AppUser } from '../../../src/modules/identity/entities/app-user.entity';
@@ -221,6 +229,7 @@ describe('Contract visibility (PostgreSQL)', () => {
         DailyLogController,
         InvoiceController,
         PaymentController,
+        IncidentController,
         HseController,
         SiteOperationsController,
       ],
@@ -237,9 +246,7 @@ describe('Contract visibility (PostgreSQL)', () => {
         MilestoneRepository,
         ContractVariationRepository,
         InvoiceRepository,
-        HseIncidentRepository,
         HseInspectionRepository,
-        HseCorrectiveActionRepository,
         ContractSiteRepository,
         SiteDailyLogRepository,
         InventoryItemRepository,
@@ -302,6 +309,18 @@ describe('Contract visibility (PostgreSQL)', () => {
         },
         PaymentService,
         HseService,
+        IncidentService,
+        {
+          provide: INCIDENT_READER,
+          useValue: new TypeOrmIncidentReader(dataSource.manager),
+        },
+        {
+          provide: INCIDENT_UNIT_OF_WORK,
+          useValue: new TypeOrmUnitOfWork(
+            dataSource,
+            new IncidentContextFactory(),
+          ),
+        },
         SiteOperationsService,
         {
           provide: ContractWorkspaceAccessService,

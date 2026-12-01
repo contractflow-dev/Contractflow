@@ -235,7 +235,7 @@ export class ContractPartyRepository extends ContractScopedRepository<ContractPa
          (SELECT COUNT(*) FROM open_invoices
             WHERE due_date BETWEEN $3 AND $5) AS invoices_due_soon,
          (SELECT COUNT(*) FROM hse_incident i JOIN own o ON o.id = i.contract_id
-            WHERE i.status IN ('open', 'in_progress')) AS open_incidents,
+            WHERE i.status IN ('reported', 'under_investigation', 'awaiting_closure')) AS open_incidents,
          (SELECT COUNT(*) FROM own o
             WHERE o.status = 'suspended'
                OR o.id IN (SELECT id FROM stalled)

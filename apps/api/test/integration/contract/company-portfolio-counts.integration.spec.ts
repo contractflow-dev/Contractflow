@@ -161,6 +161,7 @@ describe('Company portfolio counts (PostgreSQL)', () => {
     );
   }
 
+  let incidentSequence = 0;
   async function incident(
     contractId: string,
     member: CompanyUser,
@@ -174,14 +175,32 @@ describe('Company portfolio counts (PostgreSQL)', () => {
       [site, contractId, `S-${site.slice(-6)}`],
     );
     await q(
-      `INSERT INTO hse_incident (id, contract_id, contract_site_id, reference_number,
-         incident_type, severity, status, occurred_at, location_detail, description,
-         immediate_action_taken, root_cause, investigation_summary, lost_time_days,
-         estimated_cost_minor, currency_code, is_notifiable, authority_notified_at,
-         reported_at, reported_by_id, investigated_by_id, closed_at, closed_by_id)
-       VALUES ($1, $2, $3, $4, 'accident', 'minor', $5, now(), '', '', '', '', '',
-         0, 0, 'NGN', false, now(), now(), $6, $6, now(), $6)`,
-      [ulid(), contractId, site, `INC-${site.slice(-6)}`, status, member.id],
+      `INSERT INTO hse_incident (id, contract_id, contract_site_id, sequence,
+         reference_number, incident_type, severity, status, occurred_at,
+         location_detail, description, immediate_action_taken, root_cause,
+         investigation_summary, lost_time_days, currency_code, is_notifiable,
+         reported_at, reported_by_id, reported_by_party_id,
+         investigation_started_at, investigated_by_id, submitted_for_closure_at,
+         closed_at, closed_by_id)
+       VALUES ($1, $2::varchar, $3, $7, $4, 'accident', 'minor', $5, now(), '', '', '',
+         'Cause', 'Summary', 0, 'NGN', false, now(), $6::varchar,
+         (SELECT id FROM contract_party WHERE contract_id = $2::varchar AND company_id = $9::varchar),
+         CASE WHEN $8::text = 'reported' THEN NULL ELSE now() END,
+         CASE WHEN $8::text = 'reported' THEN NULL ELSE $6::varchar END,
+         CASE WHEN $8::text = 'closed' THEN now() END,
+         CASE WHEN $8::text = 'closed' THEN now() END,
+         CASE WHEN $8::text = 'closed' THEN $6::varchar END)`,
+      [
+        ulid(),
+        contractId,
+        site,
+        `INC-${site.slice(-6)}`,
+        status,
+        member.id,
+        (incidentSequence += 1),
+        status,
+        member.companyId,
+      ],
     );
   }
 
@@ -213,7 +232,7 @@ describe('Company portfolio counts (PostgreSQL)', () => {
     ]);
     await complianceRecord(stalled.id, partyB, memberA, 'expired');
     await complianceRecord(stalled.id, partyB, memberA, 'valid');
-    await incident(stalled.id, memberA, 'open');
+    await incident(stalled.id, memberA, 'reported');
     await incident(stalled.id, memberA, 'closed');
     await invoice(stalled.id, partyB, partyA, memberB, {
       status: 'submitted',
@@ -258,7 +277,7 @@ describe('Company portfolio counts (PostgreSQL)', () => {
       memberA,
       'rejected',
     );
-    await incident(archived.id, memberA, 'open');
+    await incident(archived.id, memberA, 'reported');
 
     // Another company's own contract, with every kind of problem.
     const { company: d, member: memberD } =
@@ -273,7 +292,7 @@ describe('Company portfolio counts (PostgreSQL)', () => {
       partyOf(unrelated.id, b.id),
     ]);
     await complianceRecord(unrelated.id, partyBd, memberD, 'non_compliant');
-    await incident(unrelated.id, memberD, 'in_progress');
+    await incident(unrelated.id, memberD, 'under_investigation');
     await invoice(unrelated.id, partyBd, partyD, memberB, {
       status: 'submitted',
       dueInDays: -3,

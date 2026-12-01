@@ -41,6 +41,10 @@ vi.mock("../project/project-overview", () => ({
     <div>PROJECT OVERVIEW {JSON.stringify(props.project.permissions)}</div>
   ),
 }));
+vi.mock("../hse/hse-overview", () => ({
+  HseSummaryCard: () => <div>HSE SUMMARY</div>,
+  HseCorrectiveActions: () => <div>HSE CORRECTIVE ACTIONS</div>,
+}));
 vi.mock("../project/project-stages", () => ({
   ProjectStages: () => <div>PROJECT STAGES</div>,
 }));

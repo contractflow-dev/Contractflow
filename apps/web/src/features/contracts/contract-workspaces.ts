@@ -32,9 +32,7 @@ export const CONTRACT_WORKSPACES: Array<{
       "Health, safety and environment on the contract: incidents, inspections, corrective actions and compliance records.",
     sections: ["documents", "history"],
     planned: [
-      "Incidents and the people involved",
       "Inspections and findings",
-      "Corrective actions",
       "Compliance records and their expiry",
     ],
   },
@@ -51,7 +49,8 @@ export const CONTRACT_WORKSPACES: Array<{
 /**
  * A workspace's screens. Stages, milestones, variations, daily logs, reviews
  * and activity belong to the Project workspace; invoices and payments to
- * Finance.
+ * Finance; incidents to HSE and, for the site staff who report them, to
+ * Project; corrective actions to HSE.
  */
 export type ContractWorkspaceView =
   | "overview"
@@ -63,13 +62,16 @@ export type ContractWorkspaceView =
   | "reviews"
   | "activity"
   | "invoices"
-  | "payments";
+  | "payments"
+  | "incidents"
+  | "corrective-actions";
 
 export const PROJECT_WORKSPACE_VIEWS: readonly ContractWorkspaceView[] = [
   "stages",
   "milestones",
   "variations",
   "daily-logs",
+  "incidents",
   "reviews",
   "activity",
 ];
