@@ -85,6 +85,8 @@ export function toHseCorrectiveActionResponse(
   extra: {
     assigneeName: string | null;
     incidentReference: string | null;
+    inspectionId: string | null;
+    inspectionReference: string | null;
     isOverdue: boolean;
   },
 ): HseCorrectiveActionResponse {
@@ -94,6 +96,8 @@ export function toHseCorrectiveActionResponse(
     hseIncidentId: toNullableText(action.hseIncidentId),
     incidentReference: extra.incidentReference,
     hseInspectionFindingId: toNullableText(action.hseInspectionFindingId),
+    hseInspectionId: extra.inspectionId,
+    inspectionReference: extra.inspectionReference,
     assignedToCompanyUserId: action.assignedToCompanyUserId,
     assigneeName: extra.assigneeName,
     description: action.description,

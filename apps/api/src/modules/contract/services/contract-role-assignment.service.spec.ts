@@ -631,6 +631,33 @@ describe('ContractRoleAssignmentService', () => {
     expect(transactionContext.assignments.create).not.toHaveBeenCalled();
   });
 
+  it('emails after commit and expires the invitation if the email fails', async () => {
+    mail.sendContractRoleInvitationEmail.mockRejectedValueOnce(
+      new Error('SMTP down'),
+    );
+
+    await expect(
+      service.invite(
+        'actor-user',
+        'company-1',
+        'contract-1',
+        'finance',
+        'someone@example.com',
+        EContractorContractRole.FINANCE_OFFICER,
+      ),
+    ).rejects.toThrow('SMTP down');
+
+    expect(
+      vi.mocked(transactionContext.activities.write).mock
+        .invocationCallOrder[0],
+    ).toBeLessThan(
+      mail.sendContractRoleInvitationEmail.mock.invocationCallOrder[0],
+    );
+    expect(persistence.invitations.expireById).toHaveBeenCalledWith(
+      invitation.id,
+    );
+  });
+
   it('names a subcontract role the subcontractor way in the invitation email', async () => {
     vi.mocked(
       transactionContext.contracts.findInvitationDetails,

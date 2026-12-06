@@ -1,5 +1,6 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { Public } from '../../../common/decorators/public.decorator';
+import { RateLimited } from '../../../common/throttling/rate-limits';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../../identity/interface/auth-context.interface';
 import {
@@ -15,6 +16,7 @@ export class ContractRoleInvitationController {
   ) {}
 
   @Public()
+  @RateLimited()
   @Post('preview')
   preview(@Body() body: ContractRoleInvitationTokenRequestDto) {
     return this.roleAssignments.previewInvitation(body.token);

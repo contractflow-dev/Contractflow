@@ -91,7 +91,16 @@ describe("contractNavigationGroups", () => {
           "Activity",
         ],
       ],
-      ["HSE", ["HSE overview", "Incidents", "Corrective actions", "HSE team"]],
+      [
+        "HSE",
+        [
+          "HSE overview",
+          "Incidents",
+          "Inspections",
+          "Corrective actions",
+          "HSE team",
+        ],
+      ],
       ["Administration", ["Role assignments"]],
     ]);
   });

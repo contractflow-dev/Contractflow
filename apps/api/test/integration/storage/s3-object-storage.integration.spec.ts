@@ -31,7 +31,7 @@ describe.skipIf(!bucket)('S3ObjectStorage against a live bucket', () => {
 
   afterAll(async () => {
     await storage.deleteObject(key);
-    storage.onModuleDestroy();
+    storage.onApplicationShutdown();
   });
 
   async function presign() {

@@ -68,6 +68,20 @@ export class EnvVars {
   @IsBoolean()
   DB_SSL?: boolean;
 
+  // The CA certificate (PEM) when the database host signs with its own CA.
+  // Publicly trusted certificates, such as Neon's, need nothing here.
+  @IsOptional()
+  @Transform(trimString)
+  @IsString()
+  DB_SSL_CA?: string;
+
+  // Encrypts without checking the database's certificate. Only for a host
+  // whose certificate can't be verified; the API warns at startup.
+  @IsOptional()
+  @Transform(toBool)
+  @IsBoolean()
+  DB_SSL_ALLOW_UNVERIFIED?: boolean;
+
   @Transform(normalizeHttpUrl)
   @IsUrl({ require_tld: false })
   WEB_URL!: string;
@@ -156,6 +170,17 @@ export class EnvVars {
   @Min(10)
   @Max(900)
   DOCUMENT_DOWNLOAD_URL_TTL_SECONDS: number = 60;
+
+  // How many reverse proxies sit in front of the API (Render: 1). Express then
+  // takes the client address from X-Forwarded-For, which rate limits and
+  // session records need. 0 trusts no proxy: the header could be forged.
+  @Transform(({ value }) =>
+    value === undefined || value === '' ? 0 : Number(value),
+  )
+  @IsInt()
+  @Min(0)
+  @Max(5)
+  TRUST_PROXY_HOPS: number = 0;
 }
 
 export function validateEnv(raw: Record<string, unknown>): EnvVars {

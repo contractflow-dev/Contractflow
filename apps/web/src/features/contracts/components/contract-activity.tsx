@@ -101,7 +101,7 @@ const CATEGORY: Record<
   siteLogs: { label: "Daily site logs", icon: RiCalendarCheckLine },
   invoices: { label: "Invoices", icon: RiBillLine },
   payments: { label: "Payments", icon: RiBankCardLine },
-  hse: { label: "Incidents", icon: RiAlarmWarningLine },
+  hse: { label: "Incidents and inspections", icon: RiAlarmWarningLine },
   documents: { label: "Documents", icon: RiFileTextLine },
   roles: { label: "Roles", icon: RiUserSettingsLine },
   parties: { label: "Parties", icon: RiBuilding2Line },
@@ -194,6 +194,14 @@ const ACTION_LABEL: Record<string, string> = {
   "corrective_action.verified": "Corrective action verified",
   "corrective_action.returned": "Corrective action sent back",
   "corrective_action.cancelled": "Corrective action cancelled",
+  "inspection.scheduled": "Inspection scheduled",
+  "inspection.updated": "Inspection updated",
+  "inspection.started": "Inspection started",
+  "inspection.finding_recorded": "Inspection finding recorded",
+  "inspection.finding_updated": "Inspection finding updated",
+  "inspection.finding_removed": "Inspection finding removed",
+  "inspection.completed": "Inspection completed",
+  "inspection.cancelled": "Inspection cancelled",
 };
 
 /** The category an action belongs to, from its name. */
@@ -202,7 +210,11 @@ export function activityCategory(action: string): ActivityCategory {
   if (action.startsWith("site_log.")) return "siteLogs";
   if (action.startsWith("invoice.")) return "invoices";
   if (action.startsWith("payment.")) return "payments";
-  if (action.startsWith("incident.") || action.startsWith("corrective_action."))
+  if (
+    action.startsWith("incident.") ||
+    action.startsWith("inspection.") ||
+    action.startsWith("corrective_action.")
+  )
     return "hse";
   if (
     action.startsWith("variation.") ||

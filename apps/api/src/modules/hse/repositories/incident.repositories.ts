@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import type { FindOptionsWhere, Repository } from 'typeorm';
 import {
   EHseActionStatus,
+  EHseInspectionStatus,
   type HseCorrectiveActionListQuery,
   type HseIncidentListQuery,
 } from '@contractflow/contracts-schema';
@@ -11,6 +12,8 @@ import type { IContractScope } from '../../../common/database/repositories/contr
 import { HseCorrectiveAction } from '../entities/hse-corrective-action.entity';
 import { HseIncidentPerson } from '../entities/hse-incident-person.entity';
 import { HseIncident } from '../entities/hse-incident.entity';
+import { HseInspectionFinding } from '../entities/hse-inspection-finding.entity';
+import { HseInspection } from '../entities/hse-inspection.entity';
 
 type Scope = IContractScope;
 type Page = { skip: number; take: number };
@@ -164,12 +167,43 @@ export class HseCorrectiveActionRepository extends ContractScopedRepository<HseC
       .getMany();
   }
 
+  listForFindings(scope: Scope, findingIds: string[]) {
+    if (!findingIds.length) return Promise.resolve([]);
+    return this.scopedQuery(scope)
+      .andWhere('e.hseInspectionFindingId IN (:...findingIds)', { findingIds })
+      .orderBy('e.createdAt', 'ASC')
+      .getMany();
+  }
+
+  /**
+   * Incident actions, and the actions of the inspections the party can read:
+   * its own, and the other side's completed ones.
+   */
+  private async visibleQuery(scope: Scope, partyId: string) {
+    const query = await this.createScopedQueryBuilder(scope, 'action');
+    return query
+      .leftJoin(
+        HseInspectionFinding,
+        'finding',
+        'finding.id = action.hseInspectionFindingId',
+      )
+      .leftJoin(
+        HseInspection,
+        'inspection',
+        'inspection.id = finding.hseInspectionId',
+      )
+      .andWhere(
+        '(action.hseInspectionFindingId IS NULL OR inspection.contractPartyId = :partyId OR inspection.status = :completed)',
+        { partyId, completed: EHseInspectionStatus.COMPLETED },
+      );
+  }
+
   async findFilteredPage(
     scope: Scope,
-    filters: HseCorrectiveActionListQuery & { today: string },
+    filters: HseCorrectiveActionListQuery & { today: string; partyId: string },
     page: Page,
   ): Promise<{ items: HseCorrectiveAction[]; total: number }> {
-    const query = await this.createScopedQueryBuilder(scope, 'action');
+    const query = await this.visibleQuery(scope, filters.partyId);
     if (filters.status)
       query.andWhere('action.status = :status', { status: filters.status });
     if (filters.overdue)
@@ -189,7 +223,7 @@ export class HseCorrectiveActionRepository extends ContractScopedRepository<HseC
     return this.findOne(scope, { where: { id: actionId } });
   }
 
-  listAll(scope: Scope) {
-    return this.findAll(scope, {});
+  async listVisible(scope: Scope, partyId: string) {
+    return (await this.visibleQuery(scope, partyId)).getMany();
   }
 }

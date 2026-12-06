@@ -207,7 +207,7 @@ describe('S3ObjectStorage', () => {
     const { client, storage } = storageWithClient();
     const destroy = vi.spyOn(client, 'destroy');
 
-    storage.onModuleDestroy();
+    storage.onApplicationShutdown();
 
     expect(destroy).toHaveBeenCalledOnce();
   });

@@ -9,9 +9,10 @@ import {
 import {
   EClientContractRole,
   EContractSiteStatus,
-  EContractStatus,
   EHseActionStatus,
   EHseIncidentStatus,
+  EHseInspectionStatus,
+  EHseOverallResult,
   EPartyType,
   type ContractRole,
   type HseAssignee,
@@ -28,19 +29,15 @@ import {
   type ReportHseIncidentRequest,
   type UpdateHseIncidentRequest,
 } from '@contractflow/contracts-schema';
-import type { ActivityEntryInput } from '../../../common/application/activity-entry';
 import {
   pageOffset,
   toPaginatedResponse,
 } from '../../../common/application/pagination';
 import type { IPageQuery } from '../../../common/application/pagination.interface';
 import type { IContractCompanyScope } from '../../../common/database/repositories/contract-scope.interface';
-import type { ContractParty } from '../../contract/entities/contract-party.entity';
 import { ContractAccessService } from '../../contract/services/contract-access.service';
 import { dayInTimeZone } from '../../delivery/services/milestone-workflow.rules';
-import type { CompanyUser } from '../../identity/entities/company-user.entity';
 import {
-  toHseCorrectiveActionResponse,
   toHseIncidentPerson,
   toHseIncidentResponse,
 } from '../dto/incident-response.dto';
@@ -53,6 +50,16 @@ import {
   type IIncidentReader,
   type IIncidentUnitOfWork,
 } from '../interface/incident-persistence.interface';
+import {
+  canReadInspection,
+  correctiveActionResponses,
+} from './action-responses';
+import {
+  lockLiveContract,
+  logHse,
+  requireHseRole,
+  type HseActor,
+} from './hse-steps';
 import {
   HSE_ROLES,
   REPORTER_ROLES,
@@ -72,18 +79,7 @@ export interface IncidentCaller {
 }
 
 type Scope = IContractCompanyScope;
-
-interface Actor {
-  member: CompanyUser;
-  party: ContractParty;
-}
-
-/** Incidents happen on live contracts: active, suspended or in defects liability. */
-const REPORTING_STATUSES: readonly EContractStatus[] = [
-  EContractStatus.ACTIVE,
-  EContractStatus.SUSPENDED,
-  EContractStatus.DEFECTS_LIABILITY,
-];
+type Actor = HseActor;
 
 const HSE_MANAGER: readonly ContractRole[] = [EClientContractRole.HSE_MANAGER];
 
@@ -147,11 +143,18 @@ export class IncidentService {
 
   async summary(caller: IncidentCaller): Promise<HseSummary> {
     const scope = await this.authorizeHse(caller);
-    const [incidents, actions, today] = await Promise.all([
+    const partyId = (await this.reader.ownPartyId(scope)) ?? '';
+    const [incidents, actions, inspections, today] = await Promise.all([
       this.reader.allIncidents(scope),
-      this.reader.allActions(scope),
+      this.reader.allActions(scope, partyId),
+      this.reader.visibleInspections(scope, partyId),
       this.today(scope),
     ]);
+    const scheduled = inspections.filter(
+      ({ status }) =>
+        status === EHseInspectionStatus.PENDING ||
+        status === EHseInspectionStatus.IN_PROGRESS,
+    );
     const open = incidents.filter(
       ({ status }) => status !== EHseIncidentStatus.CLOSED,
     );
@@ -175,6 +178,14 @@ export class IncidentService {
         (total, { lostTimeDays }) => total + lostTimeDays,
         0,
       ),
+      inspectionsScheduled: scheduled.length,
+      inspectionsOverdue: scheduled.filter(
+        ({ status, scheduledDate }) =>
+          status === EHseInspectionStatus.PENDING && scheduledDate < today,
+      ).length,
+      failedInspections: inspections.filter(
+        ({ overallResult }) => overallResult === EHseOverallResult.FAIL,
+      ).length,
     };
   }
 
@@ -183,10 +194,18 @@ export class IncidentService {
     query: HseCorrectiveActionListQuery & IPageQuery,
   ): Promise<IPaginatedResponse<HseCorrectiveActionResponse>> {
     const scope = await this.authorizeHse(caller);
-    const today = await this.today(scope);
+    const [today, partyId] = await Promise.all([
+      this.today(scope),
+      this.reader.ownPartyId(scope),
+    ]);
     const page = await this.reader.listActions(
       scope,
-      { status: query.status, overdue: query.overdue, today },
+      {
+        status: query.status,
+        overdue: query.overdue,
+        today,
+        partyId: partyId ?? '',
+      },
       { skip: pageOffset(query), take: query.limit },
     );
     return toPaginatedResponse(
@@ -206,6 +225,16 @@ export class IncidentService {
     const action = await this.reader.findAction(scope, actionId);
     if (!action)
       throw new NotFoundException('Corrective action was not found.');
+    if (action.hseInspectionFindingId) {
+      const [inspection, partyId] = await Promise.all([
+        this.reader
+          .findingInspections(scope, [action.hseInspectionFindingId])
+          .then((found) => found.get(action.hseInspectionFindingId!)),
+        this.reader.ownPartyId(scope),
+      ]);
+      if (!inspection || !canReadInspection(inspection, partyId))
+        throw new NotFoundException('Corrective action was not found.');
+    }
     const [response] = await this.actionResponses(
       scope,
       [action],
@@ -931,7 +960,7 @@ export class IncidentService {
   }
 
   /** One of the roles, on the given side (or either side when null). */
-  private async requireRole(
+  private requireRole(
     context: IIncidentContext,
     scope: Scope,
     caller: IncidentCaller,
@@ -939,52 +968,16 @@ export class IncidentService {
     roles: readonly ContractRole[],
     refusal: string,
   ): Promise<Actor> {
-    const member = await context.memberships.findActiveForUpdate(
-      scope,
-      caller.userId,
-    );
-    if (!member)
-      throw new ForbiddenException('Active company membership is required.');
-    const party = await context.parties.findOwnForShare(scope);
-    if (!party) throw new NotFoundException('Contract was not found.');
-    if (side === null || party.partyType === side) {
-      for (const role of roles) {
-        if (
-          await context.roleAssignments.hasActiveRoleForShare(
-            scope,
-            member.id,
-            party.id,
-            role,
-          )
-        ) {
-          return { member, party };
-        }
-      }
-    }
-    throw new ForbiddenException(refusal);
+    return requireHseRole(context, scope, caller.userId, side, roles, refusal);
   }
 
-  private async lockContract(
+  private lockContract(
     context: IIncidentContext,
     scope: Scope,
     actor: Actor,
     mode: 'share' | 'update',
   ) {
-    const contract = await context.contracts.findActiveForLock(
-      scope,
-      actor.member.id,
-      mode,
-    );
-    if (!contract)
-      throw new ConflictException(
-        'This contract is archived; its incidents can’t change.',
-      );
-    if (!REPORTING_STATUSES.includes(contract.status)) {
-      throw new ConflictException(
-        `Incidents are recorded while the contract is active, suspended or in its defects liability period; it is ${contract.status.replace(/_/g, ' ')}.`,
-      );
-    }
-    return contract;
+    return lockLiveContract(context, scope, actor, mode, 'incidents');
   }
 
   private async today(scope: Scope): Promise<string> {
@@ -1019,31 +1012,12 @@ export class IncidentService {
     );
   }
 
-  private async actionResponses(
+  private actionResponses(
     scope: Scope,
     actions: HseCorrectiveAction[],
     today: string,
   ): Promise<HseCorrectiveActionResponse[]> {
-    const [names, references] = await Promise.all([
-      this.reader.memberNames(
-        actions.map(({ assignedToCompanyUserId }) => assignedToCompanyUserId),
-      ),
-      this.reader.incidentReferences(
-        scope,
-        actions.flatMap(({ hseIncidentId }) =>
-          hseIncidentId ? [hseIncidentId] : [],
-        ),
-      ),
-    ]);
-    return actions.map((action) =>
-      toHseCorrectiveActionResponse(action, {
-        assigneeName: names.get(action.assignedToCompanyUserId) ?? null,
-        incidentReference: action.hseIncidentId
-          ? (references.get(action.hseIncidentId) ?? null)
-          : null,
-        isOverdue: isActionOverdue(action, today),
-      }),
-    );
+    return correctiveActionResponses(this.reader, scope, actions, today);
   }
 
   private async detail(
@@ -1076,18 +1050,8 @@ export class IncidentService {
     actor: Actor,
     entityType: string,
     entityId: string,
-    entry: Pick<ActivityEntryInput, 'action' | 'summary'> &
-      Partial<Pick<ActivityEntryInput, 'reason' | 'changes' | 'metadata'>>,
+    entry: Parameters<typeof logHse>[5],
   ): Promise<void> {
-    return context.activity.record(scope, {
-      ...entry,
-      entityType,
-      entityId,
-      contractId: scope.contractId,
-      companyId: actor.member.companyId,
-      actorUserId: actor.member.id,
-      workspace: 'hse',
-      occurredAt: new Date(),
-    });
+    return logHse(context, scope, actor, entityType, entityId, entry);
   }
 }

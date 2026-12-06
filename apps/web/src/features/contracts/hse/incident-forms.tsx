@@ -52,7 +52,8 @@ import {
   type IncidentContext,
 } from "./incident-rules";
 
-function SheetForm({
+/** A sheet's form: title, errors, fields and the save and cancel buttons. */
+export function SheetForm({
   title,
   description,
   error,

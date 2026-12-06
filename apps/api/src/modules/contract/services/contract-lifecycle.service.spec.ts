@@ -669,34 +669,63 @@ describe('ContractLifecycleService', () => {
     expect(context.partyInvitations.save).not.toHaveBeenCalled();
   });
 
-  it('sends the invitation email before commit and rolls back when the later audit write fails', async () => {
-    const creatorActor = {
-      ...actor,
-      companyRole: ECompanyRole.COMPANY_ADMIN,
-    };
-    const target = { id: 'target', email: 'a@b.co', name: 'Target Co' };
-    context.companies.findActiveForShare.mockResolvedValue({ id: 'company-1' });
-    context.memberships.findActiveForUpdate.mockResolvedValue(creatorActor);
-    context.contracts.findForUpdate.mockResolvedValue({
-      ...contract,
-      title: 'Contract',
-      createdByCompanyId: actor.companyId,
+  describe('inviteCompany email', () => {
+    beforeEach(() => {
+      const creatorActor = {
+        ...actor,
+        companyRole: ECompanyRole.COMPANY_ADMIN,
+      };
+        context.companies.findActiveForShare.mockResolvedValue({ id: 'company-1' });
+      context.memberships.findActiveForUpdate.mockResolvedValue(creatorActor);
+      context.contracts.findForUpdate.mockResolvedValue({
+        ...contract,
+        title: 'Contract',
+        createdByCompanyId: actor.companyId,
+      });
+      context.parties.find.mockResolvedValue(null);
+      context.parties.findForShare.mockResolvedValue(party);
+      context.companies.findActiveVerifiedByEmail.mockResolvedValue([target]);
+      context.partyInvitations.findPendingDuplicate.mockResolvedValue(null);
+      context.partyInvitations.create.mockResolvedValue({ id: 'invitation-1' });
     });
-    context.parties.find.mockResolvedValue(null);
-    context.parties.findForShare.mockResolvedValue(party);
-    context.companies.findActiveVerifiedByEmail.mockResolvedValue([target]);
-    context.partyInvitations.findPendingDuplicate.mockResolvedValue(null);
-    context.partyInvitations.create.mockResolvedValue({ id: 'invitation-1' });
-    context.activity.record.mockRejectedValue(new Error('audit write failed'));
-
-    await expect(
+    const target = { id: 'target', email: 'a@b.co', name: 'Target Co' };
+    const invite = () =>
       service.inviteCompany(actor.userId, actor.companyId, contract.id, {
         email: target.email,
         partyType: EPartyType.AWARDED,
-      } as never),
-    ).rejects.toThrow('audit write failed');
-    expect(mail.sendContractPartyInvitationEmail).toHaveBeenCalledOnce();
-    expect(outcomes).toEqual({ committed: 0, rolledBack: 1 });
+      } as never);
+
+    it('sends nothing when the transaction rolls back', async () => {
+      context.activity.record.mockRejectedValue(new Error('audit write failed'));
+
+      await expect(invite()).rejects.toThrow('audit write failed');
+      expect(mail.sendContractPartyInvitationEmail).not.toHaveBeenCalled();
+      expect(outcomes).toEqual({ committed: 0, rolledBack: 1 });
+    });
+
+    it('sends after commit', async () => {
+      await invite();
+      expect(outcomes).toEqual({ committed: 1, rolledBack: 0 });
+      expect(mail.sendContractPartyInvitationEmail).toHaveBeenCalledWith(
+        target.email,
+        'Contract',
+        'A company',
+        EPartyType.AWARDED,
+        expect.any(String),
+      );
+      expect(context.partyInvitations.expireIfPending).not.toHaveBeenCalled();
+    });
+
+    it('expires the invitation when the email cannot be sent', async () => {
+      mail.sendContractPartyInvitationEmail.mockRejectedValueOnce(
+        new Error('SMTP down'),
+      );
+
+      await expect(invite()).rejects.toThrow('SMTP down');
+      expect(context.partyInvitations.expireIfPending).toHaveBeenCalledWith(
+        'invitation-1',
+      );
+    });
   });
   describe('recordSignatory', () => {
     const adminActor = { ...actor, companyRole: ECompanyRole.COMPANY_ADMIN };

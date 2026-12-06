@@ -35,6 +35,7 @@ import {
 import { contractWorkspaceHref } from "../contract-workspaces";
 import { Detail, ProjectStatusNotice } from "../project/project-ui";
 import { incidentHref } from "./hse-incidents";
+import { inspectionHref } from "./inspection-rules";
 import {
   ACTION_STATUS,
   PRIORITY,
@@ -50,7 +51,7 @@ export function HseSummaryCard({
   const { companyId, contractId } = context;
   const summary = useGetHseSummaryQuery({ companyId, contractId });
   const data = summary.currentData;
-  const base = (view: "incidents" | "corrective-actions") =>
+  const base = (view: "incidents" | "inspections" | "corrective-actions") =>
     contractWorkspaceHref(contractId, "hse", view);
   return (
     <div className="space-y-4">
@@ -61,8 +62,8 @@ export function HseSummaryCard({
             <h2>Safety position</h2>
           </CardTitle>
           <CardDescription>
-            Incidents on the contract&apos;s sites and what is being done about
-            them.
+            Incidents and inspections on the contract&apos;s sites, and what is
+            being done about them.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -115,6 +116,21 @@ export function HseSummaryCard({
                 <Detail label="Lost time">
                   {data.lostTimeDays} day{data.lostTimeDays === 1 ? "" : "s"}
                 </Detail>
+                <Detail label="Inspections scheduled">
+                  {data.inspectionsScheduled}
+                </Detail>
+                <Detail label="Inspections overdue">
+                  {data.inspectionsOverdue ? (
+                    <Badge variant="destructive">
+                      {data.inspectionsOverdue}
+                    </Badge>
+                  ) : (
+                    0
+                  )}
+                </Detail>
+                <Detail label="Failed inspections">
+                  {data.failedInspections}
+                </Detail>
               </dl>
               <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
                 <Link
@@ -122,6 +138,13 @@ export function HseSummaryCard({
                   className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
                 >
                   All incidents
+                  <RiArrowRightLine aria-hidden="true" className="size-3.5" />
+                </Link>
+                <Link
+                  href={base("inspections")}
+                  className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
+                >
+                  All inspections
                   <RiArrowRightLine aria-hidden="true" className="size-3.5" />
                 </Link>
                 <Link
@@ -176,6 +199,13 @@ export function HseCorrectiveActions({
             >
               {action.incidentReference}
             </Link>
+          ) : action.hseInspectionId ? (
+            <Link
+              href={inspectionHref(contractId, action.hseInspectionId)}
+              className="text-xs text-primary underline-offset-4 hover:underline"
+            >
+              {action.inspectionReference}
+            </Link>
           ) : null}
         </>
       ),
@@ -220,7 +250,7 @@ export function HseCorrectiveActions({
       <ProjectStatusNotice notice={permissions.statusNotice} />
       <ListCard
         title="Corrective actions"
-        description="Actions raised from incident investigations. They are completed and verified on their incident's page."
+        description="Actions raised from incident investigations and inspection findings. They are completed and verified on their incident's or inspection's page."
       >
         <DataTableToolbar>
           <DataTableFilters
@@ -285,7 +315,7 @@ export function HseCorrectiveActions({
               description={
                 status || overdue
                   ? undefined
-                  : "Actions appear here once an investigation raises them."
+                  : "Actions appear here once an investigation or an inspection raises them."
               }
             />
           }

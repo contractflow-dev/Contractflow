@@ -12,6 +12,7 @@ import {
 import { CurrentCompanyId } from '../../../common/decorators/current-company-id.decorator';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { Public } from '../../../common/decorators/public.decorator';
+import { RateLimited } from '../../../common/throttling/rate-limits';
 import { CompanyContextGuard } from '../../../common/guards/company-context.guard';
 import type { AuthenticatedUser } from '../interface/auth-context.interface';
 import { CreateCompanyRequestDto } from '../dto/company/requests/create-company-request.dto';
@@ -59,6 +60,7 @@ export class CompanyController {
   // Public: the link may be opened by whoever reads the company inbox, in a
   // browser that isn't signed in. The one-time token is the proof.
   @Public()
+  @RateLimited()
   @Post('companies/verify-email')
   verifyEmail(@Body() body: VerifyCompanyEmailRequestDto) {
     return this.companyVerification.verify(body.token);
@@ -76,15 +78,6 @@ export class CompanyController {
     @CurrentCompanyId() companyId: string,
   ) {
     return this.companyService.getMembership(user.id, companyId);
-  }
-
-  @Get('company/dashboard')
-  @UseGuards(CompanyContextGuard)
-  getDashboard(
-    @CurrentUser() user: AuthenticatedUser,
-    @CurrentCompanyId() companyId: string,
-  ) {
-    return this.companyService.getDashboard(user.id, companyId);
   }
 
   @Patch('company/profile')

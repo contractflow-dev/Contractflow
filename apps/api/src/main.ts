@@ -1,27 +1,12 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
+import { configureApp } from './configure-app';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  app.setGlobalPrefix('api', {
-    exclude: ['health'],
-  });
-  const config = app.get(ConfigService);
-  app.enableCors({
-    origin: new URL(
-      config.get<string>('CORS_ORIGIN') ?? config.getOrThrow<string>('WEB_URL'),
-    ).origin,
-    credentials: true,
-    allowedHeaders: [
-      'Content-Type',
-      'Authorization',
-      'X-Company-Id',
-      'X-Contract-Id',
-    ],
-  });
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  configureApp(app, app.get(ConfigService));
 
   const port = process.env.PORT ?? 3001;
   await app.listen(port, '0.0.0.0');

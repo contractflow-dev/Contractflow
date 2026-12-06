@@ -11,6 +11,10 @@ import { ForgotPasswordRequestDto } from '../dto/auth/forgot-password-request.dt
 import { ResetPasswordRequestDto } from '../dto/auth/reset-password-request.dto';
 import { PasswordResetService } from '../services/auth/password-reset.service';
 import { Public } from '../../../common/decorators/public.decorator';
+import {
+  LimitPerEmail,
+  RateLimited,
+} from '../../../common/throttling/rate-limits';
 import type {
   AuthMessageResponse,
   AuthResponse,
@@ -38,6 +42,7 @@ function sessionToken(
 
 @Controller('auth')
 @Public()
+@RateLimited()
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
@@ -53,6 +58,7 @@ export class AuthController {
   }
 
   @Post('login')
+  @LimitPerEmail()
   async login(
     @Body() body: LoginAppUserDto,
     @Req() request: Request,

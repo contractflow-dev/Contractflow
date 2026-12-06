@@ -165,18 +165,23 @@ describe("contract visibility cache", () => {
     stop();
   });
 
-  it("keeps each company's contract list separate when switching company", async () => {
+  it("drops the previous company's contract list when switching company", async () => {
+    const listFor = (companyId: string) =>
+      contractApi.endpoints.getContracts
+        .select({
+          companyId,
+          page: 1,
+          limit: 20,
+        })(store.getState())
+        .data?.data.map(({ id }) => id);
+
     const stopA = await watchContracts("company-a");
+    expect(listFor("company-a")).toEqual(["company-a:c-1"]);
+
     store.dispatch(setActiveWorkspaceId("company-b"));
     const stopB = await watchContracts("company-b");
 
-    const listFor = (companyId: string) =>
-      contractApi.endpoints.getContracts.select({
-        companyId,
-        page: 1,
-        limit: 20,
-      })(store.getState()).data?.data.map(({ id }) => id);
-    expect(listFor("company-a")).toEqual(["company-a:c-1"]);
+    expect(listFor("company-a")).toBeUndefined();
     expect(listFor("company-b")).toEqual(["company-b:c-1"]);
     stopA();
     stopB();

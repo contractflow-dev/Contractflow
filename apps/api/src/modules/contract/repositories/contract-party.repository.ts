@@ -6,6 +6,7 @@ import { ContractScopedRepository } from '../../../common/database/repositories/
 import { IContractScope } from '../../../common/database/repositories/contract-scope.interface';
 import { EContractStatus, EPartyType } from '@contractflow/contracts-schema';
 import type { DashboardContractRow } from '../interfaces/dashboard-contract-row.interface';
+import type { ICompanyDashboardReader } from '../interfaces/company-dashboard-persistence.interface';
 
 type Scope = IContractScope;
 const PORTFOLIO_COLUMNS = {
@@ -29,7 +30,10 @@ export interface CompanyPortfolioCounts {
 }
 
 @Injectable()
-export class ContractPartyRepository extends ContractScopedRepository<ContractParty> {
+export class ContractPartyRepository
+  extends ContractScopedRepository<ContractParty>
+  implements ICompanyDashboardReader
+{
   constructor(
     @InjectRepository(ContractParty) repository: Repository<ContractParty>,
   ) {

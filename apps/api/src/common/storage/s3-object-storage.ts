@@ -6,7 +6,7 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { Logger, type OnModuleDestroy } from '@nestjs/common';
+import { Logger, type OnApplicationShutdown } from '@nestjs/common';
 import type { IObjectStorageConfig } from './object-storage.config';
 import {
   isStorageNotFound,
@@ -47,7 +47,7 @@ export function createS3Client(config: IObjectStorageConfig): S3Client {
  * Amazon S3 implementation of the object storage port. One client is created
  * per application and reused for every request.
  */
-export class S3ObjectStorage implements IObjectStorage, OnModuleDestroy {
+export class S3ObjectStorage implements IObjectStorage, OnApplicationShutdown {
   readonly provider = 'amazon-s3';
   readonly bucket: string;
   private readonly logger = new Logger(S3ObjectStorage.name);
@@ -162,7 +162,11 @@ export class S3ObjectStorage implements IObjectStorage, OnModuleDestroy {
     }
   }
 
-  onModuleDestroy(): void {
+  /**
+   * After the HTTP server has stopped and in-flight requests have finished,
+   * so a request still reading or writing a document isn't cut off.
+   */
+  onApplicationShutdown(): void {
     this.client.destroy();
   }
 

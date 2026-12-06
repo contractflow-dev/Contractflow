@@ -40,6 +40,10 @@ export interface IncidentPermissions {
   canInvestigate: boolean;
   /** The client's HSE Manager: verifies actions and closes incidents. */
   canClose: boolean;
+  /** Either side's HSE roles schedule and carry out their own inspections. */
+  canRunInspections: boolean;
+  /** The viewer's side of the contract. */
+  partyType: EPartyType;
   statusNotice: string | null;
 }
 
@@ -66,6 +70,8 @@ export function incidentPermissions({
       live &&
       partyType === EPartyType.AWARDING &&
       roles.includes(EClientContractRole.HSE_MANAGER),
+    canRunInspections: live && hse,
+    partyType: partyType as EPartyType,
     statusNotice: archived
       ? "This contract is archived: its incidents can be read but not changed."
       : live

@@ -14,6 +14,7 @@ export function ContractWorkspaceView({
   logId,
   invoiceId,
   incidentId,
+  inspectionId,
 }: {
   contractId: string;
   workspace: AssignableContractWorkspace;
@@ -28,6 +29,8 @@ export function ContractWorkspaceView({
   invoiceId?: string;
   /** One incident's page, within the incidents view. */
   incidentId?: string;
+  /** One inspection's page, within the inspections view. */
+  inspectionId?: string;
 }) {
   return (
     <CompanyAdminShell>
@@ -42,6 +45,7 @@ export function ContractWorkspaceView({
           logId={logId}
           invoiceId={invoiceId}
           incidentId={incidentId}
+          inspectionId={inspectionId}
           viewer={{
             membershipId: access.membership.id,
             companyName: access.company.name,

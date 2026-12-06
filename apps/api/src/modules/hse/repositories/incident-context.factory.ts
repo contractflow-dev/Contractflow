@@ -20,6 +20,8 @@ import { ContractSiteRepository } from '../../site-operations/repositories/contr
 import { HseCorrectiveAction } from '../entities/hse-corrective-action.entity';
 import { HseIncidentPerson } from '../entities/hse-incident-person.entity';
 import { HseIncident } from '../entities/hse-incident.entity';
+import { HseInspectionFinding } from '../entities/hse-inspection-finding.entity';
+import { HseInspection } from '../entities/hse-inspection.entity';
 import type {
   IIncidentContext,
   IIncidentReader,
@@ -29,6 +31,10 @@ import {
   HseIncidentPersonRepository,
   HseIncidentRepository,
 } from './incident.repositories';
+import {
+  HseInspectionFindingRepository,
+  HseInspectionRepository,
+} from './inspection.repositories';
 
 function repositoriesFor(manager: EntityManager) {
   return {
@@ -47,6 +53,12 @@ function repositoriesFor(manager: EntityManager) {
     actions: new HseCorrectiveActionRepository(
       manager.getRepository(HseCorrectiveAction),
     ),
+    inspections: new HseInspectionRepository(
+      manager.getRepository(HseInspection),
+    ),
+    findings: new HseInspectionFindingRepository(
+      manager.getRepository(HseInspectionFinding),
+    ),
   };
 }
 
@@ -55,6 +67,7 @@ async function partyMembers(
   manager: EntityManager,
   contractPartyId: string,
   companyUserId?: string,
+  roles?: readonly string[],
 ) {
   const rows = (await manager.query(
     `SELECT DISTINCT cu."id" AS "companyUserId",
@@ -66,8 +79,9 @@ async function partyMembers(
         AND a."revoked_at" IS NULL
         AND cu."status" = 'active'
         AND ($2::varchar IS NULL OR cu."id" = $2)
+        AND ($3::text[] IS NULL OR a."contract_role"::text = ANY($3::text[]))
       ORDER BY "name"`,
-    [contractPartyId, companyUserId ?? null],
+    [contractPartyId, companyUserId ?? null, roles ? [...roles] : null],
   )) as Array<{ companyUserId: string; name: string }>;
   return rows;
 }
@@ -81,6 +95,8 @@ export class TypeOrmIncidentContext implements IIncidentContext {
   readonly incidents: IIncidentContext['incidents'];
   readonly people: IIncidentContext['people'];
   readonly actions: IIncidentContext['actions'];
+  readonly inspections: IIncidentContext['inspections'];
+  readonly findings: IIncidentContext['findings'];
   readonly activity: IIncidentContext['activity'];
 
   constructor(manager: EntityManager) {
@@ -140,6 +156,21 @@ export class TypeOrmIncidentContext implements IIncidentContext {
       append: (scope, data) => r.actions.append(scope, data),
       update: (scope, id, changes) => r.actions.update(scope, id, changes),
       listForIncident: (scope, id) => r.actions.listForIncident(scope, id),
+      listForFindings: (scope, ids) => r.actions.listForFindings(scope, ids),
+    };
+    this.inspections = {
+      findForUpdate: (scope, id) => r.inspections.findForUpdate(scope, id),
+      append: (scope, data) => r.inspections.append(scope, data),
+      update: (scope, id, changes) => r.inspections.update(scope, id, changes),
+      nextSequence: (scope) => r.inspections.nextSequence(scope),
+    };
+    this.findings = {
+      listForInspection: (scope, id) => r.findings.listForInspection(scope, id),
+      findForUpdate: (scope, id) => r.findings.findForUpdate(scope, id),
+      append: (scope, data) => r.findings.append(scope, data),
+      update: (scope, id, changes) => r.findings.update(scope, id, changes),
+      delete: (scope, id) => r.findings.delete(scope, id),
+      nextItemNumber: (scope, id) => r.findings.nextItemNumber(scope, id),
     };
     this.activity = {
       record: async (scope, entry) => {
@@ -207,8 +238,8 @@ export class TypeOrmIncidentReader implements IIncidentReader {
   listActions: IIncidentReader['listActions'] = (scope, filters, page) =>
     this.r.actions.findFilteredPage(scope, filters, page);
 
-  allActions: IIncidentReader['allActions'] = (scope) =>
-    this.r.actions.listAll(scope);
+  allActions: IIncidentReader['allActions'] = (scope, partyId) =>
+    this.r.actions.listVisible(scope, partyId);
 
   findAction: IIncidentReader['findAction'] = (scope, id) =>
     this.r.actions.findInContract(scope, id);
@@ -259,4 +290,72 @@ export class TypeOrmIncidentReader implements IIncidentReader {
 
   partyMembers: IIncidentReader['partyMembers'] = (_scope, partyId) =>
     partyMembers(this.manager, partyId);
+
+  partyMembersWithRoles: IIncidentReader['partyMembersWithRoles'] = (
+    _scope,
+    partyId,
+    roles,
+  ) => partyMembers(this.manager, partyId, undefined, roles);
+
+  listInspections: IIncidentReader['listInspections'] = (
+    scope,
+    partyId,
+    filters,
+    page,
+  ) => this.r.inspections.findVisiblePage(scope, partyId, filters, page);
+
+  visibleInspections: IIncidentReader['visibleInspections'] = (
+    scope,
+    partyId,
+  ) => this.r.inspections.listVisible(scope, partyId);
+
+  findInspection: IIncidentReader['findInspection'] = (scope, id) =>
+    this.r.inspections.findInContract(scope, id);
+
+  findingsFor: IIncidentReader['findingsFor'] = (scope, ids) =>
+    this.r.findings.listForInspections(scope, ids);
+
+  actionsForFindings: IIncidentReader['actionsForFindings'] = (scope, ids) =>
+    this.r.actions.listForFindings(scope, ids);
+
+  findingInspections: IIncidentReader['findingInspections'] = async (
+    scope,
+    findingIds,
+  ) => {
+    const findings = await this.r.findings.findManyInContract(scope, [
+      ...new Set(findingIds),
+    ]);
+    if (!findings.length) return new Map();
+    const inspections = await this.manager.getRepository(HseInspection).find({
+      where: {
+        contractId: scope.contractId,
+        id: In([...new Set(findings.map((f) => f.hseInspectionId))]),
+      },
+      select: {
+        id: true,
+        referenceNumber: true,
+        contractPartyId: true,
+        status: true,
+      },
+    });
+    const byId = new Map(inspections.map((i) => [i.id, i]));
+    return new Map(
+      findings.flatMap((finding) => {
+        const inspection = byId.get(finding.hseInspectionId);
+        return inspection
+          ? [
+              [
+                finding.id,
+                {
+                  inspectionId: inspection.id,
+                  referenceNumber: inspection.referenceNumber,
+                  contractPartyId: inspection.contractPartyId,
+                  status: inspection.status,
+                },
+              ] as const,
+            ]
+          : [];
+      }),
+    );
+  };
 }

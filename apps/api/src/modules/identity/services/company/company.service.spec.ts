@@ -3,13 +3,11 @@ import {
   ForbiddenException,
   UnauthorizedException,
 } from '@nestjs/common';
-import type { ConfigService } from '@nestjs/config';
 import { getMetadataArgsStorage } from 'typeorm';
 import {
   ECompanyRole,
   ECompanyStatus,
   ECompanyUserStatus,
-  EContractStatus,
   ECountryCode,
   ECurrencyCode,
   EUserStatus,
@@ -18,7 +16,6 @@ import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { CompanyUser } from '../../entities/company-user.entity';
 import { CompanyInvitationRepository } from '../../repositories/company-invitation.repository';
 import { CompanyUserRepository } from '../../repositories/company-user.respository';
-import { ContractPartyRepository } from '../../../contract/repositories/contract-party.repository';
 import { CompanyService } from './company.service';
 import type { CompanyVerificationService } from './company-verification.service';
 
@@ -62,9 +59,7 @@ describe('CompanyService', () => {
   let companyRepository: Record<string, Mock>;
   let membershipRepository: Record<string, Mock>;
   let invitationRepository: Record<string, Mock>;
-  let contractPartyRepository: Record<string, Mock>;
   let companyVerification: { sendAfterEmailChange: Mock };
-  let configService: { get: Mock };
   let execute: Mock;
   let companyCreationContext: Record<string, Mock>;
 
@@ -97,24 +92,6 @@ describe('CompanyService', () => {
       countPending: vi.fn().mockResolvedValue(2),
       countPendingForEmailUnscoped: vi.fn().mockResolvedValue(0),
     };
-    contractPartyRepository = {
-      countCompanyContracts: vi.fn().mockResolvedValue(0),
-      countExpiringCompanyContracts: vi.fn().mockResolvedValue(1),
-      findExpiringCompanyContracts: vi.fn().mockResolvedValue([]),
-      findRecentlyUpdatedCompanyContracts: vi.fn().mockResolvedValue([]),
-      getCompanyPortfolioCounts: vi.fn().mockResolvedValue({
-        stalledContractCount: 2,
-        nonCompliantContractorCount: 1,
-        complianceAttentionCount: 3,
-        overduePaymentCount: 4,
-        invoicesDueSoonCount: 5,
-        openIncidentCount: 6,
-        contractsNeedingAttentionCount: 7,
-      }),
-    };
-    configService = {
-      get: vi.fn().mockReturnValue(30),
-    };
     companyCreationContext = {
       findUserById: vi.fn((id) => users.findOne({ where: { id } })),
       createCompany: vi.fn(async (value) =>
@@ -130,11 +107,9 @@ describe('CompanyService', () => {
     );
     companyVerification = { sendAfterEmailChange: vi.fn() };
     service = new CompanyService(
-      configService as unknown as ConfigService,
-      { execute } as unknown as ConstructorParameters<typeof CompanyService>[1],
+      { execute } as unknown as ConstructorParameters<typeof CompanyService>[0],
       membershipRepository as unknown as CompanyUserRepository,
       invitationRepository as unknown as CompanyInvitationRepository,
-      contractPartyRepository as unknown as ContractPartyRepository,
       companyVerification as unknown as CompanyVerificationService,
     );
   });
@@ -341,7 +316,7 @@ describe('CompanyService', () => {
     ).not.toHaveBeenCalled();
   });
 
-  it('requires active membership and administrator role for dashboard data', async () => {
+  it('requires active membership and administrator role for the admin overview', async () => {
     membershipRepository.findActiveMembershipWithCompany.mockResolvedValue({
       id: 'membership-id',
       companyId: companyData.id,
@@ -350,25 +325,34 @@ describe('CompanyService', () => {
       company: companyData,
     });
     await expect(
-      service.getDashboard('user-id', companyData.id),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+      service.getAdminOverview('user-id', companyData.id),
+    ).rejects.toThrow('Only company administrators can access dashboard data.');
     expect(
       membershipRepository.findActiveMembershipWithCompany,
     ).toHaveBeenCalledWith('user-id', companyData.id);
     expect(membershipRepository.countActiveMembers).not.toHaveBeenCalled();
-    expect(
-      contractPartyRepository.countCompanyContracts,
-    ).not.toHaveBeenCalled();
+    expect(invitationRepository.countPending).not.toHaveBeenCalled();
 
     membershipRepository.findActiveMembershipWithCompany.mockResolvedValueOnce(
       null,
     );
     await expect(
-      service.getMembership('another-user', companyData.id),
+      service.getAdminOverview('another-user', companyData.id),
+    ).rejects.toThrow('Active company membership is required.');
+
+    membershipRepository.findActiveMembershipWithCompany.mockResolvedValueOnce({
+      id: 'membership-id',
+      companyId: companyData.id,
+      companyRole: ECompanyRole.COMPANY_ADMIN,
+      status: ECompanyUserStatus.ACTIVE,
+      company: { ...companyData, status: ECompanyStatus.INACTIVE },
+    });
+    await expect(
+      service.getAdminOverview('admin-user', companyData.id),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('returns a database-backed company-member summary to an administrator', async () => {
+  it('gives an administrator the company, membership and member counts', async () => {
     membershipRepository.findActiveMembershipWithCompany.mockResolvedValue({
       id: 'membership-id',
       companyId: companyData.id,
@@ -378,169 +362,21 @@ describe('CompanyService', () => {
       company: companyData,
     });
     membershipRepository.countActiveMembers.mockResolvedValue(3);
-    contractPartyRepository.countCompanyContracts
-      .mockResolvedValueOnce(7)
-      .mockResolvedValueOnce(4);
-    const expiringRows = [
-      {
-        id: 'contract-expiring',
-        referenceNumber: 'CTR-EXP-1',
-        title: 'Expiring contract',
-        status: EContractStatus.ACTIVE,
-        endDate: '2026-11-01',
-        updatedAt: '2026-10-20T09:00:00.000Z',
-      },
-    ];
-    contractPartyRepository.findExpiringCompanyContracts.mockResolvedValueOnce(
-      expiringRows,
-    );
-    contractPartyRepository.findRecentlyUpdatedCompanyContracts.mockResolvedValueOnce(
-      [
-        {
-          id: 'contract-recent',
-          referenceNumber: 'CTR-RECENT-1',
-          title: 'Recently updated contract',
-          status: EContractStatus.DRAFT,
-          endDate: null,
-          updatedAt: new Date('2026-10-21T09:00:00.000Z'),
-        },
-      ],
-    );
 
     await expect(
-      service.getDashboard('admin-user', companyData.id),
+      service.getAdminOverview('admin-user', companyData.id),
     ).resolves.toMatchObject({
       company: { id: companyData.id },
       membership: { canManageCompany: true },
-      summary: {
-        activeMembershipCount: 3,
-        pendingInvitationCount: 2,
-        totalContractCount: 7,
-        activeContractCount: 4,
-        expiringContractCount: 1,
-      },
-      expiryWindowDays: 30,
-      portfolioHealth: {
-        stalledAfterDays: 14,
-        stalledContractCount: 2,
-        nonCompliantContractorCount: 1,
-        overduePaymentCount: 4,
-      },
-      departments: {
-        complianceAttentionCount: 3,
-        contractsNeedingAttentionCount: 7,
-        openIncidentCount: 6,
-        invoicesDueSoonCount: 5,
-        dueWindowDays: 30,
-      },
-      expiringContracts: [
-        {
-          id: 'contract-expiring',
-          referenceNumber: 'CTR-EXP-1',
-          endDate: '2026-11-01',
-        },
-      ],
-      recentlyUpdatedContracts: [
-        {
-          id: 'contract-recent',
-          referenceNumber: 'CTR-RECENT-1',
-          endDate: null,
-          updatedAt: '2026-10-21T09:00:00.000Z',
-        },
-      ],
+      activeMembershipCount: 3,
+      pendingInvitationCount: 2,
     });
     expect(membershipRepository.countActiveMembers).toHaveBeenCalledWith(
       companyData.id,
     );
-    // Portfolio figures are asked for the header company only, with dated
-    // windows: stalled after 14 days, due within 30.
-    const [portfolioCompany, window] =
-      contractPartyRepository.getCompanyPortfolioCounts.mock.calls[0];
-    expect(portfolioCompany).toBe(companyData.id);
-    expect(Date.now() - window.stalledBefore.getTime()).toBeGreaterThanOrEqual(
-      14 * 86400000 - 1000,
-    );
-    expect(window.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(
-      (Date.parse(window.dueLimit) - Date.parse(window.today)) / 86400000,
-    ).toBe(30);
     expect(invitationRepository.countPending).toHaveBeenCalledWith({
       companyId: companyData.id,
     });
-    expect(
-      contractPartyRepository.countCompanyContracts,
-    ).toHaveBeenNthCalledWith(1, companyData.id);
-    expect(
-      contractPartyRepository.countCompanyContracts,
-    ).toHaveBeenNthCalledWith(2, companyData.id, EContractStatus.ACTIVE);
-    expect(
-      contractPartyRepository.countExpiringCompanyContracts,
-    ).toHaveBeenCalledWith(
-      companyData.id,
-      expect.any(String),
-      expect.any(String),
-    );
-    expect(
-      contractPartyRepository.findExpiringCompanyContracts,
-    ).toHaveBeenCalledWith(
-      companyData.id,
-      expect.any(String),
-      expect.any(String),
-      5,
-    );
-    expect(
-      contractPartyRepository.findRecentlyUpdatedCompanyContracts,
-    ).toHaveBeenCalledWith(companyData.id, expect.any(Date), 5);
-  });
-
-  it('returns empty contract lists when the company has no matching contracts', async () => {
-    membershipRepository.findActiveMembershipWithCompany.mockResolvedValue({
-      id: 'membership-id',
-      companyId: companyData.id,
-      companyRole: ECompanyRole.COMPANY_ADMIN,
-      status: ECompanyUserStatus.ACTIVE,
-      leftAt: null,
-      company: companyData,
-    });
-    membershipRepository.countActiveMembers.mockResolvedValue(1);
-    contractPartyRepository.countCompanyContracts.mockResolvedValue(0);
-    contractPartyRepository.countExpiringCompanyContracts.mockResolvedValue(0);
-
-    const result = await service.getDashboard('admin-user', companyData.id);
-
-    expect(result.summary.totalContractCount).toBe(0);
-    expect(result.summary.activeContractCount).toBe(0);
-    expect(result.summary.expiringContractCount).toBe(0);
-    expect(result.expiringContracts).toEqual([]);
-    expect(result.recentlyUpdatedContracts).toEqual([]);
-  });
-
-  it('uses the configured contract expiry window in the response and filter', async () => {
-    membershipRepository.findActiveMembershipWithCompany.mockResolvedValue({
-      id: 'membership-id',
-      companyId: companyData.id,
-      companyRole: ECompanyRole.COMPANY_ADMIN,
-      status: ECompanyUserStatus.ACTIVE,
-      leftAt: null,
-      company: companyData,
-    });
-    membershipRepository.countActiveMembers.mockResolvedValue(1);
-    configService.get.mockReturnValue(45);
-
-    const result = await service.getDashboard('admin-user', companyData.id);
-    const [, today, expiryLimit] =
-      contractPartyRepository.countExpiringCompanyContracts.mock.calls[0];
-
-    expect(result.expiryWindowDays).toBe(45);
-    expect(configService.get).toHaveBeenCalledWith(
-      'COMPANY_DASHBOARD_EXPIRY_WINDOW_DAYS',
-      30,
-    );
-    expect(
-      (Date.parse(`${expiryLimit}T00:00:00Z`) -
-        Date.parse(`${today}T00:00:00Z`)) /
-        86400000,
-    ).toBe(45);
   });
 
   it('reports an existing database-level unique membership index', () => {

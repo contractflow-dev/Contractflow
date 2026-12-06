@@ -7,6 +7,10 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  errorMessage,
+  sendAfterCommit,
+} from '../../../../common/application/send-after-commit';
 import { createHash, randomBytes } from 'node:crypto';
 import {
   type CompanyInvitationDecision,
@@ -226,7 +230,7 @@ export class CompanyAdminService {
     companyId: string,
     dto: InviteCompanyMemberRequestDto,
   ): Promise<ICompanyInvitationResponseDto> {
-    return this.unitOfWork.execute(async (context) => {
+    const invited = await this.unitOfWork.execute(async (context) => {
       const { company, membership, scope } = await this.lockCompanyAdmin(
         context,
         userId,
@@ -288,16 +292,23 @@ export class CompanyAdminService {
         occurredAt: now,
       });
 
-      await this.mail.sendCompanyInvitationEmail(
-        dto.email,
-        company.name,
-        dto.companyRole,
+      return {
+        response: CompanyInvitationResponseDto.fromEntity(saved, now),
+        invitationId: saved.id,
+        scope,
+        companyName: company.name,
+        inviterName: inviter ? personName(inviter) : null,
         token,
-        inviter ? personName(inviter) : null,
-      );
-
-      return CompanyInvitationResponseDto.fromEntity(saved, now);
+      };
     });
+
+    await this.sendInvitation(
+      invited,
+      dto.email,
+      dto.companyRole,
+      invited.token,
+    );
+    return invited.response;
   }
 
   async revokeInvitation(
@@ -367,7 +378,7 @@ export class CompanyAdminService {
     companyId: string,
     invitationId: string,
   ): Promise<ICompanyInvitationResponseDto> {
-    return this.unitOfWork.execute(async (context) => {
+    const resent = await this.unitOfWork.execute(async (context) => {
       const { company, membership, scope } = await this.lockCompanyAdmin(
         context,
         userId,
@@ -431,15 +442,61 @@ export class CompanyAdminService {
       });
 
       const inviter = await context.users.findById(userId);
-      await this.mail.sendCompanyInvitationEmail(
-        invitation.email,
-        company.name,
-        invitation.companyRole,
+      return {
+        response: CompanyInvitationResponseDto.fromEntity(saved, now),
+        invitationId: invitation.id,
+        scope,
+        companyName: company.name,
+        inviterName: inviter ? personName(inviter) : null,
+        email: invitation.email,
+        companyRole: invitation.companyRole,
         token,
-        inviter ? personName(inviter) : null,
-      );
-      return CompanyInvitationResponseDto.fromEntity(saved, now);
+      };
     });
+
+    // The old link stopped working at commit, so a failed send leaves the
+    // invitation expired; the admin can send it again.
+    await this.sendInvitation(
+      resent,
+      resent.email,
+      resent.companyRole,
+      resent.token,
+    );
+    return resent.response;
+  }
+
+  /**
+   * Emails an invitation after its transaction has committed. If the email
+   * cannot be sent, the invitation is expired so a link nobody received never
+   * stays usable, and the error is rethrown.
+   */
+  private async sendInvitation(
+    invitation: {
+      invitationId: string;
+      scope: ICompanyScope;
+      companyName: string;
+      inviterName: string | null;
+    },
+    email: string,
+    companyRole: InviteCompanyMemberRequestDto['companyRole'],
+    token: string,
+  ): Promise<void> {
+    await sendAfterCommit(
+      () =>
+        this.mail.sendCompanyInvitationEmail(
+          email,
+          invitation.companyName,
+          companyRole,
+          token,
+          invitation.inviterName,
+        ),
+      () =>
+        this.reads.expireInvitation(invitation.scope, invitation.invitationId),
+      (error) =>
+        this.logger.error(
+          `Unsent company invitation ${invitation.invitationId} could not be expired: ${errorMessage(error)}`,
+        ),
+    );
   }
 
   /**

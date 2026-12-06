@@ -91,7 +91,7 @@ import {
 import { PaymentController } from '../../../src/modules/financial/controllers/payment.controller';
 import { InvoiceRepository } from '../../../src/modules/financial/repositories/invoice.repository';
 import { PaymentService } from '../../../src/modules/financial/services/payment.service';
-import { HseController } from '../../../src/modules/hse/controllers/hse.controller';
+import { InspectionController } from '../../../src/modules/hse/controllers/inspection.controller';
 import { IncidentController } from '../../../src/modules/hse/controllers/incident.controller';
 import {
   INCIDENT_READER,
@@ -102,8 +102,7 @@ import {
   TypeOrmIncidentReader,
 } from '../../../src/modules/hse/repositories/incident-context.factory';
 import { IncidentService } from '../../../src/modules/hse/services/incident.service';
-import { HseInspectionRepository } from '../../../src/modules/hse/repositories/hse-inspection.repository';
-import { HseService } from '../../../src/modules/hse/services/hse.service';
+import { InspectionService } from '../../../src/modules/hse/services/inspection.service';
 import { AppUser } from '../../../src/modules/identity/entities/app-user.entity';
 import { CompanyUser } from '../../../src/modules/identity/entities/company-user.entity';
 import type { Company } from '../../../src/modules/identity/entities/company.entity';
@@ -230,7 +229,7 @@ describe('Contract visibility (PostgreSQL)', () => {
         InvoiceController,
         PaymentController,
         IncidentController,
-        HseController,
+        InspectionController,
         SiteOperationsController,
       ],
       providers: [
@@ -246,7 +245,6 @@ describe('Contract visibility (PostgreSQL)', () => {
         MilestoneRepository,
         ContractVariationRepository,
         InvoiceRepository,
-        HseInspectionRepository,
         ContractSiteRepository,
         SiteDailyLogRepository,
         InventoryItemRepository,
@@ -308,7 +306,7 @@ describe('Contract visibility (PostgreSQL)', () => {
           ),
         },
         PaymentService,
-        HseService,
+        InspectionService,
         IncidentService,
         {
           provide: INCIDENT_READER,

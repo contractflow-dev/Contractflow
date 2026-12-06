@@ -56,6 +56,8 @@ import { FinancePayments } from "../finance/finance-payments";
 import { HseIncidents } from "../hse/hse-incidents";
 import { HseCorrectiveActions, HseSummaryCard } from "../hse/hse-overview";
 import { IncidentDetail } from "../hse/incident-detail";
+import { HseInspections } from "../hse/hse-inspections";
+import { InspectionDetail } from "../hse/inspection-detail";
 import {
   incidentPermissions,
   type IncidentContext,
@@ -84,6 +86,7 @@ export function ContractWorkspace({
   logId,
   invoiceId,
   incidentId,
+  inspectionId,
   viewer,
 }: {
   companyId: string;
@@ -100,6 +103,8 @@ export function ContractWorkspace({
   invoiceId?: string;
   /** One incident's page (HSE or Project workspace). */
   incidentId?: string;
+  /** One inspection's page (HSE workspace). */
+  inspectionId?: string;
   /** The signed-in member's company membership, to mark their own records. */
   viewer?: { membershipId: string; companyName: string };
 }) {
@@ -230,6 +235,15 @@ export function ContractWorkspace({
             ) : (
               <HseIncidents incidents={incidents} />
             )
+          ) : incidents && workspace === "hse" && view === "inspections" ? (
+            inspectionId ? (
+              <InspectionDetail
+                incidents={incidents}
+                inspectionId={inspectionId}
+              />
+            ) : (
+              <HseInspections incidents={incidents} />
+            )
           ) : incidents &&
             workspace === "hse" &&
             view === "corrective-actions" ? (
@@ -275,7 +289,7 @@ export function ContractWorkspace({
             <FinancePayments finance={finance} />
           ) : view !== "overview" && view !== "team" ? (
             <WorkspaceProblem
-              title={`This screen belongs to the ${view === "invoices" || view === "payments" ? "Finance" : view === "corrective-actions" ? "HSE" : "Project"} workspace`}
+              title={`This screen belongs to the ${view === "invoices" || view === "payments" ? "Finance" : view === "corrective-actions" || view === "inspections" ? "HSE" : "Project"} workspace`}
               text={`The ${meta.label} workspace has no such screen.`}
             />
           ) : view === "team" ? (

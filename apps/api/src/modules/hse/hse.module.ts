@@ -4,8 +4,8 @@ import { DataSource } from 'typeorm';
 import { TypeOrmUnitOfWork } from '../../common/database/typeorm-unit-of-work';
 import { ContractModule } from '../contract/contract-module';
 import { IdentityModule } from '../identity/identity.module';
-import { HseController } from './controllers/hse.controller';
 import { IncidentController } from './controllers/incident.controller';
+import { InspectionController } from './controllers/inspection.controller';
 import { HseCorrectiveAction } from './entities/hse-corrective-action.entity';
 import { HseIncidentPerson } from './entities/hse-incident-person.entity';
 import { HseIncident } from './entities/hse-incident.entity';
@@ -20,9 +20,8 @@ import {
   IncidentContextFactory,
   TypeOrmIncidentReader,
 } from './repositories/incident-context.factory';
-import { HseInspectionRepository } from './repositories/hse-inspection.repository';
-import { HseService } from './services/hse.service';
 import { IncidentService } from './services/incident.service';
+import { InspectionService } from './services/inspection.service';
 
 @Module({
   imports: [
@@ -36,13 +35,10 @@ import { IncidentService } from './services/incident.service';
     ContractModule,
     IdentityModule,
   ],
-  // IncidentController first: its routes (summary, assignees) are matched
-  // before HseController's inspection routes.
-  controllers: [IncidentController, HseController],
+  controllers: [IncidentController, InspectionController],
   providers: [
-    HseService,
     IncidentService,
-    HseInspectionRepository,
+    InspectionService,
     {
       provide: INCIDENT_UNIT_OF_WORK,
       useFactory: (dataSource: DataSource) =>
@@ -59,6 +55,6 @@ import { IncidentService } from './services/incident.service';
       inject: [DataSource],
     },
   ],
-  exports: [HseService],
+  exports: [IncidentService, InspectionService],
 })
 export class HseModule {}

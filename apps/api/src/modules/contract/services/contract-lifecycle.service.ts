@@ -4,9 +4,14 @@
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
+import {
+  errorMessage,
+  sendAfterCommit,
+} from '../../../common/application/send-after-commit';
 import {
   contractRoleLabel,
   ECompanyRole,
@@ -147,6 +152,8 @@ function countedStages(stages: readonly ContractStage[]): ContractStage[] {
 
 @Injectable()
 export class ContractLifecycleService {
+  private readonly logger = new Logger(ContractLifecycleService.name);
+
   constructor(
     @Inject(CONTRACT_LIFECYCLE_UNIT_OF_WORK)
     private readonly unitOfWork: IContractLifecycleUnitOfWork,
@@ -1092,7 +1099,7 @@ export class ContractLifecycleService {
     contractId: string,
     dto: CreateContractPartyInvitationRequestDto,
   ): Promise<ContractPartyInvitationResponse> {
-    return this.unitOfWork.execute(async (context) => {
+    const invited = await this.unitOfWork.execute(async (context) => {
       const { contract, actor, party } = await this.requireInvitationActor(
         context,
         userId,
@@ -1171,16 +1178,7 @@ export class ContractLifecycleService {
         respondedAt: null,
         revokedAt: null,
       });
-      // Known risk: the email is sent before the transaction commits, so a
-      // later failure rolls back the invitation after the recipient was mailed.
       const inviter = await context.companies.findActiveForShare(companyId);
-      await this.mail.sendContractPartyInvitationEmail(
-        target.email,
-        contract.title,
-        inviter?.name ?? 'A company',
-        dto.partyType,
-        token,
-      );
       await this.writeActivity(
         context,
         contract,
@@ -1190,8 +1188,39 @@ export class ContractLifecycleService {
         { invitationId: saved.id, targetCompanyId: target.id },
         now,
       );
-      return toInvitationResponse(saved);
+      return {
+        response: toInvitationResponse(saved),
+        email: {
+          to: target.email,
+          contractTitle: contract.title,
+          inviterName: inviter?.name ?? 'A company',
+        },
+        token,
+      };
     });
+
+    // After commit: an invitation the company never received is expired, so
+    // the sender can simply invite again.
+    const { response, email, token } = invited;
+    await sendAfterCommit(
+      () =>
+        this.mail.sendContractPartyInvitationEmail(
+          email.to,
+          email.contractTitle,
+          email.inviterName,
+          dto.partyType,
+          token,
+        ),
+      () =>
+        this.unitOfWork.execute((context) =>
+          context.partyInvitations.expireIfPending(response.id),
+        ),
+      (error) =>
+        this.logger.error(
+          `Unsent contract party invitation ${response.id} could not be expired: ${errorMessage(error)}`,
+        ),
+    );
+    return response;
   }
 
   async revokeCompanyInvitation(

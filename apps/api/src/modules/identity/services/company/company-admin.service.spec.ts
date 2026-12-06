@@ -276,6 +276,8 @@ describe('CompanyAdminService', () => {
     expect(invitation.companyId).toBe(companyId);
     expect(invitation.firstName).toBeNull();
     expect(invitation.lastName).toBeNull();
+    // Sent after commit; the unsent invitation is expired.
+    expect(reads.expireInvitation).toHaveBeenCalledOnce();
     expect(invitations.create.mock.invocationCallOrder[0]).toBeLessThan(
       mail.sendCompanyInvitationEmail.mock.invocationCallOrder[0],
     );

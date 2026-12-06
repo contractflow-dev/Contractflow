@@ -31,10 +31,7 @@ export const CONTRACT_WORKSPACES: Array<{
     purpose:
       "Health, safety and environment on the contract: incidents, inspections, corrective actions and compliance records.",
     sections: ["documents", "history"],
-    planned: [
-      "Inspections and findings",
-      "Compliance records and their expiry",
-    ],
+    planned: ["Compliance records and their expiry"],
   },
   {
     id: "finance",
@@ -64,6 +61,7 @@ export type ContractWorkspaceView =
   | "invoices"
   | "payments"
   | "incidents"
+  | "inspections"
   | "corrective-actions";
 
 export const PROJECT_WORKSPACE_VIEWS: readonly ContractWorkspaceView[] = [

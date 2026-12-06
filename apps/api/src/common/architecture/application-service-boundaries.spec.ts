@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
@@ -193,5 +193,69 @@ describe('application service persistence boundaries', () => {
         .join('\n'),
     ).toEqual([]);
     expect(files.length).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * Module pairs where the first must never import the second. Contracts depend
+ * on identity (companies, members, sessions); identity never depends on
+ * contracts, so neither can be changed or loaded only with the other.
+ */
+const FORBIDDEN_MODULE_DEPENDENCIES: ReadonlyArray<
+  readonly [from: string, to: string]
+> = [['identity', 'contract']];
+
+/** The modules/<name> folder a relative import in `file` points into. */
+function importedModule(file: string, specifier: string): string | null {
+  if (!specifier.startsWith('.')) return null;
+  const target = relative(MODULES_ROOT, resolve(dirname(file), specifier));
+  if (target.startsWith('..')) return null;
+  return target.split(sep)[0] ?? null;
+}
+
+function moduleImports(file: string, sourceText: string): string[] {
+  const source = ts.createSourceFile(
+    file,
+    sourceText,
+    ts.ScriptTarget.Latest,
+    false,
+    ts.ScriptKind.TS,
+  );
+  return source.statements.flatMap((statement) =>
+    (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) &&
+    statement.moduleSpecifier &&
+    ts.isStringLiteral(statement.moduleSpecifier)
+      ? [statement.moduleSpecifier.text]
+      : [],
+  );
+}
+
+describe('module dependency direction', () => {
+  it.each(FORBIDDEN_MODULE_DEPENDENCIES)(
+    'keeps %s free of imports from %s',
+    (from, to) => {
+      const files = walkTypeScriptFiles(join(MODULES_ROOT, from));
+      const violations = files.flatMap((file) =>
+        moduleImports(file, readFileSync(file, 'utf8'))
+          .filter((specifier) => importedModule(file, specifier) === to)
+          .map(
+            (specifier) =>
+              `${relative(API_SOURCE_ROOT, file)} imports ${specifier}`,
+          ),
+      );
+
+      expect(violations, violations.join('\n')).toEqual([]);
+      expect(files.length).toBeGreaterThan(0);
+    },
+  );
+
+  it('recognises an import into another module', () => {
+    const file = join(MODULES_ROOT, 'identity', 'services', 'example.ts');
+    expect(
+      importedModule(file, '../../contract/repositories/example.repository'),
+    ).toBe('contract');
+    expect(importedModule(file, './example.helper')).toBe('identity');
+    expect(importedModule(file, '../../../common/guards/example')).toBeNull();
+    expect(importedModule(file, '@nestjs/common')).toBeNull();
   });
 });

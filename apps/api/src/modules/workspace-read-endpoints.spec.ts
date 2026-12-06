@@ -22,8 +22,6 @@ import { ComplianceController } from './compliance/controllers/compliance-contro
 import { ComplianceService } from './compliance/services/compliance-service';
 import { DeliveryController } from './delivery/controllers/delivery.controller';
 import { DeliveryService } from './delivery/services/delivery.service';
-import { HseController } from './hse/controllers/hse.controller';
-import { HseService } from './hse/services/hse.service';
 import { SiteOperationsController } from './site-operations/controllers/site-operations.controller';
 import { SiteOperationsService } from './site-operations/services/site-operations.service';
 
@@ -61,7 +59,7 @@ const leaks = {
 
 interface Resource {
   name: string;
-  controller: 'delivery' | 'hse' | 'siteOperations' | 'compliance';
+  controller: 'delivery' | 'siteOperations' | 'compliance';
   path: string;
   list: string;
   get: string;
@@ -76,53 +74,10 @@ interface Resource {
 // milestone-workflow HTTP integration spec; variations by
 // delivery/services/variation-workflow*.spec.ts; daily logs by
 // site-operations/services/daily-log*.spec.ts; invoices and payments by
-// financial/services/invoice*.spec.ts and payment*.spec.ts; HSE incidents
-// and corrective actions by hse/services/incident*.spec.ts.
+// financial/services/invoice*.spec.ts and payment*.spec.ts; HSE incidents,
+// inspections and corrective actions by hse/services/incident*.spec.ts,
+// inspection*.spec.ts and their HTTP integration specs.
 const resources: Resource[] = [
-  {
-    name: 'HSE inspections',
-    controller: 'hse',
-    path: 'contract/hse/inspections',
-    list: 'listInspections',
-    get: 'getInspection',
-    workspace: 'hse',
-    repository: 'inspections',
-    row: {
-      ...base,
-      contractSiteId: 'site-1',
-      inspectorCompanyUserId: '',
-      referenceNumber: 'INS-1',
-      inspectionType: 'planned',
-      status: 'completed',
-      scheduledDate: '2026-04-15',
-      conductedAt: new Date('2026-04-15T09:00:00Z'),
-      externalInspectorFirstName: 'Ngozi',
-      externalInspectorLastName: 'Eze',
-      externalInspectorOrganization: 'SafeWorks Ltd',
-      overallResult: 'satisfactory',
-      scoreBps: 9200,
-      summary: 'All clear',
-    },
-    keys: [
-      'id',
-      'contractId',
-      'contractSiteId',
-      'inspectorCompanyUserId',
-      'referenceNumber',
-      'inspectionType',
-      'status',
-      'scheduledDate',
-      'conductedAt',
-      'externalInspectorFirstName',
-      'externalInspectorLastName',
-      'externalInspectorOrganization',
-      'overallResult',
-      'scoreBps',
-      'summary',
-      'createdAt',
-      'updatedAt',
-    ],
-  },
   {
     name: 'sites',
     controller: 'siteOperations',
@@ -311,7 +266,6 @@ const resources: Resource[] = [
 
 const controllerClasses = {
   delivery: DeliveryController,
-  hse: HseController,
   siteOperations: SiteOperationsController,
   compliance: ComplianceController,
 } as const;
@@ -339,7 +293,6 @@ function buildControllers() {
       {} as never,
       {} as never,
     ),
-    hse: new HseController(new HseService(access as never, r('inspections'))),
     siteOperations: new SiteOperationsController(
       new SiteOperationsService(
         access as never,
