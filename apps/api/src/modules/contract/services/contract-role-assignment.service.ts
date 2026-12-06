@@ -4,8 +4,13 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  errorMessage,
+  sendAfterCommit,
+} from '../../../common/application/send-after-commit';
 import {
   ECompanyRole,
   contractRoleLabel,
@@ -53,6 +58,8 @@ function hashInvitationToken(token: string): string {
 
 @Injectable()
 export class ContractRoleAssignmentService {
+  private readonly logger = new Logger(ContractRoleAssignmentService.name);
+
   constructor(
     @Inject(CONTRACT_ROLE_ASSIGNMENT_PERSISTENCE)
     private readonly persistence: IContractRoleAssignmentRepositories,
@@ -489,7 +496,7 @@ export class ContractRoleAssignmentService {
         'The selected contract role does not belong to this workspace.',
       );
     }
-    return this.unitOfWork.execute(async (context) => {
+    const invited = await this.unitOfWork.execute(async (context) => {
       const party = await this.findPartyForUpdate(
         context,
         contractId,
@@ -570,15 +577,6 @@ export class ContractRoleAssignmentService {
       if (!contract || !companyName) {
         throw new NotFoundException('Contract or company was not found.');
       }
-      await this.mail.sendContractRoleInvitationEmail(
-        normalizedEmail,
-        contract.title,
-        // On a subcontract the roles read main contractor / subcontractor.
-        contractRoleLabel(role, contract.parentContractId !== null),
-        workspace,
-        token,
-        companyName,
-      );
       await this.writeInvitationActivity(
         context,
         contractId,
@@ -588,8 +586,37 @@ export class ContractRoleAssignmentService {
         'contract.role_invitation_created',
         now,
       );
-      return ContractRoleInvitationResponseDto.fromEntity(saved);
+      return {
+        response: ContractRoleInvitationResponseDto.fromEntity(saved),
+        invitationId: saved.id,
+        contractTitle: contract.title,
+        // On a subcontract the roles read main contractor / subcontractor.
+        roleLabel: contractRoleLabel(role, contract.parentContractId !== null),
+        companyName,
+        email: normalizedEmail,
+        token,
+      };
     });
+
+    // After commit: an invitation nobody received is expired, so the
+    // inviter can simply invite again.
+    await sendAfterCommit(
+      () =>
+        this.mail.sendContractRoleInvitationEmail(
+          invited.email,
+          invited.contractTitle,
+          invited.roleLabel,
+          workspace,
+          invited.token,
+          invited.companyName,
+        ),
+      () => this.persistence.invitations.expireById(invited.invitationId),
+      (error) =>
+        this.logger.error(
+          `Unsent contract role invitation ${invited.invitationId} could not be expired: ${errorMessage(error)}`,
+        ),
+    );
+    return invited.response;
   }
 
   async revokeInvitation(
