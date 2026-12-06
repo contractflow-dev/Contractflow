@@ -64,9 +64,6 @@ import {
 import { USER_SESSION_REPOSITORY } from './interface/user-session-repository.interface';
 import { CompanyAuditLog } from './entities/company-audit-log.entity';
 import { CompanyAuditLogRepository } from './repositories/company-audit-log.repository';
-import { Contract } from '../contract/entities/contract.entity';
-import { ContractParty } from '../contract/entities/contract-party.entity';
-import { ContractPartyRepository } from '../contract/repositories/contract-party.repository';
 import {
   COMPANY_ADMIN_READ_REPOSITORY,
   COMPANY_ADMIN_UNIT_OF_WORK,
@@ -81,8 +78,6 @@ import {
       CompanyUser,
       CompanyInvitation,
       CompanyAuditLog,
-      Contract,
-      ContractParty,
       UserSession,
       EmailVerificationToken,
       CompanyVerificationToken,
@@ -181,7 +176,6 @@ import {
     CompanyInvitationRepository,
     CompanyScopeService,
     CompanyContextGuard,
-    ContractPartyRepository,
     { provide: APP_GUARD, useClass: SessionAuthGuard },
     MailService,
   ],

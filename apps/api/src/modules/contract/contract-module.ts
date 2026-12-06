@@ -22,6 +22,9 @@ import { Company } from '../identity/entities/company.entity';
 import { CompanyUser } from '../identity/entities/company-user.entity';
 import { IdentityModule } from '../identity/identity.module';
 import { ContractPartyRepository } from './repositories/contract-party.repository';
+import { CompanyDashboardController } from './controllers/company-dashboard.controller';
+import { CompanyDashboardService } from './services/company-dashboard.service';
+import { COMPANY_DASHBOARD_READER } from './interfaces/company-dashboard-persistence.interface';
 import { ContractRepository } from './repositories/contract.repository';
 import { ContractRoleAssignmentRepository } from './repositories/contract-role-assignment.repository';
 import { ContractWorkspaceRepository } from './repositories/contract-workspace.repository';
@@ -66,6 +69,7 @@ import { CompanyDepartmentRepository } from './repositories/company-department.r
     ContractRoleInvitationController,
     ContractPartyInvitationController,
     ContractWorkspaceController,
+    CompanyDashboardController,
   ],
   providers: [
     ContractService,
@@ -74,6 +78,8 @@ import { CompanyDepartmentRepository } from './repositories/company-department.r
     ContractRoleAssignmentService,
     ContractWorkspaceAccessService,
     CompanyDepartmentService,
+    CompanyDashboardService,
+    { provide: COMPANY_DASHBOARD_READER, useExisting: ContractPartyRepository },
     {
       provide: COMPANY_DEPARTMENT_PERSISTENCE,
       useFactory: (dataSource: DataSource) =>

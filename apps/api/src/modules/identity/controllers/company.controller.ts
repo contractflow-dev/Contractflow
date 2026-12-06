@@ -80,15 +80,6 @@ export class CompanyController {
     return this.companyService.getMembership(user.id, companyId);
   }
 
-  @Get('company/dashboard')
-  @UseGuards(CompanyContextGuard)
-  getDashboard(
-    @CurrentUser() user: AuthenticatedUser,
-    @CurrentCompanyId() companyId: string,
-  ) {
-    return this.companyService.getDashboard(user.id, companyId);
-  }
-
   @Patch('company/profile')
   @UseGuards(CompanyContextGuard)
   updateProfile(
