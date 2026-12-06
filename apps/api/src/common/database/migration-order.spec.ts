@@ -58,6 +58,7 @@ describe('database migration configuration', () => {
     ]);
   });
 
+      'ScopeAndJoinIndexes1794800000000',
   it('keeps the CLI data source independent from schema synchronization', () => {
     expect(migrationDataSource.options.synchronize).toBe(false);
     expect(migrationDataSource.options.migrationsRun).toBe(false);
