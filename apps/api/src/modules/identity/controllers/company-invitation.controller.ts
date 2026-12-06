@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { Public } from '../../../common/decorators/public.decorator';
+import { RateLimited } from '../../../common/throttling/rate-limits';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../interface/auth-context.interface';
 import { RespondCompanyInvitationRequestDto } from '../dto/company/requests/respond-company-invitation-request.dto';
@@ -18,6 +19,7 @@ export class CompanyInvitationController {
   constructor(private readonly companyAdminService: CompanyAdminService) {}
 
   @Public()
+  @RateLimited()
   @Post('preview')
   getInvitation(@Body() body: CompanyInvitationTokenRequestDto) {
     return this.companyAdminService.getInvitationByToken(body.token);

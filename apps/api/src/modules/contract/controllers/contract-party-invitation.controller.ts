@@ -3,6 +3,7 @@ import { CurrentCompanyId } from '../../../common/decorators/current-company-id.
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { CompanyContextGuard } from '../../../common/guards/company-context.guard';
 import { Public } from '../../../common/decorators/public.decorator';
+import { RateLimited } from '../../../common/throttling/rate-limits';
 import type { AuthenticatedUser } from '../../identity/interface/auth-context.interface';
 import {
   ContractPartyInvitationTokenRequestDto,
@@ -17,6 +18,7 @@ export class ContractPartyInvitationController {
   constructor(private readonly lifecycle: ContractLifecycleService) {}
 
   @Public()
+  @RateLimited()
   @Post('contract-party-invitations/preview')
   preview(@Body() body: ContractPartyInvitationTokenRequestDto) {
     return this.lifecycle.getCompanyInvitationPreview(body.token);

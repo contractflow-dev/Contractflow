@@ -1,15 +1,22 @@
 import { config } from 'dotenv';
 import { DataSource, type DataSourceOptions } from 'typeorm';
 import { registeredMigrations } from './registered-migrations';
-import { resolveDatabaseSsl } from './runtime-database-options';
+import {
+  databaseSslOptions,
+  resolveDatabaseSsl,
+} from './runtime-database-options';
 import { TYPEORM_EXECUTION_SAFETY } from './typeorm-execution-options';
 
 config({ path: ['.env', '../../.env'] });
 
 const rawDbSsl = process.env.DB_SSL?.trim();
-const useSsl = resolveDatabaseSsl(
-  process.env.NODE_ENV,
-  rawDbSsl ? rawDbSsl === 'true' : undefined,
+const tls = databaseSslOptions(
+  resolveDatabaseSsl(
+    process.env.NODE_ENV,
+    rawDbSsl ? rawDbSsl === 'true' : undefined,
+  ),
+  process.env.DB_SSL_CA,
+  process.env.DB_SSL_ALLOW_UNVERIFIED?.trim() === 'true',
 );
 
 export function createMigrationDataSource(
@@ -23,8 +30,8 @@ export function createMigrationDataSource(
     url: databaseUrl,
     entities,
     migrations: registeredMigrations,
-    ssl: useSsl ? { rejectUnauthorized: false } : false,
-    extra: useSsl ? { ssl: { rejectUnauthorized: false } } : {},
+    ssl: tls,
+    extra: tls ? { ssl: tls } : {},
     ...TYPEORM_EXECUTION_SAFETY,
   });
 }

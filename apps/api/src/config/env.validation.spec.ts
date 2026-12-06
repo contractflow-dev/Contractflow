@@ -25,6 +25,17 @@ describe('document storage environment settings', () => {
     expect(config.DOCUMENT_DOWNLOAD_URL_TTL_SECONDS).toBe(60);
   });
 
+  it('trusts no proxy unless told how many sit in front', () => {
+    expect(validateEnv(validEnvironment).TRUST_PROXY_HOPS).toBe(0);
+    expect(
+      validateEnv({ ...validEnvironment, TRUST_PROXY_HOPS: '1' })
+        .TRUST_PROXY_HOPS,
+    ).toBe(1);
+    expect(() =>
+      validateEnv({ ...validEnvironment, TRUST_PROXY_HOPS: '-1' }),
+    ).toThrow();
+  });
+
   it('does not require static AWS credentials', () => {
     const config = validateEnv(validEnvironment);
 

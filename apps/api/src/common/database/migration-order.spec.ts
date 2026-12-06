@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs';
 import migrationDataSource from './data-source';
 import { registeredMigrations } from './registered-migrations';
 import { TYPEORM_EXECUTION_SAFETY } from './typeorm-execution-options';
-import { createRuntimeDatabaseOptions } from './runtime-database-options';
+import {
+  createRuntimeDatabaseOptions,
+  databaseSslOptions,
+} from './runtime-database-options';
 
 class TestableMigrationExecutor extends MigrationExecutor {
   orderedMigrationNames(): string[] {
@@ -55,10 +58,10 @@ describe('database migration configuration', () => {
       'PaymentWorkflow1794500000000',
       'HseIncidentWorkflow1794600000000',
       'HseInspectionWorkflow1794700000000',
+      'ScopeAndJoinIndexes1794800000000',
     ]);
   });
 
-      'ScopeAndJoinIndexes1794800000000',
   it('keeps the CLI data source independent from schema synchronization', () => {
     expect(migrationDataSource.options.synchronize).toBe(false);
     expect(migrationDataSource.options.migrationsRun).toBe(false);
@@ -102,10 +105,46 @@ describe('database migration configuration', () => {
       });
 
       expect(options.ssl).toEqual(
-        expected ? { rejectUnauthorized: false } : false,
+        expected ? { rejectUnauthorized: true } : false,
       );
     },
   );
+
+  it('checks the certificate against a given CA, written on one line or several', () => {
+    const pem = '-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----';
+    for (const written of [pem, pem.replace(/\n/g, '\\n')]) {
+      const options = createRuntimeDatabaseOptions({
+        nodeEnv: 'production',
+        databaseUrl: 'postgres://localhost/contractflow',
+        sslCa: written,
+      });
+
+      expect(options.ssl).toEqual({ rejectUnauthorized: true, ca: pem });
+      expect(options.extra).toEqual({ ssl: options.ssl });
+    }
+  });
+
+  it('keeps extra.ssl in step with ssl', () => {
+    const options = createRuntimeDatabaseOptions({
+      nodeEnv: 'production',
+      databaseUrl: 'postgres://localhost/contractflow',
+    });
+    expect(options.extra).toEqual({ ssl: options.ssl });
+  });
+
+  it('skips the certificate check only when explicitly allowed', () => {
+    const options = createRuntimeDatabaseOptions({
+      nodeEnv: 'production',
+      databaseUrl: 'postgres://localhost/contractflow',
+      sslAllowUnverified: true,
+    });
+
+    expect(options.ssl).toEqual({ rejectUnauthorized: false });
+  });
+
+  it('never checks or skips a certificate without TLS', () => {
+    expect(databaseSslOptions(false, 'pem', true)).toBe(false);
+  });
 
   it.each(['development', 'test'])(
     'keeps schema synchronization disabled in %s',

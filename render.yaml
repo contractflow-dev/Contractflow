@@ -30,6 +30,11 @@ services:
       - key: CORS_ORIGIN
         value: https://contractflow-web-o6yz.onrender.com
 
+      # Render's proxy sits in front: take the client address from the
+      # forwarded header so rate limits count per user, not per proxy.
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+
       - key: JWT_SECRET
         generateValue: true
 
