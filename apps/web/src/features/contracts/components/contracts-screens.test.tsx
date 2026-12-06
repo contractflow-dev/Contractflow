@@ -97,6 +97,10 @@ vi.mock("@/hooks/use-user-time-zone", () => ({
 vi.mock("./contract-workspace-screens", () => ({
   ContractWorkspacesCard: () => <div>Your workspaces</div>,
 }));
+// Covered by its own tests.
+vi.mock("@/features/contract-groups/components/contract-group-field", () => ({
+  ContractGroupField: () => null,
+}));
 
 vi.mock("./contract-activity", () => ({
   ContractActivity: ({ contractId }: { contractId: string }) => (

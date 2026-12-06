@@ -47,6 +47,8 @@ import { ContractWorkspaceAccessService } from './services/contract-workspace-ac
 import { CompanyDepartmentService } from './services/company-department.service';
 import { COMPANY_DEPARTMENT_PERSISTENCE } from './interfaces/company-department-persistence.interface';
 import { CompanyDepartmentRepository } from './repositories/company-department.repository';
+import { CONTRACT_PORTFOLIO_READER } from './interfaces/contract-portfolio-persistence.interface';
+import { ContractPortfolioService } from './services/contract-portfolio.service';
 
 @Module({
   imports: [
@@ -80,6 +82,8 @@ import { CompanyDepartmentRepository } from './repositories/company-department.r
     CompanyDepartmentService,
     CompanyDashboardService,
     { provide: COMPANY_DASHBOARD_READER, useExisting: ContractPartyRepository },
+    ContractPortfolioService,
+    { provide: CONTRACT_PORTFOLIO_READER, useExisting: ContractRepository },
     {
       provide: COMPANY_DEPARTMENT_PERSISTENCE,
       useFactory: (dataSource: DataSource) =>
@@ -118,6 +122,7 @@ import { CompanyDepartmentRepository } from './repositories/company-department.r
   ],
   exports: [
     ContractAccessService,
+    ContractPortfolioService,
     ContractRepository,
     ContractPartyRepository,
     ContractRoleAssignmentRepository,

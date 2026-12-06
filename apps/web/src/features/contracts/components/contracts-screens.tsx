@@ -83,6 +83,7 @@ import {
   SubcontractsSection,
 } from "./related-contracts";
 import { ContractWorkspacesCard } from "./contract-workspace-screens";
+import { ContractGroupField } from "@/features/contract-groups/components/contract-group-field";
 import { VariationApprovalsCard } from "./variation-approvals";
 import { ContractWorkspaceManagement } from "./contract-workspace-management";
 import {
@@ -853,6 +854,13 @@ export function ContractDetail({
           parentContractId={contract.parentContractId}
           parentContract={detail.parentContract ?? null}
         />
+        {contract.deletedAt ? null : (
+          <ContractGroupField
+            companyId={companyId}
+            contractId={contractId}
+            canManage={viewer?.canManageCompany === true}
+          />
+        )}
       </div>
 
       <ArchivedContractNotice companyId={companyId} contract={contract} />

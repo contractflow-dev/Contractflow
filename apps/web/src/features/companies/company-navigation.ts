@@ -4,6 +4,7 @@ import {
   RiBuilding4Line,
   RiFileList3Line,
   RiFolderShield2Line,
+  RiFoldersLine,
   RiGroupLine,
   RiMailSendLine,
   RiSettings3Line,
@@ -77,6 +78,13 @@ export const COMPANY_NAVIGATION_GROUPS: ReadonlyArray<{
             href: "/dashboards/contracts",
             label: "All Contracts",
             icon: RiFileList3Line,
+            adminOnly: false,
+          },
+          {
+            // Members read the groups; administrators manage them.
+            href: "/dashboards/contract-groups",
+            label: "Contract Groups",
+            icon: RiFoldersLine,
             adminOnly: false,
           },
           {

@@ -100,6 +100,10 @@ vi.mock("./contract-workspace-screens", () => ({
   ContractWorkspacesCard: () => <div>WORKSPACES</div>,
 }));
 // Covered by its own tests.
+vi.mock("@/features/contract-groups/components/contract-group-field", () => ({
+  ContractGroupField: () => null,
+}));
+// Covered by its own tests.
 vi.mock("./contract-archive", () => ({
   ArchivedContractNotice: ({
     contract,
