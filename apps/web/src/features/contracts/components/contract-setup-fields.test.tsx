@@ -38,19 +38,12 @@ function renderAllSteps(
   props: {
     values?: CreateContractFormValues;
     errors?: FieldErrors<CreateContractFormValues>;
-    parentContractsError?: unknown;
   } = {},
 ) {
   return renderToStaticMarkup(
     <Harness values={props.values} errors={props.errors}>
       <ContractBasicsFields />
-      <ContractPartiesFields
-        parentContracts={[
-          { id: "parent-1", referenceNumber: "CTR-001", title: "Main works" },
-        ]}
-        parentContractsLoading={false}
-        parentContractsError={props.parentContractsError}
-      />
+      <ContractPartiesFields />
       <ContractCommercialFields />
       <ContractDatesFields />
     </Harness>,
@@ -74,7 +67,6 @@ describe("contract setup step fields", () => {
     );
     expect(legends).toEqual([
       "Contract basics",
-      "Contract parties",
       "Workspaces",
       "Commercial terms",
       "Contract dates and duration",
@@ -89,7 +81,7 @@ describe("contract setup step fields", () => {
         /<(?:input|select|textarea)(?![^>]*aria-hidden)[^>]*id="([^"]+)"/g,
       ),
     ].map((match) => match[1]);
-    expect(ids.length).toBe(17);
+    expect(ids.length).toBe(16);
     for (const id of ids) expect(markup).toContain(`for="${id}"`);
     expect(markup.match(/role="checkbox"/g)).toHaveLength(3);
   });
@@ -112,7 +104,6 @@ describe("contract setup step fields", () => {
     ];
     const optional = [
       "description",
-      "parentContractId",
       "advancePaymentRate",
       "liquidatedDamagesPerDay",
       "revisedEndDate",
@@ -225,17 +216,10 @@ describe("contract setup step fields", () => {
     expect(markup).toContain("The start date must not be after the end date.");
   });
 
-  it("shows a parent contract load failure on that field", () => {
-    const markup = renderAllSteps({
-      parentContractsError: { status: 500, data: {} },
-    });
-    expect(controlTag(markup, "new-contract-parentContractId")).toContain(
-      "new-contract-parentContractId-error",
-    );
-  });
-
-  it("lists parent contracts by reference and title", () => {
-    expect(renderAllSteps()).toContain("CTR-001 · Main works");
+  it("asks for no parent contract: subcontracts are retired", () => {
+    const markup = renderAllSteps();
+    expect(markup).not.toContain("new-contract-parentContractId");
+    expect(markup).not.toContain("Parent contract");
   });
 
   it("checks every workspace by default", () => {

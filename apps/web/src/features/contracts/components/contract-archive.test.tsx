@@ -98,7 +98,8 @@ describe("ArchiveContractDialog", () => {
       "It revokes 4 contract roles (1 workspace administrator), 2 pending role invitations, 1 pending company invitation, for every company on the contract.",
     );
     expect(markup).toContain("1 other company will no longer see it.");
-    expect(markup).toContain("Its 2 subcontracts stay active.");
+    // Subcontracts are retired: an older API's count is not mentioned.
+    expect(markup).not.toContain("subcontract");
     expect(markup).toContain("Nothing is deleted");
     expect(markup).toContain("roles must then be assigned again");
   });

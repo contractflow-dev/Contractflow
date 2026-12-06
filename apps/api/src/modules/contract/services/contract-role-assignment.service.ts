@@ -13,7 +13,6 @@ import {
 } from '../../../common/application/send-after-commit';
 import {
   ECompanyRole,
-  contractRoleLabel,
   contractRoleSide,
   type ContractRole,
   type ContractRoleManagementPermissions,
@@ -184,7 +183,8 @@ export class ContractRoleAssignmentService {
       contractReference: row.contractReference,
       contractTitle: row.contractTitle,
       contractStatus: row.contractStatus,
-      isSubcontract: row.isSubcontract,
+      // Subcontracts are retired; kept for older web apps.
+      isSubcontract: false,
       companyUserId: row.companyUserId,
       firstName: row.firstName,
       lastName: row.lastName,
@@ -590,8 +590,7 @@ export class ContractRoleAssignmentService {
         response: ContractRoleInvitationResponseDto.fromEntity(saved),
         invitationId: saved.id,
         contractTitle: contract.title,
-        // On a subcontract the roles read main contractor / subcontractor.
-        roleLabel: contractRoleLabel(role, contract.parentContractId !== null),
+        roleLabel: role,
         companyName,
         email: normalizedEmail,
         token,
@@ -708,7 +707,8 @@ export class ContractRoleAssignmentService {
     );
     return {
       contractTitle: contract.title,
-      isSubcontract: contract.parentContractId !== null,
+      // Subcontracts are retired; kept for older web apps.
+      isSubcontract: false,
       companyName,
       email: invitation.email,
       role: invitation.role,

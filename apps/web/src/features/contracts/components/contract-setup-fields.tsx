@@ -16,7 +16,6 @@ import {
   FormGrid,
   FormSection,
 } from "@/components/forms/form-field";
-import { getApiErrorMessage } from "@/lib/apiError";
 import {
   currencyDigits,
   formatBasisPoints,
@@ -26,7 +25,6 @@ import {
   parseDecimalToMinor,
   parsePercentToBasisPoints,
 } from "@/lib/format";
-import type { Contract } from "@/services/contractApi";
 import {
   contractWorkspaces,
   timeZoneOptions,
@@ -127,65 +125,16 @@ export function ContractBasicsFields({
 }
 
 /**
- * Step 2 of creating a contract: your company's role, any parent contract,
- * and workspaces. None of these change after creation, so editing has no
- * such step.
+ * Step 2 of creating a contract: its workspaces. Your company is the
+ * awarding party, and the awarded company is invited once the draft exists.
+ * Neither changes after creation, so editing has no such step.
  */
-export function ContractPartiesFields({
-  parentContracts,
-  parentContractsLoading,
-  parentContractsError,
-}: {
-  parentContracts: Array<Pick<Contract, "id" | "referenceNumber" | "title">>;
-  parentContractsLoading: boolean;
-  parentContractsError?: unknown;
-}) {
-  const { control: formControl, register } = useCreateContractForm();
+export function ContractPartiesFields() {
+  const { control: formControl } = useCreateContractForm();
   const workspaceFieldId = useId();
 
   return (
     <>
-      <FormSection
-        legend="Contract parties"
-        description="Your company is the awarding party: a main contract is created by its client, a subcontract by the main contractor. The awarded company is invited after the draft is created."
-      >
-        <FormGrid columns={2}>
-          <FormField
-            id={fieldId("parentContractId")}
-            label="Parent contract"
-            optional
-            description="Choose the main contract if this is a subcontract. Only main contracts awarded to your company, in draft or active, are listed."
-            error={
-              parentContractsError
-                ? getApiErrorMessage(
-                    parentContractsError,
-                    "Unable to load existing contracts.",
-                  )
-                : undefined
-            }
-          >
-            {(control) => (
-              <NativeSelect
-                {...control}
-                {...register("parties.parentContractId")}
-                className="w-full"
-                disabled={parentContractsLoading}
-                aria-busy={parentContractsLoading || undefined}
-              >
-                <NativeSelectOption value="">
-                  None — standalone contract
-                </NativeSelectOption>
-                {parentContracts.map((parent) => (
-                  <NativeSelectOption key={parent.id} value={parent.id}>
-                    {parent.referenceNumber} · {parent.title}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            )}
-          </FormField>
-        </FormGrid>
-      </FormSection>
-
       <FormSection
         legend="Workspaces"
         description="Choose the workspaces this contract uses. You can change them later on the contract page."

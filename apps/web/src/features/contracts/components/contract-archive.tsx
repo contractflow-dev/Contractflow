@@ -101,10 +101,6 @@ export function ArchiveContractDialog({
                       counts.otherPartyCount
                         ? ` ${plural(counts.otherPartyCount, "other company")} will no longer see it.`
                         : ""
-                    }${
-                      counts.subcontractCount
-                        ? ` Its ${plural(counts.subcontractCount, "subcontract")} stay active.`
-                        : ""
                     }`
                   : null}
           </span>

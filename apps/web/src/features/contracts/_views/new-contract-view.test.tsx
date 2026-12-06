@@ -93,27 +93,15 @@ describe("NewContractView", () => {
     expect(backLink().getAttribute("href")).toBe("/dashboards/contracts");
   });
 
-  it("opens as a subcontract of ?parent= for any member; the API decides who may", () => {
+  it("ignores ?parent=: subcontracts are retired", () => {
     mocks.canManageCompany = false;
     mocks.search = "parent=01JD4X2Y3Z4A5B6C7D8E9F0G1H";
     setup();
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "New subcontract" }),
-    ).toBeTruthy();
-    expect(
-      screen.queryByText(/Only Company Administrators can create contracts/),
-    ).toBeNull();
-  });
-
-  it("ignores a ?parent= that isn't a contract id", () => {
-    mocks.canManageCompany = false;
-    mocks.search = "parent=not-an-id";
-    setup();
-
-    expect(
       screen.getByText(/Only Company Administrators can create contracts/),
     ).toBeTruthy();
+    expect(screen.queryByText(/subcontract/i)).toBeNull();
   });
 
   it("returns to the register on Cancel when nothing has been entered", async () => {

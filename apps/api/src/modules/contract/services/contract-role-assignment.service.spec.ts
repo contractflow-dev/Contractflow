@@ -114,11 +114,9 @@ describe('ContractRoleAssignmentService', () => {
           async (): Promise<{
             id: string;
             title: string;
-            parentContractId: string | null;
           }> => ({
             id: 'contract-1',
             title: 'Sample contract',
-            parentContractId: null,
           }),
         ),
       },
@@ -658,13 +656,12 @@ describe('ContractRoleAssignmentService', () => {
     );
   });
 
-  it('names a subcontract role the subcontractor way in the invitation email', async () => {
+  it('names the role as stored in the invitation email, also on a former subcontract', async () => {
     vi.mocked(
       transactionContext.contracts.findInvitationDetails,
     ).mockResolvedValue({
       id: 'contract-1',
       title: 'Sample subcontract',
-      parentContractId: 'contract-main',
     });
     await service.invite(
       'actor-user',
@@ -678,7 +675,7 @@ describe('ContractRoleAssignmentService', () => {
     expect(mail.sendContractRoleInvitationEmail).toHaveBeenCalledWith(
       'someone@example.com',
       'Sample subcontract',
-      'Subcontractor Project Lead',
+      'Contractor Project Lead',
       'project',
       expect.any(String),
       'Sample company',

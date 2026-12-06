@@ -15,27 +15,8 @@ import {
 import type {
   AssignableContractWorkspace,
   Contract,
-  ContractListItem,
   CreateContractRequest,
 } from "@/services/contractApi";
-
-/**
- * The contracts a new subcontract may belong to: main contracts (not
- * themselves subcontracts), draft or active and not archived, on which the
- * company is the awarded party. The API checks the same rules.
- */
-export function eligibleParentContracts(
-  contracts: readonly ContractListItem[],
-): ContractListItem[] {
-  return contracts.filter(
-    (contract) =>
-      !contract.parentContractId &&
-      !contract.deletedAt &&
-      (contract.status === EContractStatus.DRAFT ||
-        contract.status === EContractStatus.ACTIVE) &&
-      contract.myPartyType === EPartyType.AWARDED,
-  );
-}
 
 export const contractWorkspaces: AssignableContractWorkspace[] = [
   "project",
@@ -132,7 +113,6 @@ export const createContractFormSchema = z.object({
       // creating company is always the awarding party, and the create
       // request sends that whatever this holds.
       partyType: z.enum(EPartyType),
-      parentContractId: z.string(),
       workspaces: z.array(z.enum(["project", "hse", "finance"])),
     }),
   commercial: z
@@ -247,7 +227,6 @@ export function createContractDefaults(
     },
     parties: {
       partyType: EPartyType.AWARDING,
-      parentContractId: "",
       workspaces: [...contractWorkspaces],
     },
     commercial: {
@@ -288,13 +267,11 @@ export function toCreateContractRequest(
     title: basics.title.trim(),
     description: basics.description.trim() || null,
     contractType: basics.contractType,
-    // A main contract is created by its client, a subcontract by the main
-    // contractor: the creating company is always the awarding party.
+    // The creating company is always the awarding party.
     partyType: EPartyType.AWARDING,
     workspaces: contractWorkspaces.filter((workspace) =>
       parties.workspaces.includes(workspace),
     ),
-    parentContractId: parties.parentContractId || null,
     originalValueMinor: required(
       parseDecimalToMinor(commercial.originalValue, currencyCode),
       "Contract value",
@@ -378,7 +355,6 @@ export function contractToFormValues(
     },
     parties: {
       partyType,
-      parentContractId: contract.parentContractId ?? "",
       workspaces: [],
     },
     commercial: {

@@ -47,8 +47,6 @@ describe('ContractService', () => {
   const contracts = {
     findById: vi.fn(),
     searchPage: vi.fn(),
-    findVisibleByIds: vi.fn(),
-    findVisibleSubcontracts: vi.fn(),
   };
   const companyUsers = { findActiveRoleForUser: vi.fn() };
   const workspaces = { findWorkspaces: vi.fn() };
@@ -84,8 +82,6 @@ describe('ContractService', () => {
     parties.findOwnPartyTypes.mockResolvedValue([]);
     history.searchPage.mockResolvedValue({ items: [], total: 0 });
     contracts.findById.mockResolvedValue(contractRecord);
-    contracts.findVisibleByIds.mockResolvedValue([]);
-    contracts.findVisibleSubcontracts.mockResolvedValue([]);
     companyUsers.findActiveRoleForUser.mockResolvedValue(
       ECompanyRole.COMPANY_ADMIN,
     );
@@ -583,7 +579,7 @@ describe('ContractService', () => {
     expect(roleAssignments.findActiveRolesForContracts).not.toHaveBeenCalled();
     expect(result.data[0].myRoles).toEqual([]);
   });
-  describe('main contracts and subcontracts', () => {
+  describe('retired subcontracts', () => {
     const main = {
       ...contractRecord,
       id: 'main-1',
@@ -592,105 +588,47 @@ describe('ContractService', () => {
       status: 'active',
       parentContractId: null,
     };
-    const sub = {
+    /** Created as a subcontract before they were retired. */
+    const former = {
       ...contractRecord,
       id: 'sub-1',
       referenceNumber: 'SUB-001',
       title: 'Piling',
       parentContractId: 'main-1',
     };
-    const readerScope = {
-      companyId: 'co-1',
-      companyUserId: 'cu-1',
-      includeCompanyAdminOversight: true,
-    };
 
-    it('names a listed subcontract’s main contract when the reader may see it', async () => {
-      contracts.searchPage.mockResolvedValue({ items: [sub, main], total: 2 });
-      contracts.findVisibleByIds.mockResolvedValue([main]);
+    it('lists a former subcontract as an ordinary contract', async () => {
+      contracts.searchPage.mockResolvedValue({
+        items: [former, main],
+        total: 2,
+      });
 
       const result = await service.list('u', 'co-1', { page: 1, limit: 10 });
 
-      expect(contracts.findVisibleByIds).toHaveBeenCalledWith(readerScope, [
-        'main-1',
-      ]);
-      expect(result.data[0]).toMatchObject({
-        parentContractId: 'main-1',
-        parentContract: {
-          id: 'main-1',
-          referenceNumber: 'MAIN-001',
-          title: 'Main works',
-          status: 'active',
-        },
-      });
-      expect(result.data[1]).toMatchObject({
-        parentContractId: null,
-        parentContract: null,
-      });
+      for (const row of result.data) {
+        expect(row).toMatchObject({
+          parentContractId: null,
+          parentContract: null,
+        });
+      }
     });
 
-    it('does not name a main contract the reader cannot see', async () => {
-      // A subcontractor is not a party to the main contract.
-      contracts.searchPage.mockResolvedValue({ items: [sub], total: 1 });
-      contracts.findVisibleByIds.mockResolvedValue([]);
+    it('shows no parent or subcontracts on detail', async () => {
+      for (const record of [main, former]) {
+        access.authorizeContractOversight.mockResolvedValue({
+          scope: { contractId: record.id, companyId: 'co-1' },
+          basis: 'assignment',
+          party,
+          contract: record,
+          companyUserId: 'cu-1',
+        });
 
-      const result = await service.list('u', 'co-1', { page: 1, limit: 10 });
+        const result = await service.get('u', 'co-1', record.id);
 
-      expect(result.data[0]).toMatchObject({
-        parentContractId: 'main-1',
-        parentContract: null,
-      });
-    });
-
-    it('lists the visible subcontracts on a main contract’s detail', async () => {
-      access.authorizeContractOversight.mockResolvedValue({
-        scope: { contractId: 'main-1', companyId: 'co-1' },
-        basis: 'assignment',
-        party,
-        contract: main,
-        companyUserId: 'cu-1',
-      });
-      contracts.findVisibleSubcontracts.mockResolvedValue([sub]);
-
-      const result = await service.get('u', 'co-1', 'main-1');
-
-      expect(contracts.findVisibleSubcontracts).toHaveBeenCalledWith(
-        readerScope,
-        'main-1',
-      );
-      expect(result.parentContract).toBeNull();
-      expect(result.subcontracts).toEqual([
-        {
-          id: 'sub-1',
-          referenceNumber: 'SUB-001',
-          title: 'Piling',
-          status: 'draft',
-        },
-      ]);
-    });
-
-    it('names a subcontract’s main contract only when visible, and lists no subcontracts', async () => {
-      access.authorizeContractOversight.mockResolvedValue({
-        scope: { contractId: 'sub-1', companyId: 'co-1' },
-        basis: 'assignment',
-        party,
-        contract: sub,
-        companyUserId: 'cu-1',
-      });
-      contracts.findVisibleByIds.mockResolvedValue([main]);
-
-      const visible = await service.get('u', 'co-1', 'sub-1');
-      expect(contracts.findVisibleByIds).toHaveBeenCalledWith(readerScope, [
-        'main-1',
-      ]);
-      expect(visible.parentContract).toMatchObject({ id: 'main-1' });
-      expect(visible.subcontracts).toEqual([]);
-      expect(contracts.findVisibleSubcontracts).not.toHaveBeenCalled();
-
-      contracts.findVisibleByIds.mockResolvedValue([]);
-      const hidden = await service.get('u', 'co-1', 'sub-1');
-      expect(hidden.contract.parentContractId).toBe('main-1');
-      expect(hidden.parentContract).toBeNull();
+        expect(result.contract.parentContractId).toBeNull();
+        expect(result.parentContract).toBeNull();
+        expect(result.subcontracts).toEqual([]);
+      }
     });
   });
 });

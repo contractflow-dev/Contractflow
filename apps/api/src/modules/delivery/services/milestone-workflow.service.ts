@@ -7,7 +7,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
-  contractRoleLabel,
   EClientContractRole,
   EContractStatus,
   EContractorContractRole,
@@ -72,26 +71,16 @@ import {
   type ContractAction,
 } from './milestone-workflow.rules';
 
-/**
- * Who plans and decides: the awarding party's Client Project Manager (the
- * main contractor's, on a subcontract).
- */
+/** Who plans and decides: the awarding party's Client Project Manager. */
 const PLANNER = {
   role: EClientContractRole.CLIENT_PROJECT_MANAGER,
   parties: [EPartyType.AWARDING],
-  refusal: (isSubcontract: boolean) =>
-    `Only the ${contractRoleLabel(EClientContractRole.CLIENT_PROJECT_MANAGER, isSubcontract)} can`,
 } as const;
 
-/**
- * Who performs and submits: the awarded party's Contractor Project Lead
- * (the subcontractor's, on a subcontract).
- */
+/** Who performs and submits: the awarded party's Contractor Project Lead. */
 const SUBMITTER = {
   role: EContractorContractRole.CONTRACTOR_PROJECT_LEAD,
   parties: [EPartyType.AWARDED],
-  refusal: (isSubcontract: boolean) =>
-    `Only the ${contractRoleLabel(EContractorContractRole.CONTRACTOR_PROJECT_LEAD, isSubcontract)} can`,
 } as const;
 
 /**
@@ -1120,7 +1109,6 @@ export class MilestoneWorkflowService {
     required: {
       role: ContractRole;
       parties: readonly EPartyType[];
-      refusal: (isSubcontract: boolean) => string;
     },
     what: string,
   ): Promise<Actor> {
@@ -1144,15 +1132,7 @@ export class MilestoneWorkflowService {
         required.role,
       ));
     if (!holdsRole) {
-      // Named the subcontract way on a subcontract.
-      const contract = await context.contracts.findActiveForLock(
-        scope,
-        member.id,
-        'share',
-      );
-      throw new ForbiddenException(
-        `${required.refusal(Boolean(contract?.parentContractId))} ${what}.`,
-      );
+      throw new ForbiddenException(`Only the ${required.role} can ${what}.`);
     }
     return { member, party };
   }

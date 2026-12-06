@@ -103,7 +103,7 @@ describe("contractToFormValues", () => {
         title: "Pipeline maintenance",
         description: "",
       },
-      parties: { partyType: EPartyType.AWARDING, parentContractId: "" },
+      parties: { partyType: EPartyType.AWARDING },
       commercial: {
         currencyCode: ECurrencyCode.NGN,
         originalValue: "1,500,000.50",

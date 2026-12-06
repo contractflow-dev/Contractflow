@@ -12,7 +12,6 @@ import type {
   ContractListItem,
   ContractListRole,
   ContractMembership,
-  ContractRelationSummary,
   IPaginatedResponse,
 } from '@contractflow/contracts-schema';
 import { CompanyScopeService } from '../../identity/services/company/company-scope.service';
@@ -130,19 +129,6 @@ export class ContractService {
       list.push({ role, workspace: workspaceForRole(role), isWorkspaceAdmin });
       rolesByContract.set(contractId, list);
     }
-    // A subcontract's main contract is named only if the reader can see it.
-    const parentIds = [
-      ...new Set(
-        result.items
-          .map(({ parentContractId }) => parentContractId)
-          .filter((id): id is string => id !== null),
-      ),
-    ];
-    const parents = new Map(
-      (await this.contracts.findVisibleByIds(scope, parentIds)).map(
-        (parent) => [parent.id, toRelationSummary(parent)],
-      ),
-    );
     const byContract = new Map<string, ContractCounterparty[]>();
     for (const { contractId, companyName, partyType } of counterparties) {
       const list = byContract.get(contractId) ?? [];
@@ -154,9 +140,8 @@ export class ContractService {
         ...result,
         items: result.items.map((contract) => ({
           ...toContractResponse(contract),
-          parentContract: contract.parentContractId
-            ? (parents.get(contract.parentContractId) ?? null)
-            : null,
+          // Subcontracts are retired; kept for older web apps.
+          parentContract: null,
           myPartyType: ownPartyTypes.get(contract.id) ?? null,
           counterparties: byContract.get(contract.id) ?? [],
           myRoles: rolesByContract.get(contract.id) ?? [],
@@ -171,28 +156,18 @@ export class ContractService {
     companyId: string,
     contractId: string,
   ): Promise<ContractDetail> {
-    const { contract, party, companyUserId } =
-      await this.authorizeReadIncludingArchived(userId, companyId, contractId);
-    // Related contracts are named under the same rule as the contract list:
-    // only those the reader could open themselves.
-    const scope = {
+    const { contract, party } = await this.authorizeReadIncludingArchived(
+      userId,
       companyId,
-      companyUserId,
-      includeCompanyAdminOversight: true,
-    };
-    const [parent] = contract.parentContractId
-      ? await this.contracts.findVisibleByIds(scope, [
-          contract.parentContractId,
-        ])
-      : [];
-    const subcontracts = contract.parentContractId
-      ? []
-      : await this.contracts.findVisibleSubcontracts(scope, contract.id);
+      contractId,
+    );
     return {
       contract: toContractResponse(contract),
       membership: toMembershipResponse(party),
-      parentContract: parent ? toRelationSummary(parent) : null,
-      subcontracts: subcontracts.map(toRelationSummary),
+      // Subcontracts are retired; kept for older web apps. Related
+      // contracts are now in the company's contract groups.
+      parentContract: null,
+      subcontracts: [],
     };
   }
 
@@ -314,7 +289,8 @@ function toContractResponse(contract: Contract): ContractApiResponse {
     description: contract.description,
     contractType: contract.contractType,
     status: contract.status,
-    parentContractId: contract.parentContractId,
+    // Subcontracts are retired; former ones are ordinary contracts now.
+    parentContractId: null,
     lifecycleTemplateVersionId: contract.lifecycleTemplateVersionId ?? null,
     originalValueMinor: toIntegerString(contract.originalValueMinor),
     currentValueMinor: toIntegerString(contract.currentValueMinor),
@@ -336,15 +312,6 @@ function toContractResponse(contract: Contract): ContractApiResponse {
     createdAt: toApiDate(contract.createdAt),
     updatedAt: toApiDate(contract.updatedAt),
     deletedAt: contract.deletedAt ? toApiDate(contract.deletedAt) : null,
-  };
-}
-
-function toRelationSummary(contract: Contract): ContractRelationSummary {
-  return {
-    id: contract.id,
-    referenceNumber: contract.referenceNumber,
-    title: contract.title,
-    status: contract.status,
   };
 }
 

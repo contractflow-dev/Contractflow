@@ -4,11 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  EContractSortField,
-  ESortOrder,
-  MAX_PAGE_LIMIT,
-} from "@contractflow/contracts-schema";
 import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
 import { RequiredFieldsNote } from "@/components/forms/form-field";
@@ -16,17 +11,13 @@ import { FormStepList } from "@/components/forms/form-step-list";
 import { useFormSteps, type FormStep } from "@/hooks/use-form-steps";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { notifySuccess } from "@/lib/notify";
-import {
-  useCreateContractMutation,
-  useGetContractsQuery,
-} from "@/services/contractApi";
+import { useCreateContractMutation } from "@/services/contractApi";
 import { contractSectionHref } from "../contract-sections";
 import {
   createContractDefaults,
   createContractFormSchema,
   createContractSteps,
   defaultTimeZone,
-  eligibleParentContracts,
   timeZoneOptions,
   toCreateContractRequest,
   type CreateContractFormValues,
@@ -45,26 +36,20 @@ const formSteps: ReadonlyArray<FormStep<CreateContractFormValues>> =
 export function CreateContractWizard({
   formId,
   companyId,
-  parentContractId,
   onCancel,
   onDirtyChange,
 }: {
   formId: string;
   companyId: string;
-  /** Starts the form as a subcontract of this main contract. */
-  parentContractId?: string;
   /** Leaves the form. The page asks first if anything has been entered. */
   onCancel: () => void;
   /** Called whenever the form gains or loses unsaved input. */
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const router = useRouter();
-  const [defaultValues] = useState(() => {
-    const values = createContractDefaults(defaultTimeZone(timeZoneOptions()));
-    return parentContractId
-      ? { ...values, parties: { ...values.parties, parentContractId } }
-      : values;
-  });
+  const [defaultValues] = useState(() =>
+    createContractDefaults(defaultTimeZone(timeZoneOptions())),
+  );
   const form = useForm<CreateContractFormValues>({
     resolver: zodResolver(createContractFormSchema),
     defaultValues,
@@ -89,13 +74,6 @@ export function CreateContractWizard({
     steps: formSteps,
     schema: createContractFormSchema,
     onValid: (values) => create(values),
-  });
-  const parentContractsQuery = useGetContractsQuery({
-    companyId,
-    page: 1,
-    limit: MAX_PAGE_LIMIT,
-    sortBy: EContractSortField.REFERENCE_NUMBER,
-    sortOrder: ESortOrder.ASC,
   });
   const [createContract, createState] = useCreateContractMutation();
   const step = createContractSteps[stepIndex];
@@ -145,15 +123,7 @@ export function CreateContractWizard({
         </div>
 
         {step.id === "basics" ? <ContractBasicsFields /> : null}
-        {step.id === "parties" ? (
-          <ContractPartiesFields
-            parentContracts={eligibleParentContracts(
-              parentContractsQuery.currentData?.data ?? [],
-            )}
-            parentContractsLoading={parentContractsQuery.isFetching}
-            parentContractsError={parentContractsQuery.error}
-          />
-        ) : null}
+        {step.id === "parties" ? <ContractPartiesFields /> : null}
         {step.id === "commercial" ? (
           <ContractCommercialFields creating />
         ) : null}

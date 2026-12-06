@@ -818,8 +818,8 @@ describe('Contract visibility (PostgreSQL)', () => {
         canRestore: false,
         canInviteParties: false,
         invitesSubcontractors: false,
-        // The awarded party's Contractor Project Lead on a draft contract.
-        canCreateSubcontract: true,
+        // Subcontracts are retired.
+        canCreateSubcontract: false,
       });
     });
 

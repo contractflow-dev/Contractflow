@@ -121,7 +121,6 @@ export class ContractLifecycleContextFactory implements ITransactionContextFacto
               id: true,
               createdByCompanyId: true,
               deletedAt: true,
-              parentContractId: true,
               status: true,
             },
           }),
@@ -135,14 +134,8 @@ export class ContractLifecycleContextFactory implements ITransactionContextFacto
             where: { id: contractId, deletedAt: IsNull() },
             lock: { mode: 'pessimistic_write' },
           }),
-        findActiveById: (contractId) =>
-          contracts.findOne({ where: { id: contractId, deletedAt: IsNull() } }),
         create: (data) => contracts.save(contracts.create(data)),
         save: (contract) => contracts.save(contract),
-        countActiveChildren: (contractId) =>
-          contracts.count({
-            where: { parentContractId: contractId, deletedAt: IsNull() },
-          }),
       },
       parties: {
         find: (contractId, companyId) =>

@@ -163,6 +163,8 @@ and scope"):
 The API stops creating subcontracts and stops treating them differently. Old
 fields stay in responses, with neutral values.
 
+*Built 6 December 2026. "As built" notes record where the build differs.*
+
 **Database:** migration `SubcontractsToGroups`
 
 - For each main contract with subcontracts that aren't archived:
@@ -175,6 +177,17 @@ fields stay in responses, with neutral values.
 - `parent_contract_id` keeps its values in this stage, so `down` deletes
   only the groups this migration created. It records their IDs in a
   bookkeeping table, dropped in Stage 3.
+- As built (`SubcontractsToGroups1795000000000`):
+  - Archived subcontracts are grouped too, so the link survives a restore.
+  - Each group is recorded as made by the main contractor's
+    longest-serving active Company Administrator, else its longest-serving
+    member.
+  - It also refuses, and reports how many, if a main contract has no main
+    contractor, a subcontract lacks the main contractor as a party, the main
+    contractor has no members, or the group name is already taken.
+  - It drops the `contract_party_rules` trigger, which kept the main
+    contract's client off a subcontract. Without this, the database would
+    still refuse what the API now allows. `down` restores it.
 
 **API**
 
@@ -198,6 +211,17 @@ fields stay in responses, with neutral values.
 - Remove `subcontracts.integration.spec.ts` and the subcontract cases in
   the lifecycle, role-assignment, milestone and variation specs. Add a spec
   that a `parentContractId` is refused.
+- As built, permission changes on a former subcontract:
+  - Party invitations: sent, listed and revoked by the creating company's
+    Company Administrator. Before, only the main contractor's Contractor
+    Project Lead on the main contract could, and its administrators could
+    not.
+  - Inviting the main contract's client onto it is allowed.
+  - Status changes, roles and workspaces were already decided by the
+    contract's own parties, so they are unchanged.
+- As built: `contract.subcontract_created` stays in
+  `CONTRACT_ACTIVITY_ACTIONS` so older entries can still be filtered; the
+  API no longer writes it.
 
 **Web**
 
@@ -205,6 +229,14 @@ fields stay in responses, with neutral values.
 - Remove `SubcontractsSection`, `ParentContractLine` and `SubcontractNote`
   (in `related-contracts.tsx`), and the `isSubcontract` label switch.
 - Update the tests that cover them.
+- As built: everything a user could see or do with subcontracts is gone:
+  the parent picker, the `?parent=` new-subcontract page, the Subcontracts
+  card, the "Subcontract of …" lines and the archive warning.
+  - Moved to stage 3: the code that switches wording on `isSubcontract`,
+    `parentContractId` or `invitesSubcontractors` (role and side names,
+    "Invite Subcontractor"). The API now always sends false or null, so it
+    already shows main-contract wording. Stage 3 removes those fields, and
+    the compiler then lists every remaining use.
 
 **Not removed:** the `SUBCONTRACTOR` party classification. It describes what
 kind of company a party is, not a contract hierarchy, so it stays.
@@ -226,8 +258,11 @@ Merge this only after Stage 2's web app is deployed everywhere.
     `subcontractCount`;
   - `contractRoleLabel`'s subcontract branch;
   - `ContractRelationSummary`, if nothing else uses it.
-- Remove `findVisibleSubcontracts` and the entity's `parentContract`
-  relation.
+- Remove the entity's `parentContract` relation. (`findVisibleSubcontracts`
+  went in stage 2.)
+- Web: remove the wording switches deferred from stage 2, including
+  `contract-role-labels.tsx`'s subcontract context, `financeSides`,
+  `incidentSides` and the Project role names.
 - Update the ERDs in `packages/db/docs/`.
 
 ## Risks

@@ -27,7 +27,7 @@ export type ICreateContractRecord = Partial<Contract>;
 
 export type IContractPermissionSnapshot = Pick<
   Contract,
-  'id' | 'createdByCompanyId' | 'deletedAt' | 'parentContractId' | 'status'
+  'id' | 'createdByCompanyId' | 'deletedAt' | 'status'
 >;
 
 export interface IContractPartyWithRelations extends ContractParty {
@@ -54,11 +54,8 @@ export interface ILifecycleContractRepository {
   ): Promise<IContractPermissionSnapshot | null>;
   findForUpdate(contractId: string): Promise<Contract | null>;
   findActiveForUpdate(contractId: string): Promise<Contract | null>;
-  findActiveById(contractId: string): Promise<Contract | null>;
   create(data: ICreateContractRecord): Promise<Contract>;
   save(contract: Contract): Promise<Contract>;
-  /** Subcontracts of this contract that aren't archived. */
-  countActiveChildren(contractId: string): Promise<number>;
 }
 
 export interface ILifecyclePartyRepository {
