@@ -28,7 +28,7 @@ describe("company navigation", () => {
     ]);
   });
 
-  it("gives Contracts its pages, with New Contract only for administrators", () => {
+  it("gives Contracts its pages, with Contract Groups for everyone and New Contract only for administrators", () => {
     const contracts = (canManage: boolean) =>
       companyNavigationFor(canManage)
         .flatMap(({ items }) => items)
@@ -38,10 +38,12 @@ describe("company navigation", () => {
       contracts(true).children!.map(({ label, href }) => ({ label, href })),
     ).toEqual([
       { label: "All Contracts", href: "/dashboards/contracts" },
+      { label: "Contract Groups", href: "/dashboards/contract-groups" },
       { label: "New Contract", href: "/dashboards/contracts/new" },
     ]);
     expect(contracts(false).children!.map(({ label }) => label)).toEqual([
       "All Contracts",
+      "Contract Groups",
     ]);
   });
 

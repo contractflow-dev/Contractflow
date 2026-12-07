@@ -77,12 +77,8 @@ import {
   type ContractSection,
 } from "../contract-sections";
 import { ContractActivity } from "./contract-activity";
-import {
-  ParentContractLine,
-  SubcontractNote,
-  SubcontractsSection,
-} from "./related-contracts";
 import { ContractWorkspacesCard } from "./contract-workspace-screens";
+import { ContractGroupField } from "@/features/contract-groups/components/contract-group-field";
 import { VariationApprovalsCard } from "./variation-approvals";
 import { ContractWorkspaceManagement } from "./contract-workspace-management";
 import {
@@ -344,7 +340,6 @@ export function ContractsList({
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {contract.referenceNumber} ·{" "}
                     {humanizeEnumValue(contract.contractType)}
-                    <SubcontractNote contract={contract} />
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
@@ -596,7 +591,6 @@ const REGISTER_COLUMNS: ReadonlyArray<DataTableColumn<ContractListItem>> = [
         <p className="mt-0.5 text-xs text-muted-foreground">
           {contract.referenceNumber} ·{" "}
           {humanizeEnumValue(contract.contractType)}
-          <SubcontractNote contract={contract} />
         </p>
       </>
     ),
@@ -849,10 +843,13 @@ export function ContractDetail({
             {contract.description}
           </p>
         ) : null}
-        <ParentContractLine
-          parentContractId={contract.parentContractId}
-          parentContract={detail.parentContract ?? null}
-        />
+        {contract.deletedAt ? null : (
+          <ContractGroupField
+            companyId={companyId}
+            contractId={contractId}
+            canManage={viewer?.canManageCompany === true}
+          />
+        )}
       </div>
 
       <ArchivedContractNotice companyId={companyId} contract={contract} />
@@ -924,11 +921,6 @@ export function ContractDetail({
               isSubcontract={Boolean(contract.parentContractId)}
             />
           )}
-          <SubcontractsSection
-            companyId={companyId}
-            contractId={contractId}
-            subcontracts={detail.subcontracts ?? []}
-          />
           <ContractWorkspaceManagement
             companyId={companyId}
             contractId={contractId}

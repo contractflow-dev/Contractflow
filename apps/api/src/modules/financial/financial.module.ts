@@ -23,6 +23,9 @@ import {
   TypeOrmInvoiceReader,
 } from './repositories/invoice-context.factory';
 import { InvoiceService } from './services/invoice.service';
+import { FINANCIAL_TOTALS_READER } from './interface/financial-totals-persistence.interface';
+import { TypeOrmFinancialTotalsReader } from './repositories/financial-totals.repository';
+import { FinancialTotalsService } from './services/financial-totals.service';
 import { PaymentService } from './services/payment.service';
 
 @Module({
@@ -41,6 +44,13 @@ import { PaymentService } from './services/payment.service';
   providers: [
     InvoiceService,
     PaymentService,
+    FinancialTotalsService,
+    {
+      provide: FINANCIAL_TOTALS_READER,
+      useFactory: (dataSource: DataSource) =>
+        new TypeOrmFinancialTotalsReader(dataSource.manager),
+      inject: [DataSource],
+    },
     {
       provide: INVOICE_UNIT_OF_WORK,
       useFactory: (dataSource: DataSource) =>
@@ -57,5 +67,6 @@ import { PaymentService } from './services/payment.service';
       inject: [DataSource],
     },
   ],
+  exports: [FinancialTotalsService],
 })
 export class FinancialModule {}

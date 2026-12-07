@@ -336,7 +336,7 @@ describe('MilestoneWorkflowService', () => {
       expect(writes()).toEqual([]);
     });
 
-    it('names the roles the subcontract way when refusing on a subcontract', async () => {
+    it('names the roles as stored when refusing, also on a former subcontract', async () => {
       const subcontract = {
         id: SCOPE.contractId,
         currencyCode: 'NGN',
@@ -350,7 +350,7 @@ describe('MilestoneWorkflowService', () => {
       });
       await expect(
         asMainContractor.service.submit(CALLER, 'milestone-1', submission),
-      ).rejects.toThrow(/^Only the Subcontractor Project Lead can submit/);
+      ).rejects.toThrow(/^Only the Contractor Project Lead can submit/);
       const asSubcontractor = setup({
         partyType: EPartyType.AWARDED,
         contract: subcontract,
@@ -362,7 +362,7 @@ describe('MilestoneWorkflowService', () => {
           plannedStartDate: '2027-01-01',
           plannedEndDate: '2027-02-01',
         }),
-      ).rejects.toThrow(/^Only the Main Contractor Project Manager can/);
+      ).rejects.toThrow(/^Only the Client Project Manager can/);
     });
 
     it('refuses planning and decisions from the contractor side', async () => {

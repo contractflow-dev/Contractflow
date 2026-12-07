@@ -48,11 +48,6 @@ vi.mock("./contract-role-assignment-management", () => ({
   ContractRoleAssignmentManagement: () => <div>Contract role assignments</div>,
 }));
 
-vi.mock("./related-contracts", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./related-contracts")>()),
-  // Reads lifecycle permissions through RTK Query; not under test here.
-  SubcontractsSection: () => null,
-}));
 vi.mock("./contract-lifecycle-management", () => ({
   ContractLifecycleManagement: () => <div>Contract lifecycle management</div>,
 }));
@@ -96,6 +91,10 @@ vi.mock("@/hooks/use-user-time-zone", () => ({
 // The timeline has its own tests; here only its placement matters.
 vi.mock("./contract-workspace-screens", () => ({
   ContractWorkspacesCard: () => <div>Your workspaces</div>,
+}));
+// Covered by its own tests.
+vi.mock("@/features/contract-groups/components/contract-group-field", () => ({
+  ContractGroupField: () => null,
 }));
 
 vi.mock("./contract-activity", () => ({

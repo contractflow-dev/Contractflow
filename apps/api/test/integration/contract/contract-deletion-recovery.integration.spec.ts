@@ -229,7 +229,8 @@ describe('Contract deletion and recovery (PostgreSQL)', () => {
       pendingRoleInvitationCount: 1,
       pendingPartyInvitationCount: 0,
       otherPartyCount: 1,
-      subcontractCount: 1,
+      // Subcontracts are retired; the former one is counted no more.
+      subcontractCount: 0,
     });
 
     await lifecycle.archive(actor.userId, company.id, contract.id);

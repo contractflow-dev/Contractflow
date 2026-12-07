@@ -4,10 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import type {
-  ContractRelationSummary,
-  EPartyType,
-} from "@contractflow/contracts-schema";
+import type { EPartyType } from "@contractflow/contracts-schema";
 import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
 import { RequiredFieldsNote } from "@/components/forms/form-field";
@@ -33,7 +30,6 @@ import {
   ContractCommercialFields,
   ContractDatesFields,
 } from "./contract-setup-fields";
-import { ParentContractLine } from "./related-contracts";
 
 /** Each step validates its own group of the schema, as on creation. */
 const formSteps: ReadonlyArray<FormStep<CreateContractFormValues>> =
@@ -49,7 +45,6 @@ export function EditContractWizard({
   companyId,
   contract,
   partyType,
-  parentContract = null,
   onCancel,
   onDirtyChange,
 }: {
@@ -58,8 +53,6 @@ export function EditContractWizard({
   contract: Contract;
   /** The company's party type on the contract, for the shared schema. */
   partyType: EPartyType;
-  /** A subcontract's main contract, when the reader may open it. */
-  parentContract?: ContractRelationSummary | null;
   /** Leaves the form. The page asks first if anything has changed. */
   onCancel: () => void;
   onDirtyChange?: (dirty: boolean) => void;
@@ -135,11 +128,6 @@ export function EditContractWizard({
 
         <div className="space-y-1">
           <RequiredFieldsNote />
-          {/* Context only: the parent is set when a subcontract is created. */}
-          <ParentContractLine
-            parentContractId={contract.parentContractId}
-            parentContract={parentContract}
-          />
         </div>
 
         {step.id === "basics" ? <ContractBasicsFields referenceLocked /> : null}

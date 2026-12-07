@@ -55,9 +55,11 @@ export interface ContractActivityItem {
 }
 
 /**
- * Every action the API writes to a contract's activity log. The API accepts
- * only these as the `action` filter; a unit test in the API keeps this list
- * in step with the actions its services write.
+ * Every action the API writes, or once wrote, to a contract's activity log.
+ * The API accepts only these as the `action` filter; a unit test in the API
+ * keeps this list in step with the actions its services write.
+ * `contract.subcontract_created` is no longer written (subcontracts are
+ * retired) but stays so older entries can still be found.
  */
 export const CONTRACT_ACTIVITY_ACTIONS = [
   "contract.workspaces_added",

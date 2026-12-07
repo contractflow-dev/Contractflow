@@ -14,6 +14,20 @@ import { CompanyUser } from '../../identity/entities/company-user.entity';
 import { Contract } from '../entities/contract.entity';
 import { ContractParty } from '../entities/contract-party.entity';
 import { ContractRoleAssignment } from '../entities/contract-role-assignment.entity';
+import type {
+  IContractPortfolioReader,
+  IContractPortfolioScope,
+  IPortfolioContractRecord,
+} from '../interfaces/contract-portfolio-persistence.interface';
+
+type PortfolioRow = Omit<IPortfolioContractRecord, 'currentValueMinor'> & {
+  currentValueMinor: string | number;
+};
+
+const toPortfolioRecord = (row: PortfolioRow): IPortfolioContractRecord => ({
+  ...row,
+  currentValueMinor: String(row.currentValueMinor),
+});
 
 export interface ContractSearch {
   search?: string;
@@ -71,10 +85,10 @@ export interface IContractVisibilityScope extends ICompanyScope {
  * contracts the reader may not see.
  */
 @Injectable()
-export class ContractRepository extends BaseRepository<
-  Contract,
-  IContractVisibilityScope
-> {
+export class ContractRepository
+  extends BaseRepository<Contract, IContractVisibilityScope>
+  implements IContractPortfolioReader
+{
   constructor(@InjectRepository(Contract) repository: Repository<Contract>) {
     super(repository);
   }
@@ -177,33 +191,57 @@ export class ContractRepository extends BaseRepository<
     return row?.timezone ?? null;
   }
 
-  /**
-   * The visible, unarchived contracts among `ids`. Used to name a related
-   * contract only when the reader may already see it.
-   */
-  findVisibleByIds(
-    scope: IContractVisibilityScope,
-    ids: string[],
-  ): Promise<Contract[]> {
-    if (ids.length === 0) return Promise.resolve([]);
-    return this.scopedQuery(scope, 'contract')
-      .andWhere('contract.deletedAt IS NULL')
-      .andWhere('contract.id IN (:...ids)', { ids })
-      .getMany();
-  }
+  findVisiblePortfolio: IContractPortfolioReader['findVisiblePortfolio'] =
+    async (scope, contractIds) => {
+      if (contractIds.length === 0) return [];
+      const rows = await this.portfolioQuery(scope, contractIds).getRawMany<
+        PortfolioRow
+      >();
+      return rows.map(toPortfolioRecord);
+    };
 
-  /** A main contract's visible, unarchived subcontracts, by reference. */
-  findVisibleSubcontracts(
-    scope: IContractVisibilityScope,
-    parentContractId: string,
-  ): Promise<Contract[]> {
+  pageVisiblePortfolio: IContractPortfolioReader['pageVisiblePortfolio'] =
+    async (scope, contractIds, page) => {
+      if (contractIds.length === 0) return { items: [], total: 0 };
+      const query = this.portfolioQuery(scope, contractIds);
+      const [rows, total] = await Promise.all([
+        query.clone().offset(page.skip).limit(page.take).getRawMany<
+          PortfolioRow
+        >(),
+        query.clone().getCount(),
+      ]);
+      return { items: rows.map(toPortfolioRecord), total };
+    };
+
+  /**
+   * Visible, unarchived contracts among `contractIds`, with the reading
+   * company's own party. `= ANY` keeps one bind parameter however many ids.
+   */
+  private portfolioQuery(
+    scope: IContractPortfolioScope,
+    contractIds: string[],
+  ): SelectQueryBuilder<Contract> {
     return this.scopedQuery(scope, 'contract')
+      .innerJoin(
+        ContractParty,
+        'own_party',
+        'own_party.contractId = contract.id AND own_party.companyId = :__ownCompanyId',
+        { __ownCompanyId: scope.companyId },
+      )
       .andWhere('contract.deletedAt IS NULL')
-      .andWhere('contract.parentContractId = :parentContractId', {
-        parentContractId,
+      .andWhere('contract.id = ANY(:portfolioIds)', {
+        portfolioIds: contractIds,
       })
+      .select('contract.id', 'id')
+      .addSelect('contract.referenceNumber', 'referenceNumber')
+      .addSelect('contract.title', 'title')
+      .addSelect('contract.status', 'status')
+      .addSelect('contract.currencyCode', 'currencyCode')
+      .addSelect('contract.currentValueMinor', 'currentValueMinor')
+      .addSelect('own_party.id', 'partyId')
+      .addSelect('own_party.partyType', 'partyType')
       .orderBy('contract.referenceNumber', 'ASC')
-      .getMany();
+      .addOrderBy('contract.id', 'ASC');
   }
 
   /** Like findById, but an archived (soft-deleted) contract is returned too. */

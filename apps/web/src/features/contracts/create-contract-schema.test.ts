@@ -1,17 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  EContractStatus,
   EContractType,
   ECurrencyCode,
   EPartyType,
 } from "@contractflow/contracts-schema";
-import type { ContractListItem } from "@/services/contractApi";
 import {
   createContractDefaults,
   createContractFormSchema,
   createContractSteps,
   defaultTimeZone,
-  eligibleParentContracts,
   timeZoneOptions,
   toCreateContractRequest,
   validateContractDates,
@@ -172,7 +169,6 @@ describe("toCreateContractRequest", () => {
       contractType: EContractType.MAINTENANCE,
       partyType: EPartyType.AWARDING,
       workspaces: ["project", "hse", "finance"],
-      parentContractId: null,
       originalValueMinor: "150000050",
       currencyCode: ECurrencyCode.NGN,
       retentionRateBps: 500,
@@ -193,13 +189,13 @@ describe("toCreateContractRequest", () => {
     values.commercial.advancePaymentRate = "";
     values.commercial.liquidatedDamagesPerDay = "";
     values.parties.workspaces = ["finance", "project"];
-    values.parties.parentContractId = "01J0000000000000000000000A";
     const request = toCreateContractRequest(values);
 
     expect(request.advancePaymentRateBps).toBeNull();
     expect(request.liquidatedDamagesPerDayMinor).toBeNull();
     expect(request.workspaces).toEqual(["project", "finance"]);
-    expect(request.parentContractId).toBe("01J0000000000000000000000A");
+    // Subcontracts are retired: no parent is sent.
+    expect(request).not.toHaveProperty("parentContractId");
   });
 
   it("sends each chosen workspace once, whatever the form holds", () => {
@@ -272,49 +268,17 @@ describe("time zones", () => {
   });
 });
 
-describe("subcontracts", () => {
-  it("makes your company the awarding party, on a main contract or a subcontract", () => {
+describe("the creating company", () => {
+  it("is always the awarding party", () => {
     const values = validValues();
     expect(createContractDefaults("UTC").parties.partyType).toBe(
       EPartyType.AWARDING,
     );
-    expect(issues(values)).toEqual({});
-    values.parties.parentContractId = "01JD4X2Y3Z4A5B6C7D8E9F0G1H";
     expect(issues(values)).toEqual({});
     // The edit form may hold an awarded company's own party type; a new
     // contract is still sent as awarded by its creator.
     values.parties.partyType = EPartyType.AWARDED;
     expect(issues(values)).toEqual({});
     expect(toCreateContractRequest(values).partyType).toBe(EPartyType.AWARDING);
-  });
-
-  it("offers as parents only main contracts awarded to your company, draft or active", () => {
-    const listed = (overrides: Partial<ContractListItem>) =>
-      ({
-        id: overrides.referenceNumber,
-        parentContractId: null,
-        deletedAt: null,
-        status: EContractStatus.ACTIVE,
-        myPartyType: EPartyType.AWARDED,
-        ...overrides,
-      }) as ContractListItem;
-    const contracts = [
-      listed({ referenceNumber: "ACTIVE" }),
-      listed({ referenceNumber: "DRAFT", status: EContractStatus.DRAFT }),
-      listed({
-        referenceNumber: "SUSPENDED",
-        status: EContractStatus.SUSPENDED,
-      }),
-      listed({
-        referenceNumber: "COMPLETED",
-        status: EContractStatus.COMPLETED,
-      }),
-      listed({ referenceNumber: "CLIENT", myPartyType: EPartyType.AWARDING }),
-      listed({ referenceNumber: "SUB", parentContractId: "main" }),
-      listed({ referenceNumber: "ARCHIVED", deletedAt: "2026-06-01" }),
-    ];
-    expect(
-      eligibleParentContracts(contracts).map((c) => c.referenceNumber),
-    ).toEqual(["ACTIVE", "DRAFT"]);
   });
 });

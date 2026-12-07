@@ -59,6 +59,8 @@ describe('database migration configuration', () => {
       'HseIncidentWorkflow1794600000000',
       'HseInspectionWorkflow1794700000000',
       'ScopeAndJoinIndexes1794800000000',
+      'ContractGroups1794900000000',
+      'SubcontractsToGroups1795000000000',
     ]);
   });
 

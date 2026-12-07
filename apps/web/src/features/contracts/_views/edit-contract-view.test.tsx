@@ -212,7 +212,7 @@ describe("EditContractPage", () => {
     });
   });
 
-  it("shows a subcontract's main contract as read-only context, never a choice", async () => {
+  it("shows no parent contract: subcontracts are retired", async () => {
     loaded(contract({ parentContractId: "parent-1" }), true, {
       id: "parent-1",
       referenceNumber: "MAIN-001",
@@ -223,9 +223,7 @@ describe("EditContractPage", () => {
 
     const steps = screen.getByRole("list", { name: "Steps" });
     expect(steps.textContent).not.toContain("Parent contract");
-    expect(screen.getByText(/Subcontract of/).textContent).toContain(
-      "MAIN-001 · Main works",
-    );
+    expect(screen.queryByText(/Subcontract of/)).toBeNull();
     expect(
       screen.queryByRole("combobox", { name: /Parent contract/ }),
     ).toBeNull();

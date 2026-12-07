@@ -46,9 +46,8 @@ export class CreateContractRequestDto implements CreateContractRequest {
   contractType!: EContractType;
 
   /**
-   * The creating company's party type. It is always the awarding party: a
-   * main contract is created by its client, a subcontract by the main
-   * contractor. Optional; any other value is refused.
+   * The creating company's party type. It is always the awarding party.
+   * Optional; any other value is refused.
    */
   @IsOptional()
   @IsEnum(EPartyType)
@@ -59,6 +58,10 @@ export class CreateContractRequestDto implements CreateContractRequest {
   @IsIn(workspaces, { each: true })
   workspaces!: AssignableContractWorkspace[];
 
+  /**
+   * Retired with subcontracts. Older web apps still send `null`, which is
+   * accepted; any contract id is refused by the service.
+   */
   @IsOptional()
   @Matches(ULID_PATTERN)
   parentContractId?: string | null;

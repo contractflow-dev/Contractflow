@@ -7,7 +7,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
-  contractRoleLabel,
   EClientContractRole,
   ECompanyRole,
   EContractStatus,
@@ -1109,15 +1108,7 @@ export class VariationWorkflowService {
         required.role,
       ));
     if (!holds) {
-      const contract = await context.contracts.findActiveForLock(
-        scope,
-        member.id,
-        'share',
-        false,
-      );
-      throw new ForbiddenException(
-        `Only the ${contractRoleLabel(required.role, Boolean(contract?.parentContractId))} can ${what}.`,
-      );
+      throw new ForbiddenException(`Only the ${required.role} can ${what}.`);
     }
     return { member, party, role: required.role };
   }

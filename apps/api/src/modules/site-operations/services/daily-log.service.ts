@@ -7,7 +7,6 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
-  contractRoleLabel,
   EContractSiteStatus,
   EContractStatus,
   EContractorContractRole,
@@ -588,14 +587,8 @@ export class DailyLogService {
       }
     }
     if (!holds) {
-      const contract = await context.contracts.findActiveForLock(
-        scope,
-        member.id,
-        'share',
-      );
-      const sub = Boolean(contract?.parentContractId);
       throw new ForbiddenException(
-        `Only the ${contractRoleLabel(AUTHOR_ROLES[0], sub)} or ${contractRoleLabel(AUTHOR_ROLES[1], sub)} can ${what}.`,
+        `Only the ${AUTHOR_ROLES[0]} or ${AUTHOR_ROLES[1]} can ${what}.`,
       );
     }
     return { member, party };

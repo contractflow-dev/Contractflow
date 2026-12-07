@@ -38,8 +38,12 @@ describe('CONTRACT_ACTIVITY_ACTIONS', () => {
     }
 
     // A new action must be added to the shared list (the action filter
-    // accepts only listed values), and a listed action must still be written.
-    expect([...written].sort()).toEqual([...CONTRACT_ACTIVITY_ACTIONS].sort());
+    // accepts only listed values), and a listed action must still be
+    // written, unless older entries still use it.
+    const noLongerWritten = ['contract.subcontract_created'];
+    expect([...written, ...noLongerWritten].sort()).toEqual(
+      [...CONTRACT_ACTIVITY_ACTIONS].sort(),
+    );
   });
 
   it('groups every Project workspace action as a stage or a milestone action', () => {

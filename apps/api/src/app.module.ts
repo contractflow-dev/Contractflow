@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { IdentityModule } from './modules/identity/identity.module';
 import { ContractModule } from './modules/contract/contract-module';
+import { ContractGroupModule } from './modules/contract-group/contract-group.module';
 import { CrossCuttingModule } from './modules/cross-cutting/cross-cutting.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { ComplianceModule } from './modules/compliance/compliance-module';
@@ -47,6 +48,7 @@ import { DatabaseErrorFilter } from './common/filters/database-error.filter';
     ThrottlerModule.forRoot(RATE_LIMITS),
     IdentityModule,
     ContractModule,
+    ContractGroupModule,
     CrossCuttingModule,
     AdminModule,
     ComplianceModule,

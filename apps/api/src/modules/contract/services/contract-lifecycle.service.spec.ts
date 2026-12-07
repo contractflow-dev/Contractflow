@@ -39,10 +39,8 @@ function createContext() {
       findPermissionSnapshot: vi.fn(),
       findForUpdate: vi.fn(),
       findActiveForUpdate: vi.fn(),
-      findActiveById: vi.fn(),
       create: vi.fn(),
       save: vi.fn(async (value) => value),
-      countActiveChildren: vi.fn(),
     },
     parties: {
       find: vi.fn(),
@@ -1460,7 +1458,6 @@ describe('ContractLifecycleService', () => {
       context.roleInvitations.countPendingForContract.mockResolvedValue(3);
       context.partyInvitations.countPendingBySource.mockResolvedValue(1);
       context.parties.countOtherParties.mockResolvedValue(2);
-      context.contracts.countActiveChildren.mockResolvedValue(1);
 
       await expect(
         service.deletionImpact(admin.userId, admin.companyId, contract.id),
@@ -1470,7 +1467,7 @@ describe('ContractLifecycleService', () => {
         pendingRoleInvitationCount: 3,
         pendingPartyInvitationCount: 1,
         otherPartyCount: 2,
-        subcontractCount: 1,
+        subcontractCount: 0,
       });
       expect(context.parties.countOtherParties).toHaveBeenCalledWith(
         contract.id,
@@ -1488,28 +1485,14 @@ describe('ContractLifecycleService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
   });
-  describe('subcontracts', () => {
+  describe('retired subcontracts', () => {
     const admin = { ...actor, companyRole: ECompanyRole.COMPANY_ADMIN };
-    const main = {
-      id: 'main-1',
-      referenceNumber: 'MAIN-001',
-      status: EContractStatus.ACTIVE,
-      parentContractId: null as string | null,
-      deletedAt: null as Date | null,
-    };
-    const mainParty = {
-      id: 'main-party',
-      contractId: main.id,
-      companyId: actor.companyId,
-      partyType: EPartyType.AWARDED,
-    };
     const request = (overrides: Record<string, unknown> = {}) =>
       ({
-        referenceNumber: 'SUB-001',
-        title: 'Subcontract',
+        referenceNumber: 'CTR-002',
+        title: 'Contract',
         contractType: EContractType.SERVICE,
         partyType: EPartyType.AWARDING,
-        parentContractId: main.id,
         workspaces: [],
         originalValueMinor: '1000',
         currencyCode: ECurrencyCode.NGN,
@@ -1522,309 +1505,46 @@ describe('ContractLifecycleService', () => {
         timezone: 'Africa/Lagos',
         ...overrides,
       }) as never;
-
-    beforeEach(() => {
-      main.status = EContractStatus.ACTIVE;
-      main.parentContractId = null;
-      context.companies.findActiveForShare.mockResolvedValue({
-        id: actor.companyId,
-      });
-      context.memberships.findActiveForUpdate.mockResolvedValue(admin);
-      context.contracts.findActiveForUpdate.mockImplementation(async (id) =>
-        id === main.id ? main : null,
-      );
-      context.contracts.findActiveById.mockImplementation(async (id) =>
-        id === main.id ? main : null,
-      );
-      context.parties.find.mockImplementation(async (contractId) =>
-        contractId === main.id ? mainParty : null,
-      );
-      context.parties.create.mockImplementation(async (data) => ({
-        id: 'sub-party',
-        ...data,
-      }));
-      context.contracts.create.mockImplementation(async (data) => ({
-        id: 'sub-1',
-        ...data,
-      }));
-    });
-
-    it('needs the Contractor Project Lead on the main contract, not administrator rights', async () => {
-      // A Project Lead who is an ordinary member may create it.
-      context.memberships.findActiveForUpdate.mockResolvedValue(actor);
-      await expect(
-        service.create(actor.userId, actor.companyId, request()),
-      ).resolves.toMatchObject({ parentContractId: main.id });
-      expect(context.roleAssignments.hasActiveAssignment).toHaveBeenCalledWith({
-        companyId: actor.companyId,
-        contractPartyId: mainParty.id,
-        companyUserId: actor.id,
-        role: EContractorContractRole.CONTRACTOR_PROJECT_LEAD,
-      });
-
-      // An administrator without that role may not.
-      vi.mocked(context.contracts.create).mockClear();
-      context.memberships.findActiveForUpdate.mockResolvedValue(admin);
-      context.roleAssignments.hasActiveAssignment.mockResolvedValue(false);
-      await expect(
-        service.create(actor.userId, actor.companyId, request()),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(context.contracts.create).not.toHaveBeenCalled();
-    });
-
-    it('makes the creator the subcontract’s lead and records it in the same transaction', async () => {
-      await service.create(actor.userId, actor.companyId, request());
-
-      expect(context.roleAssignments.assign).toHaveBeenCalledWith(
-        {
-          companyId: actor.companyId,
-          contractPartyId: 'sub-party',
-          companyUserId: admin.id,
-          role: EClientContractRole.CLIENT_PROJECT_MANAGER,
-          assignedById: admin.id,
-        },
-        expect.any(Date),
-      );
-      expect(context.activity.record).toHaveBeenCalledWith(
-        expect.objectContaining({
-          contractId: 'sub-1',
-          action: 'contract.subcontract_created',
-          changes: expect.objectContaining({ parentContractId: main.id }),
-        }),
-      );
-      expect(outcomes).toEqual({ committed: 1, rolledBack: 0 });
-    });
-
-    it('creates a main contract with no role or subcontract record', async () => {
-      await service.create(
-        actor.userId,
-        actor.companyId,
-        request({ parentContractId: undefined }),
-      );
-      expect(context.roleAssignments.assign).not.toHaveBeenCalled();
-      expect(context.activity.record).not.toHaveBeenCalled();
-    });
-
-    it('lets the awarded party on a main contract create a subcontract, awarding it', async () => {
-      const created = await service.create(
-        actor.userId,
-        actor.companyId,
-        request(),
-      );
-
-      expect(created).toMatchObject({ parentContractId: main.id });
-      // The parent is locked, so it can't be archived meanwhile.
-      expect(context.contracts.findActiveForUpdate).toHaveBeenCalledWith(
-        main.id,
-      );
-      expect(context.parties.create).toHaveBeenCalledWith({
-        contractId: 'sub-1',
-        companyId: actor.companyId,
-        partyType: EPartyType.AWARDING,
-      });
-      expect(outcomes).toEqual({ committed: 1, rolledBack: 0 });
-    });
-
-    it('allows a draft main contract as the parent', async () => {
-      main.status = EContractStatus.DRAFT;
-      await expect(
-        service.create(actor.userId, actor.companyId, request()),
-      ).resolves.toMatchObject({ parentContractId: main.id });
-    });
-
-    it.each([
-      [
-        'a parent the company is not party to',
-        () => context.parties.find.mockResolvedValue(null),
-        NotFoundException,
-      ],
-      [
-        'an archived or missing parent',
-        () => context.contracts.findActiveForUpdate.mockResolvedValue(null),
-        NotFoundException,
-      ],
-      [
-        'a parent that is itself a subcontract',
-        () => {
-          main.parentContractId = 'grandparent';
-        },
-        BadRequestException,
-      ],
-      [
-        'the awarding party (client) of the main contract',
-        () =>
-          context.parties.find.mockResolvedValue({
-            ...mainParty,
-            partyType: EPartyType.AWARDING,
-          }),
-        ForbiddenException,
-      ],
-      [
-        'a suspended main contract',
-        () => {
-          main.status = EContractStatus.SUSPENDED;
-        },
-        ConflictException,
-      ],
-      [
-        'a completed main contract',
-        () => {
-          main.status = EContractStatus.COMPLETED;
-        },
-        ConflictException,
-      ],
-    ] as const)('refuses %s, creating nothing', async (_label, arrange, error) => {
-      arrange();
-      await expect(
-        service.create(actor.userId, actor.companyId, request()),
-      ).rejects.toBeInstanceOf(error);
-      expect(context.contracts.create).not.toHaveBeenCalled();
-      expect(context.parties.create).not.toHaveBeenCalled();
-    });
-
-    it('refuses a subcontract whose creator would be the awarded party', async () => {
-      await expect(
-        service.create(
-          actor.userId,
-          actor.companyId,
-          request({ partyType: EPartyType.AWARDED }),
-        ),
-      ).rejects.toBeInstanceOf(BadRequestException);
-      expect(context.contracts.create).not.toHaveBeenCalled();
-    });
-
-    it('refuses a Company Administrator of the client company', async () => {
-      // Same administrator rights, but the company awards the main contract.
-      context.parties.find.mockResolvedValue({
-        ...mainParty,
-        partyType: EPartyType.AWARDING,
-      });
-      await expect(
-        service.create(actor.userId, actor.companyId, request()),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-    });
-
-    describe('the parent is fixed after creation', () => {
-      const owned = {
-        ...contract,
-        createdByCompanyId: actor.companyId,
-        parentContractId: main.id as string | null,
-        awardDate: '2026-01-01',
-        startDate: '2026-01-02',
-        endDate: '2026-12-31',
-        revisedEndDate: null,
-      };
-
-      beforeEach(() => {
-        context.contracts.findForUpdate.mockResolvedValue({ ...owned });
-      });
-
-      it.each([
-        ['another contract', 'other-main'],
-        ['none (making it a main contract)', null],
-      ])('refuses changing it to %s, saving nothing', async (_label, value) => {
-        await expect(
-          service.update(actor.userId, actor.companyId, contract.id, {
-            parentContractId: value,
-          }),
-        ).rejects.toBeInstanceOf(ConflictException);
-        expect(context.contracts.save).not.toHaveBeenCalled();
-      });
-
-      it('accepts the unchanged parent and keeps it when other fields change', async () => {
-        const saved = await service.update(
-          actor.userId,
-          actor.companyId,
-          contract.id,
-          { parentContractId: main.id, title: 'Renamed' },
-        );
-        expect(saved).toMatchObject({
-          parentContractId: main.id,
-          title: 'Renamed',
-        });
-        const untouched = await service.update(
-          actor.userId,
-          actor.companyId,
-          contract.id,
-          { title: 'Renamed again' },
-        );
-        expect(untouched).toMatchObject({ parentContractId: main.id });
-      });
-    });
-  });
-
-  describe('subcontractor invitations', () => {
-    const lead = { ...actor, companyRole: ECompanyRole.MEMBER };
-    const admin = { ...actor, companyRole: ECompanyRole.COMPANY_ADMIN };
-    const main = {
-      id: 'main-1',
-      status: EContractStatus.ACTIVE,
-      parentContractId: null,
-      deletedAt: null,
-    };
-    const subcontract = {
+    /** A contract created as a subcontract before they were retired. */
+    const former = {
       ...contract,
       id: 'sub-1',
-      title: 'Subcontract',
+      title: 'Former subcontract',
       createdByCompanyId: actor.companyId,
-      parentContractId: main.id,
+      parentContractId: 'main-1',
+      awardDate: '2026-01-01',
+      startDate: '2026-01-02',
+      endDate: '2026-12-31',
+      revisedEndDate: null,
     };
-    const subParty = {
+    const ownParty = {
       id: 'sub-party',
-      contractId: subcontract.id,
+      contractId: former.id,
       companyId: actor.companyId,
       partyType: EPartyType.AWARDING,
     };
-    const mainParty = {
-      id: 'main-party',
-      contractId: main.id,
-      companyId: actor.companyId,
-      partyType: EPartyType.AWARDED,
-    };
-    const target = { id: 'subco', email: 'sub@example.com', name: 'SubCo' };
-    /** Which roles each member holds, by party. */
-    let roles: Array<{ partyId: string; memberId: string; role: string }>;
+    const target = { id: 'client-co', email: 'client@example.com' };
 
     beforeEach(() => {
-      roles = [
-        {
-          partyId: mainParty.id,
-          memberId: lead.id,
-          role: EContractorContractRole.CONTRACTOR_PROJECT_LEAD,
-        },
-      ];
       context.companies.findActiveForShare.mockResolvedValue({
         id: actor.companyId,
       });
-      context.memberships.findActive.mockResolvedValue(lead);
-      context.memberships.findActiveForUpdate.mockResolvedValue(lead);
-      context.contracts.findForUpdate.mockResolvedValue(subcontract);
-      context.contracts.findPermissionSnapshot.mockResolvedValue(subcontract);
-      context.contracts.findActiveById.mockImplementation(async (id) =>
-        id === main.id ? main : null,
+      context.memberships.findActive.mockResolvedValue(admin);
+      context.memberships.findActiveForUpdate.mockResolvedValue(admin);
+      context.contracts.create.mockImplementation(async (data) => ({
+        id: 'new-1',
+        ...data,
+      }));
+      context.parties.create.mockImplementation(async (data) => ({
+        id: 'new-party',
+        ...data,
+      }));
+      context.contracts.findForUpdate.mockResolvedValue({ ...former });
+      context.contracts.findPermissionSnapshot.mockResolvedValue(former);
+      context.parties.find.mockImplementation(async (_contractId, companyId) =>
+        companyId === actor.companyId ? ownParty : null,
       );
-      // The caller's own company is party to both; the invitee to neither.
-      context.parties.find.mockImplementation(async (contractId, companyId) =>
-        companyId !== actor.companyId
-          ? null
-          : contractId === main.id
-            ? mainParty
-            : contractId === subcontract.id
-              ? subParty
-              : null,
-      );
-      context.parties.findForShare.mockResolvedValue(subParty);
-      context.roleAssignments.hasActiveAssignment.mockImplementation(
-        async ({ contractPartyId, companyUserId, role }) =>
-          roles.some(
-            (held) =>
-              held.partyId === contractPartyId &&
-              held.memberId === companyUserId &&
-              held.role === role,
-          ),
-      );
-      // Visibility of the subcontract: some role on it.
-      context.roleAssignments.hasAnyActiveAssignment.mockResolvedValue(true);
+      context.parties.findForShare.mockResolvedValue(ownParty);
       context.companies.findActiveVerifiedByEmail.mockResolvedValue([target]);
       context.partyInvitations.findPendingDuplicate.mockResolvedValue(null);
       context.partyInvitations.create.mockImplementation(async (data) => ({
@@ -1834,209 +1554,72 @@ describe('ContractLifecycleService', () => {
       }));
     });
 
-    const invite = () =>
-      service.inviteCompany(actor.userId, actor.companyId, subcontract.id, {
-        email: target.email,
-        partyType: EPartyType.AWARDED,
-      } as never);
+    it('refuses a parent contract, creating nothing', async () => {
+      await expect(
+        service.create(
+          actor.userId,
+          actor.companyId,
+          request({ parentContractId: 'main-1' }),
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(context.contracts.create).not.toHaveBeenCalled();
+    });
 
-    it('lets the main contractor’s Contractor Project Lead invite a subcontractor, without admin rights', async () => {
-      await expect(invite()).resolves.toMatchObject({
-        partyType: EPartyType.AWARDED,
-      });
-      expect(context.roleAssignments.hasActiveAssignment).toHaveBeenCalledWith({
-        companyId: actor.companyId,
-        contractPartyId: mainParty.id,
-        companyUserId: lead.id,
-        role: EContractorContractRole.CONTRACTOR_PROJECT_LEAD,
-      });
-      expect(context.partyInvitations.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          sourceContractPartyId: subParty.id,
-          invitedByCompanyUserId: lead.id,
+    it('accepts the null an older web app sends, creating an ordinary contract', async () => {
+      await expect(
+        service.create(
+          actor.userId,
+          actor.companyId,
+          request({ parentContractId: null }),
+        ),
+      ).resolves.toMatchObject({ parentContractId: null });
+      expect(context.roleAssignments.assign).not.toHaveBeenCalled();
+      expect(context.activity.record).not.toHaveBeenCalled();
+    });
+
+    it('refuses setting a parent on update, and accepts null', async () => {
+      await expect(
+        service.update(actor.userId, actor.companyId, former.id, {
+          parentContractId: 'other-main',
         }),
-      );
-    });
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(context.contracts.save).not.toHaveBeenCalled();
 
-    it('refuses a second awarded party: each subcontractor has its own subcontract', async () => {
-      context.parties.hasPartyOfType.mockResolvedValue(true);
-      await expect(invite()).rejects.toBeInstanceOf(ConflictException);
-      expect(context.parties.hasPartyOfType).toHaveBeenCalledWith(
-        subcontract.id,
-        EPartyType.AWARDED,
-      );
-      expect(context.partyInvitations.create).not.toHaveBeenCalled();
-    });
-
-    it('refuses to invite the main contract’s client onto the subcontract', async () => {
-      context.parties.find.mockImplementation(async (contractId, companyId) =>
-        companyId === target.id && contractId === main.id
-          ? { ...mainParty, companyId: target.id, partyType: EPartyType.AWARDING }
-          : companyId !== actor.companyId
-            ? null
-            : contractId === main.id
-              ? mainParty
-              : subParty,
-      );
-      await expect(invite()).rejects.toBeInstanceOf(BadRequestException);
-      expect(context.partyInvitations.create).not.toHaveBeenCalled();
-    });
-
-    it('refuses a Company Administrator who is not the Project Lead on the main contract', async () => {
-      context.memberships.findActive.mockResolvedValue(admin);
-      context.memberships.findActiveForUpdate.mockResolvedValue(admin);
-      roles = [];
-      await expect(invite()).rejects.toBeInstanceOf(ForbiddenException);
-      expect(context.partyInvitations.create).not.toHaveBeenCalled();
-      expect(mail.sendContractPartyInvitationEmail).not.toHaveBeenCalled();
-    });
-
-    it('refuses other roles on the main contract', async () => {
-      roles = [
-        {
-          partyId: mainParty.id,
-          memberId: lead.id,
-          role: EContractorContractRole.CONTRACTOR_SITE_SUPERVISOR,
-        },
-      ];
-      await expect(invite()).rejects.toBeInstanceOf(ForbiddenException);
-    });
-
-    it('refuses a Project Lead role held on the subcontract instead of the main contract', async () => {
-      roles = [
-        {
-          partyId: subParty.id,
-          memberId: lead.id,
-          role: EContractorContractRole.CONTRACTOR_PROJECT_LEAD,
-        },
-      ];
-      await expect(invite()).rejects.toBeInstanceOf(ForbiddenException);
-    });
-
-    it('refuses when the company is the awarding party (client) on the main contract', async () => {
-      context.parties.find.mockImplementation(async (contractId) =>
-        contractId === main.id
-          ? { ...mainParty, partyType: EPartyType.AWARDING }
-          : subParty,
-      );
-      await expect(invite()).rejects.toBeInstanceOf(ForbiddenException);
-      expect(context.partyInvitations.create).not.toHaveBeenCalled();
-    });
-
-    it('refuses once the main contract is archived', async () => {
-      context.contracts.findActiveById.mockResolvedValue(null);
-      await expect(invite()).rejects.toBeInstanceOf(ForbiddenException);
-    });
-
-    it('answers 404 to a caller who cannot see the subcontract', async () => {
-      context.roleAssignments.hasAnyActiveAssignment.mockResolvedValue(false);
-      await expect(invite()).rejects.toBeInstanceOf(NotFoundException);
-    });
-
-    it('answers 404 to another company, even its Project Lead', async () => {
-      context.contracts.findForUpdate.mockResolvedValue({
-        ...subcontract,
-        createdByCompanyId: 'other-company',
-      });
-      await expect(invite()).rejects.toBeInstanceOf(NotFoundException);
-    });
-
-    it('applies the same rule to listing and revoking invitations', async () => {
-      context.partyInvitations.listBySource.mockResolvedValue([]);
-      context.partyInvitations.findBySourceAndIdForUpdate.mockResolvedValue({
-        id: 'invitation-1',
-        email: target.email,
-        status: 'pending',
-        expiresAt: new Date(Date.now() + 60_000),
-      });
       await expect(
-        service.listPartyInvitations(
-          actor.userId,
-          actor.companyId,
-          subcontract.id,
-        ),
-      ).resolves.toEqual([]);
-      await expect(
-        service.revokeCompanyInvitation(
-          actor.userId,
-          actor.companyId,
-          subcontract.id,
-          'invitation-1',
-        ),
-      ).resolves.toMatchObject({ status: 'revoked' });
-
-      roles = [];
-      await expect(
-        service.listPartyInvitations(
-          actor.userId,
-          actor.companyId,
-          subcontract.id,
-        ),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-      await expect(
-        service.revokeCompanyInvitation(
-          actor.userId,
-          actor.companyId,
-          subcontract.id,
-          'invitation-1',
-        ),
-      ).rejects.toBeInstanceOf(ForbiddenException);
+        service.update(actor.userId, actor.companyId, former.id, {
+          parentContractId: null,
+          title: 'Renamed',
+        }),
+      ).resolves.toMatchObject({ title: 'Renamed' });
     });
 
-    it('reports who may invite in the lifecycle permissions', async () => {
+    it('lets the creating company’s administrator invite to a former subcontract, the main contract’s client included', async () => {
       await expect(
-        service.managementPermissions(
-          actor.userId,
-          actor.companyId,
-          subcontract.id,
-        ),
-      ).resolves.toMatchObject({
-        canInviteParties: true,
-        invitesSubcontractors: true,
-      });
-
-      context.memberships.findActive.mockResolvedValue(admin);
-      roles = [];
-      await expect(
-        service.managementPermissions(
-          actor.userId,
-          actor.companyId,
-          subcontract.id,
-        ),
-      ).resolves.toMatchObject({
-        canManage: true,
-        canInviteParties: false,
-        invitesSubcontractors: true,
-      });
-    });
-
-    it('keeps the Company Administrator rule for a main contract', async () => {
-      const mainOwned = {
-        ...contract,
-        title: 'Main',
-        createdByCompanyId: actor.companyId,
-        parentContractId: null,
-      };
-      context.contracts.findForUpdate.mockResolvedValue(mainOwned);
-      context.parties.find.mockImplementation(async (_contractId, companyId) =>
-        companyId === actor.companyId ? party : null,
-      );
-      roles = [];
-      // A member who isn't an administrator: refused.
-      await expect(
-        service.inviteCompany(actor.userId, actor.companyId, mainOwned.id, {
-          email: target.email,
-          partyType: EPartyType.AWARDED,
-        } as never),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-
-      context.memberships.findActiveForUpdate.mockResolvedValue(admin);
-      await expect(
-        service.inviteCompany(actor.userId, actor.companyId, mainOwned.id, {
+        service.inviteCompany(actor.userId, actor.companyId, former.id, {
           email: target.email,
           partyType: EPartyType.AWARDED,
         } as never),
       ).resolves.toMatchObject({ partyType: EPartyType.AWARDED });
+
+      // A member who is not an administrator may not, whatever their roles.
+      context.memberships.findActiveForUpdate.mockResolvedValue(actor);
+      await expect(
+        service.inviteCompany(actor.userId, actor.companyId, former.id, {
+          email: target.email,
+          partyType: EPartyType.AWARDED,
+        } as never),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('reports no subcontract permissions', async () => {
+      await expect(
+        service.managementPermissions(actor.userId, actor.companyId, former.id),
+      ).resolves.toMatchObject({
+        canManage: true,
+        canInviteParties: true,
+        invitesSubcontractors: false,
+        canCreateSubcontract: false,
+      });
     });
   });
   describe('the contract lifecycle (decisions D-5, D-6, D-12)', () => {
