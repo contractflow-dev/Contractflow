@@ -214,7 +214,7 @@ describe('Contract groups (PostgreSQL)', () => {
       .getRepository(Contract)
       .update(archived.id, { deletedAt: new Date() });
 
-    // Money the builder receives on awardedNgn: one certified invoice of
+    // Amounts the builder receives on awardedNgn: one certified invoice of
     // 60,000 with 20,000 received and 10,000 approved, plus a draft that
     // must not count.
     const certified = await invoice({
@@ -241,7 +241,7 @@ describe('Contract groups (PostgreSQL)', () => {
       currency: 'NGN',
       sequence: 2,
     });
-    // Money the builder pays out on awardingUsd: 30,000 invoiced and paid.
+    // Amounts the builder pays out on awardingUsd: 30,000 invoiced and paid.
     await invoice({
       contract: awardingUsd,
       issuer: subParty,
@@ -495,7 +495,7 @@ describe('Contract groups (PostgreSQL)', () => {
     ).toEqual({ [awardedNgn.id]: '20000', [awardingUsd.id]: '30000' });
   });
 
-  it('limits a member to the contracts their roles open', async () => {
+  it('lists groups to a member, but opens their figures to administrators only', async () => {
     const group = await builderGroup();
     const admin = await as(builderAdmin);
     await admin.assign(awardedNgn.id, group.id);
@@ -504,19 +504,16 @@ describe('Contract groups (PostgreSQL)', () => {
     const member = await as(builderMember);
     const list = await member.get('contract-groups');
     expect(list.status).toBe(200);
+    // Counted over the contracts the member holds a role on.
     expect(list.body.data).toEqual([
       expect.objectContaining({ id: group.id, contractCount: 1 }),
     ]);
-    const overview = await member.get(`contract-groups/${group.id}/overview`);
     expect(
-      overview.body.totals.map(
-        (row: { currencyCode: string }) => row.currencyCode,
-      ),
-    ).toEqual(['NGN']);
-    const rows = await member.get(`contract-groups/${group.id}/contracts`);
-    expect(rows.body.data.map((row: { id: string }) => row.id)).toEqual([
-      awardedNgn.id,
-    ]);
+      (await member.get(`contract-groups/${group.id}/overview`)).status,
+    ).toBe(403);
+    expect(
+      (await member.get(`contract-groups/${group.id}/contracts`)).status,
+    ).toBe(403);
     // Seeing a group never lets a member change it.
     expect((await member.assign(awardedNgn.id, group.id)).status).toBe(403);
     // A contract they hold no role on stays hidden.

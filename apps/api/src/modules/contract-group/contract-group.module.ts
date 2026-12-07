@@ -24,7 +24,7 @@ import { ContractGroupService } from './services/contract-group.service';
 
 /**
  * A company's own groups of the contracts it is party to, with an overview
- * of each. Contracts come from the contract module and money from the
+ * of each. Contracts come from the contract module and financial totals from the
  * financial module, through their exported services only.
  */
 @Module({

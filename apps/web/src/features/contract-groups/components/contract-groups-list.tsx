@@ -56,14 +56,7 @@ export function ContractGroupsList({
       id: "name",
       header: "Group",
       wrap: true,
-      cell: (group) => (
-        <Link
-          href={contractGroupHref(group.id)}
-          className="font-medium text-primary underline-offset-4 hover:underline"
-        >
-          {group.name}
-        </Link>
-      ),
+      cell: (group) => <GroupName group={group} canOpen={canManage} />,
     },
     {
       id: "description",
@@ -154,12 +147,7 @@ export function ContractGroupsList({
           renderCard={(group) => (
             <>
               <div className="flex items-start justify-between gap-3">
-                <Link
-                  href={contractGroupHref(group.id)}
-                  className="font-medium break-words text-primary underline-offset-4 hover:underline"
-                >
-                  {group.name}
-                </Link>
+                <GroupName group={group} canOpen={canManage} />
                 <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
                   {plural(group.contractCount, "contract", "contracts")}
                 </span>
@@ -240,5 +228,29 @@ export function ContractGroupsList({
         onCancel={() => setDeleting(null)}
       />
     </div>
+  );
+}
+
+/**
+ * A group's name; a link to its overview for Company Administrators, who
+ * alone may open it (the API refuses everyone else).
+ */
+function GroupName({
+  group,
+  canOpen,
+}: {
+  group: Pick<ContractGroup, "id" | "name">;
+  canOpen: boolean;
+}) {
+  if (!canOpen) {
+    return <span className="font-medium break-words">{group.name}</span>;
+  }
+  return (
+    <Link
+      href={contractGroupHref(group.id)}
+      className="font-medium break-words text-primary underline-offset-4 hover:underline"
+    >
+      {group.name}
+    </Link>
   );
 }

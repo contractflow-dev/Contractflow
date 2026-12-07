@@ -15,7 +15,7 @@ export type {
   ContractGroupContract,
   ContractGroupCurrencyTotals,
   ContractGroupMembership,
-  ContractGroupMoney,
+  ContractGroupFinancials,
   ContractGroupOverview,
 } from "@contractflow/contracts-schema";
 

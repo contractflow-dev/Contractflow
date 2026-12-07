@@ -2,8 +2,8 @@
 
 Contract groups replace subcontracts. A company puts the contracts it is a
 party to into groups of its own choosing (a project, a site, a client) and
-sees an overview of each group: its contracts, their status, and money
-totals, with money paid out and money received shown separately.
+sees an overview of each group: its contracts, their status, and financial
+totals, with amounts paid out and amounts received shown separately.
 
 *Written 6 December 2026 against `feature/hse-inspections` at `187c939`.*
 
@@ -12,13 +12,13 @@ totals, with money paid out and money received shown separately.
 | # | Decision | Source |
 | --- | --- | --- |
 | 1 | Subcontracts are removed. Existing subcontracts become ordinary contracts. | Product owner |
-| 2 | Money paid out and money received are shown separately. | Product owner |
+| 2 | Amounts paid out and amounts received are shown separately. | Product owner |
 | 3 | A contract sits in at most one group per company. | Product owner |
 | 4 | A group belongs to one company and is private to it. Another party to the same contract never sees it, and may group the contract its own way. | Plan |
 | 5 | Any company can use groups, not only contractors. Clients get the same overview. | Plan |
-| 6 | Company Administrators create, rename and delete groups and move contracts between them. Every active member can open the groups. | Plan |
-| 7 | A member's overview counts only the contracts that member can see (the `IContractVisibilityScope` rule). A Company Administrator sees every company contract, through oversight. | Plan, engineering rules §3 |
-| 8 | Money totals are per currency. Amounts in different currencies are never added together. | Plan, engineering rules "Money" |
+| 6 | Company Administrators create, rename and delete groups and move contracts between them. Every active member can list the groups. | Plan |
+| 7 | A group's overview and contract table are for Company Administrators only (changed 7 December 2026). They cover every group contract the company is party to, through oversight, whether or not the admin holds a role on it. They are totals: the records behind them still need a workspace role to open. A member's group list counts only the contracts that member can see. | Product owner |
+| 8 | Financial totals are per currency. Amounts in different currencies are never added together. | Plan, engineering rules "Money" |
 | 9 | Each former main contract and its subcontracts are put into one group owned by the main contractor, so that link isn't lost. | Plan |
 
 Decisions 4 to 9 are open to change before Stage 1 starts.
@@ -34,7 +34,7 @@ For one group, in each currency used by its contracts:
 | Invoiced | Invoices in `BILLED_INVOICE_STATUSES`, split the same way. |
 | **Paid out** | `received` payments on contracts where the company is the **awarding** party. |
 | **Received** | `received` payments on contracts where the company is the **awarded** party. |
-| Approved, not yet received | `approved` payments, per side. Money on its way. |
+| Approved, not yet received | `approved` payments, per side. Payment on its way. |
 | Outstanding | Invoiced minus paid, per side. |
 
 Only a `received` payment counts as paid. This matches `EPaymentStatus` and
@@ -96,7 +96,7 @@ rules §3; §9.2 and §9.3 list what not to copy):
   party, direction (issued or billed) and currency, summed in SQL as
   `bigint`.
   - As built: it works from party IDs rather than contract IDs. An
-    invoice's issuing and billed parties say which side the money is on,
+    invoice's issuing and billed parties say which side the amount is on,
     so the financial module never reads contract tables.
 - The financial module already imports `ContractModule`. Contract-group
   imports both of them, so there is no cycle.
@@ -151,7 +151,7 @@ and scope"):
 - Integration specs:
   - Another company gets 404 for the group.
   - A member with no roles sees the group but none of its contracts or
-    money.
+    financial totals.
   - An administrator sees every contract in the group.
   - Putting a contract into a second group moves it.
   - Adding a contract the company isn't party to answers 404.
@@ -267,7 +267,7 @@ Merge this only after Stage 2's web app is deployed everywhere.
 
 ## Risks
 
-- **Money read across modules.** The totals must come from the financial
+- **Financial data read across modules.** The totals must come from the financial
   module's exported service. Reading `payment` or `invoice` from the
   contract-group module would add a §9.3 violation.
 - **Visibility in totals.** Totals are computed only over the contract IDs

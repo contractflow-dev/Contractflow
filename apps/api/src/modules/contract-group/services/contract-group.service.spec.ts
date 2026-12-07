@@ -183,6 +183,18 @@ describe('ContractGroupService', () => {
       ]);
     });
 
+    it('opens the overview and contracts to Company Administrators only', async () => {
+      asRole(ECompanyRole.MEMBER);
+      await expect(service.overview(caller, 'group-1')).rejects.toThrow(
+        'Only a Company Administrator can view a group’s overview and contracts.',
+      );
+      await expect(service.contracts(caller, 'group-1', query)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(reader.find).not.toHaveBeenCalled();
+      expect(financialTotals.totalsForParties).not.toHaveBeenCalled();
+    });
+
     it('answers 404 for a group of another company', async () => {
       reader.find.mockResolvedValue(null);
       await expect(service.overview(caller, 'group-x')).rejects.toThrow(

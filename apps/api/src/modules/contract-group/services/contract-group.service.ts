@@ -50,8 +50,12 @@ const nameTaken = () =>
  * A company's contract groups and their overview. Groups belong to the
  * header company and are never visible to another company.
  *
- * - Every active member reads the groups; what a group shows (contracts,
- *   counts, money) is limited to the contracts that member may see.
+ * - Every active member lists the groups, with how many of each group's
+ *   contracts they may see.
+ * - Only a Company Administrator opens a group's overview and contracts.
+ *   It covers every group contract the company is party to (Company
+ *   Administrator oversight), as totals: the records behind them still
+ *   need a workspace role to open.
  * - Only a Company Administrator creates, renames or deletes groups and
  *   moves contracts between them.
  */
@@ -151,7 +155,7 @@ export class ContractGroupService {
     caller: ContractGroupCaller,
     groupId: string,
   ): Promise<ContractGroupOverview> {
-    const scope = await this.memberScope(caller);
+    const { scope } = await this.adminScope(caller, VIEW_REFUSED);
     const group = await this.groups.find(scope, groupId);
     if (!group) throw groupNotFound();
     const contracts = await this.portfolio.findVisible(
@@ -159,13 +163,13 @@ export class ContractGroupService {
       caller.companyId,
       await this.contractIdsOf(scope, group.id),
     );
-    const money = await this.financialTotals.totalsForParties(
+    const totals = await this.financialTotals.totalsForParties(
       contracts.map(({ partyId }) => partyId),
     );
     return {
       group: toGroupResponse(group, contracts.length),
       statusCounts: statusCounts(contracts),
-      totals: groupTotals(contracts, money),
+      totals: groupTotals(contracts, totals),
     };
   }
 
@@ -174,7 +178,7 @@ export class ContractGroupService {
     groupId: string,
     query: IPageQuery,
   ): Promise<IPaginatedResponse<ContractGroupContract>> {
-    const scope = await this.memberScope(caller);
+    const { scope } = await this.adminScope(caller, VIEW_REFUSED);
     const group = await this.groups.find(scope, groupId);
     if (!group) throw groupNotFound();
     const page = await this.portfolio.pageVisible(
@@ -299,13 +303,14 @@ export class ContractGroupService {
 
   private async adminScope(
     caller: ContractGroupCaller,
+    refusal = MANAGE_REFUSED,
   ): Promise<{ scope: ICompanyScope; companyUserId: string }> {
     const { companyId, membership } = await this.companyScope.contextForUser(
       caller.userId,
       caller.companyId,
     );
     if (membership.companyRole !== ECompanyRole.COMPANY_ADMIN) {
-      throw adminOnly();
+      throw new ForbiddenException(refusal);
     }
     return {
       scope: Object.freeze({ companyId }),
@@ -348,10 +353,13 @@ export class ContractGroupService {
   }
 }
 
+const MANAGE_REFUSED =
+  'Only a Company Administrator can manage contract groups.';
+const VIEW_REFUSED =
+  'Only a Company Administrator can view a group’s overview and contracts.';
+
 function adminOnly(): ForbiddenException {
-  return new ForbiddenException(
-    'Only a Company Administrator can manage contract groups.',
-  );
+  return new ForbiddenException(MANAGE_REFUSED);
 }
 
 function toGroupResponse(
