@@ -39,7 +39,6 @@ function contract(overrides: Partial<Contract> = {}): Contract {
     description: null,
     contractType: EContractType.MAINTENANCE,
     status: EContractStatus.DRAFT,
-    parentContractId: null,
     lifecycleTemplateVersionId: null,
     originalValueMinor: "150000050",
     currentValueMinor: "150000050",
@@ -61,19 +60,13 @@ function contract(overrides: Partial<Contract> = {}): Contract {
   };
 }
 
-function loaded(
-  value: Contract,
-  canManage = true,
-  parentContract: Record<string, string> | null = null,
-) {
+function loaded(value: Contract, canManage = true) {
   mocks.detail = {
     isLoading: false,
     error: undefined,
     currentData: {
       contract: value,
       membership: { partyType: EPartyType.AWARDING },
-      parentContract,
-      subcontracts: [],
     },
   };
   mocks.permissions = { isLoading: false, currentData: { canManage } };
@@ -210,32 +203,6 @@ describe("EditContractPage", () => {
       originalValueMinor: "150000050",
       currencyCode: ECurrencyCode.NGN,
     });
-  });
-
-  it("shows no parent contract: subcontracts are retired", async () => {
-    loaded(contract({ parentContractId: "parent-1" }), true, {
-      id: "parent-1",
-      referenceNumber: "MAIN-001",
-      title: "Main works",
-      status: EContractStatus.ACTIVE,
-    });
-    const user = setup();
-
-    const steps = screen.getByRole("list", { name: "Steps" });
-    expect(steps.textContent).not.toContain("Parent contract");
-    expect(screen.queryByText(/Subcontract of/)).toBeNull();
-    expect(
-      screen.queryByRole("combobox", { name: /Parent contract/ }),
-    ).toBeNull();
-
-    await next(user, "Commercial terms");
-    await next(user, "Dates");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
-    await vi.waitFor(() => expect(mocks.update).toHaveBeenCalledOnce());
-    // Saving other fields leaves the parent alone.
-    expect(mocks.update.mock.lastCall![0].body).not.toHaveProperty(
-      "parentContractId",
-    );
   });
 
   it("goes back to the contract on Cancel when nothing changed", async () => {

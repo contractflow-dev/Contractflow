@@ -26,6 +26,13 @@
 %% 2026-11-25); ContractLifecycleTemplates has not been applied there yet.
 %% Not verified: any production database.
 %%
+%% Later migrations: only the contract-group work is reflected here.
+%% ContractGroups1794900000000 added CONTRACT_GROUP and CONTRACT_GROUP_MEMBER;
+%% SubcontractsToGroups1795000000000 and DropParentContract1795100000000
+%% retired subcontracts (contract.parent_contract_id, its rules and the
+%% contract_party_rules trigger are gone). The invoice, payment, variation,
+%% site log, HSE and index migrations in between are not yet drawn here.
+%%
 %% Conventions in this file
 %% - Every id and *_id column is varchar(26): a ULID stored as text, including the
 %%   generic entity_id references (CHECK that the value is a ULID). The only
@@ -66,10 +73,14 @@ erDiagram
     APP_USER ||--o{ COMPANY_AUDIT_LOG : "acts (no action)"
 
     %% ---------------------------------------------------------------- Contract
-    CONTRACT |o--o{ CONTRACT : "is parent of subcontract (restrict)"
     COMPANY |o--o{ CONTRACT : "created (restrict)"
     COMPANY_USER |o--o{ CONTRACT : "archived (set null)"
     CONTRACT ||--o{ CONTRACT_PARTY : "has parties (cascade)"
+    COMPANY ||--o{ CONTRACT_GROUP : "groups its contracts (cascade)"
+    CONTRACT_GROUP ||--o{ CONTRACT_GROUP_MEMBER : "holds (cascade, with company_id)"
+    CONTRACT ||--o{ CONTRACT_GROUP_MEMBER : "is grouped in (cascade)"
+    COMPANY_USER ||--o{ CONTRACT_GROUP : "created (no action, with company_id)"
+    COMPANY_USER ||--o{ CONTRACT_GROUP_MEMBER : "added (no action, with company_id)"
     COMPANY ||--o{ CONTRACT_PARTY : "participates as (cascade)"
     CONTRACT_PARTY ||--o{ CONTRACT_PARTY_INVITATION : "invites another company from (cascade, composite with company)"
     COMPANY ||--o{ CONTRACT_PARTY_INVITATION : "is invited (cascade)"
@@ -355,10 +366,7 @@ erDiagram
     %% Contract -----------------------------------------------------------------
     %% UNIQUE UQ_4eb2644094e921caea38a4fe908 (reference_number)
     %% No owning-company column: ownership and visibility come from CONTRACT_PARTY.
-    %% A subcontract is a separate contract whose parent is a main contract.
-    %% CHECK ck_contract_not_own_parent (parent_contract_id <> id)
-    %% TRIGGER contract_parent_rules: the parent must be a main contract (one
-    %%   level, so no cycles) and parent_contract_id can't change after insert.
+    %% Related contracts are grouped per company in CONTRACT_GROUP.
     %% When a contract completed is its CONTRACT_STATUS_HISTORY entry.
     CONTRACT {
         varchar(26) id PK
@@ -367,7 +375,6 @@ erDiagram
         text description "nullable"
         enum contract_type "service | supply | epc | maintenance"
         enum status "draft | active | suspended | defects_liability | completed"
-        varchar(26) parent_contract_id FK "nullable; the main contract of a subcontract, fixed"
         bigint original_value_minor
         bigint current_value_minor
         char(3) currency_code
@@ -387,13 +394,35 @@ erDiagram
         timestamptz deleted_at "nullable, archived (soft delete)"
         varchar(26) deleted_by_company_user_id FK "nullable"
     }
+    %% A company's own grouping of the contracts it is party to; private to it.
+    %% UNIQUE uq_contract_group_company_name (company_id, lower(name))
+    %% UNIQUE uq_contract_group_id_company (id, company_id), target of composite FKs
+    %% CHECK ck_contract_group_name (btrim(name) <> '')
+    CONTRACT_GROUP {
+        varchar(26) id PK
+        varchar(26) company_id FK
+        varchar(120) name
+        text description "nullable"
+        varchar(26) created_by_id FK "company_user, same company"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    %% A contract is in at most one group per company.
+    %% UNIQUE uq_contract_group_member_company_contract (company_id, contract_id)
+    %% TRIGGER contract_group_member_rules: the company must be a party to it.
+    CONTRACT_GROUP_MEMBER {
+        varchar(26) id PK
+        varchar(26) company_id FK
+        varchar(26) group_id FK "with company_id: the company's own group"
+        varchar(26) contract_id FK
+        varchar(26) added_by_id FK "company_user, same company"
+        timestamptz created_at
+        timestamptz updated_at
+    }
     %% UNIQUE uq_contract_party_id_company (id, company_id), target of composite FKs
     %% UNIQUE uq_contract_party_contract_company (contract_id, company_id)
     %% UNIQUE uq_contract_party_one_awarding (contract_id) WHERE party_type = awarding
     %% UNIQUE uq_contract_party_one_awarded (contract_id) WHERE party_type = awarded
-    %% TRIGGER contract_party_rules: on a subcontract, the awarding party is the
-    %%   main contract's awarded party, and the main contract's awarding party
-    %%   (the client) can't be a party.
     %% A contract is between two companies: the awarding and the awarded party.
     CONTRACT_PARTY {
         varchar(26) id PK

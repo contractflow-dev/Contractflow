@@ -1,9 +1,7 @@
 
 /**
  * A company's classification on one contract: the party that awarded it or
- * the party it was awarded to. On a main contract the client is AWARDING and
- * the contractor AWARDED; on a subcontract the main contractor is AWARDING
- * and the subcontractor AWARDED. A contract has at most one AWARDING party.
+ * the party it was awarded to. A contract has at most one AWARDING party.
  */
 export enum EPartyType {
   AWARDING = 'awarding',
@@ -59,29 +57,9 @@ export const CONTRACT_ROLES: readonly ContractRole[] = [
 
 /**
  * Which role set a party uses: the client roles for the AWARDING party, the
- * contractor roles for the AWARDED party. The role names keep their client
- * and contractor wording on subcontracts too.
+ * contractor roles for the AWARDED party.
  */
 export type ContractRoleSide = 'client' | 'contractor';
-
-/**
- * How a contract role reads on screen. On a subcontract the main contractor
- * holds the awarding-side roles and the subcontractor the awarded-side ones,
- * so the client and contractor wording becomes main contractor and
- * subcontractor. Display only: the stored value is unchanged.
- */
-const SUBCONTRACT_ROLE_LABELS: Readonly<Record<string, string>> = {
-    [EClientContractRole.CLIENT_PROJECT_MANAGER]: 'Main Contractor Project Manager',
-    [EClientContractRole.CLIENT_SITE_ENGINEER]: 'Main Contractor Site Engineer',
-    [EContractorContractRole.CONTRACTOR_PROJECT_LEAD]: 'Subcontractor Project Lead',
-    [EContractorContractRole.CONTRACTOR_SITE_SUPERVISOR]:
-        'Subcontractor Site Supervisor',
-};
-
-/** A contract role's label on a main contract or a subcontract. */
-export function contractRoleLabel(role: string, isSubcontract: boolean): string {
-    return (isSubcontract && SUBCONTRACT_ROLE_LABELS[role]) || role;
-}
 
 /** The role set of a party type. */
 export function contractRoleSide(partyType: EPartyType): ContractRoleSide {

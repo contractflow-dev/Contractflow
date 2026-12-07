@@ -35,7 +35,6 @@ const contract: Contract = {
   description: null,
   contractType: Object.values(EContractType)[0],
   status: EContractStatus.ACTIVE,
-  parentContractId: null,
   lifecycleTemplateVersionId: null,
   originalValueMinor: "100",
   currentValueMinor: "100",

@@ -28,7 +28,7 @@ import {
   DECISION_LABEL,
   SUBMISSION_TYPE_LABEL,
   actorLabel,
-  projectRoleNames,
+  PROJECT_ROLE_NAMES,
 } from "./project-rules";
 import type { ProjectContext } from "./project-ui";
 
@@ -269,7 +269,7 @@ export function SubmissionHistory({
                 {actorLabel(
                   submission.submittedById,
                   project.viewerMembershipId,
-                  projectRoleNames(project.contract).lead,
+                  PROJECT_ROLE_NAMES.lead,
                 )}{" "}
                 ·{" "}
                 <time dateTime={submission.submittedAt}>
@@ -316,7 +316,7 @@ export function SubmissionHistory({
               />
             ) : (
               <p className="rounded-xl border border-dashed p-3 text-sm text-muted-foreground">
-                Waiting for the {projectRoleNames(project.contract).planner}
+                Waiting for the {PROJECT_ROLE_NAMES.planner}
                 &apos;s decision.
               </p>
             )}
@@ -360,7 +360,7 @@ function DecisionRecord({
           {actorLabel(
             decision.decidedById,
             project.viewerMembershipId,
-            projectRoleNames(project.contract).planner,
+            PROJECT_ROLE_NAMES.planner,
           )}{" "}
           ·{" "}
           <time dateTime={decision.decidedAt}>

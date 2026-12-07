@@ -63,7 +63,7 @@ import {
   INCIDENT_TYPE,
   SEVERITY,
   incidentNextStep,
-  incidentSides,
+  INCIDENT_SIDES,
   isoToLocalDateTime,
   localDateTimeToIso,
   type IncidentContext,
@@ -108,10 +108,10 @@ export function HseIncidents({
 }: {
   incidents: IncidentContext;
 }) {
-  const { companyId, contractId, contract, permissions, workspace } = context;
+  const { companyId, contractId, permissions, workspace } = context;
   const router = useRouter();
   const timeZone = useUserTimeZone();
-  const sides = incidentSides(contract);
+  const sides = INCIDENT_SIDES;
   const pagination = usePagination(20);
   const [status, setStatus] = useState<EHseIncidentStatus | "">("");
   const [severity, setSeverity] = useState<EHseSeverity | "">("");

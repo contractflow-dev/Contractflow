@@ -918,7 +918,6 @@ export function ContractDetail({
               companyId={companyId}
               contractId={contractId}
               canAssignRoles={access.roles === true}
-              isSubcontract={Boolean(contract.parentContractId)}
             />
           )}
           <ContractWorkspaceManagement
@@ -979,7 +978,6 @@ export function ContractDetail({
               companyId={companyId}
               contractId={contractId}
               contractLabel={`${contract.referenceNumber} · ${contract.title}`}
-              isSubcontract={Boolean(contract.parentContractId)}
               initialWorkspace={rolesWorkspace ?? undefined}
               target={target}
             />

@@ -1,10 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  contractRoleLabel,
-  EContractStatus,
-} from "@contractflow/contracts-schema";
+import { EContractStatus } from "@contractflow/contracts-schema";
 import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button, buttonVariants } from "@workspace/ui/components/button";
@@ -267,11 +264,7 @@ function MyContractCard({ contract }: { contract: ContractListItem }) {
                   variant="outline"
                   className="h-auto whitespace-normal py-0.5 text-left"
                 >
-                  {contractRoleLabel(
-                    assignment.role,
-                    Boolean(contract.parentContractId),
-                  )}{" "}
-                  · {humanizeEnumValue(assignment.workspace)}
+                  {assignment.role} · {humanizeEnumValue(assignment.workspace)}
                   {assignment.isWorkspaceAdmin ? " · Workspace admin" : ""}
                 </Badge>
               </li>

@@ -94,7 +94,6 @@ function finance(side: "issuer" | "certifier"): FinanceContext {
     contractId: "contract-1",
     contract: {
       ...contract,
-      parentContractId: null,
       paymentTermsDays: 30,
       retentionRateBps: 500,
       advancePaymentRateBps: 1000,

@@ -57,7 +57,7 @@ import {
   correctiveActionButtons,
   incidentActions,
   incidentNextStep,
-  incidentSides,
+  INCIDENT_SIDES,
   type IncidentContext,
 } from "./incident-rules";
 
@@ -156,10 +156,10 @@ export function IncidentDetail({
   incidents: IncidentContext;
   incidentId: string;
 }) {
-  const { companyId, contractId, contract, permissions, workspace } = context;
+  const { companyId, contractId, permissions, workspace } = context;
   const scope = { companyId, contractId, incidentId };
   const timeZone = useUserTimeZone();
-  const sides = incidentSides(contract);
+  const sides = INCIDENT_SIDES;
   const query = useGetIncidentQuery(scope);
   const [actOnIncident] = useActOnIncidentMutation();
   const [actOnAction] = useActOnCorrectiveActionMutation();

@@ -15,7 +15,6 @@ describe('ContractService', () => {
     description: null,
     contractType: 'service',
     status: 'draft',
-    parentContractId: null,
     originalValueMinor: '125000',
     currentValueMinor: '125000',
     currencyCode: 'NGN',
@@ -578,57 +577,5 @@ describe('ContractService', () => {
 
     expect(roleAssignments.findActiveRolesForContracts).not.toHaveBeenCalled();
     expect(result.data[0].myRoles).toEqual([]);
-  });
-  describe('retired subcontracts', () => {
-    const main = {
-      ...contractRecord,
-      id: 'main-1',
-      referenceNumber: 'MAIN-001',
-      title: 'Main works',
-      status: 'active',
-      parentContractId: null,
-    };
-    /** Created as a subcontract before they were retired. */
-    const former = {
-      ...contractRecord,
-      id: 'sub-1',
-      referenceNumber: 'SUB-001',
-      title: 'Piling',
-      parentContractId: 'main-1',
-    };
-
-    it('lists a former subcontract as an ordinary contract', async () => {
-      contracts.searchPage.mockResolvedValue({
-        items: [former, main],
-        total: 2,
-      });
-
-      const result = await service.list('u', 'co-1', { page: 1, limit: 10 });
-
-      for (const row of result.data) {
-        expect(row).toMatchObject({
-          parentContractId: null,
-          parentContract: null,
-        });
-      }
-    });
-
-    it('shows no parent or subcontracts on detail', async () => {
-      for (const record of [main, former]) {
-        access.authorizeContractOversight.mockResolvedValue({
-          scope: { contractId: record.id, companyId: 'co-1' },
-          basis: 'assignment',
-          party,
-          contract: record,
-          companyUserId: 'cu-1',
-        });
-
-        const result = await service.get('u', 'co-1', record.id);
-
-        expect(result.contract.parentContractId).toBeNull();
-        expect(result.parentContract).toBeNull();
-        expect(result.subcontracts).toEqual([]);
-      }
-    });
   });
 });

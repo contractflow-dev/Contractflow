@@ -30,7 +30,7 @@ import { contractWorkspaceHref } from "../contract-workspaces";
 import { InvoiceSheet } from "./invoice-form";
 import {
   INVOICE_STATUS,
-  financeSides,
+  FINANCE_SIDES,
   invoiceNextStep,
   invoiceTypeLabel,
   type FinanceContext,
@@ -58,9 +58,9 @@ export function InvoiceStatus({
  * one, newest first. The contractor's finance role drafts them.
  */
 export function FinanceInvoices({ finance }: { finance: FinanceContext }) {
-  const { companyId, contractId, contract, permissions } = finance;
+  const { companyId, contractId, permissions } = finance;
   const router = useRouter();
-  const sides = financeSides(contract);
+  const sides = FINANCE_SIDES;
   const pagination = usePagination(20);
   const [status, setStatus] = useState<EInvoiceStatus | "">("");
   const [search, setSearch] = useState("");

@@ -817,9 +817,6 @@ describe('Contract visibility (PostgreSQL)', () => {
         canTransition: false,
         canRestore: false,
         canInviteParties: false,
-        invitesSubcontractors: false,
-        // Subcontracts are retired.
-        canCreateSubcontract: false,
       });
     });
 
@@ -1337,8 +1334,6 @@ describe('Contract visibility (PostgreSQL)', () => {
         canTransition: false,
         canRestore: false,
         canInviteParties: true,
-        invitesSubcontractors: false,
-        canCreateSubcontract: false,
       });
       const roles = await getContract(
         '/role-management',

@@ -47,7 +47,7 @@ import {
   DOCUMENT_TYPES_LABEL,
   documentFileProblem,
 } from "../document-files";
-import { projectRoleNames } from "./project-rules";
+import { PROJECT_ROLE_NAMES } from "./project-rules";
 import { Prose, type ProjectContext } from "./project-ui";
 
 /**
@@ -96,7 +96,7 @@ export function MilestoneSubmissionForm({
 }) {
   const { companyId, contractId } = project;
   const outstandingOnly = openItems.length > 0;
-  const { planner } = projectRoleNames(project.contract);
+  const { planner } = PROJECT_ROLE_NAMES;
   const documents = useGetContractDocumentsQuery({
     companyId,
     contractId,

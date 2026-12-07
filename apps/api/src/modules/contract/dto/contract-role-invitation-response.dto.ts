@@ -43,8 +43,6 @@ export class ContractRoleInvitationResponseDto {
 
 export interface ContractRoleInvitationPreviewDto {
   contractTitle: string;
-  /** Always false: subcontracts are retired. Kept for older web apps. */
-  isSubcontract: boolean;
   companyName: string;
   email: string;
   role: ContractRole;

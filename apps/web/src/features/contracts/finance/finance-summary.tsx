@@ -17,7 +17,7 @@ import { formatCalendarDate, formatMoneyMinor } from "@/lib/format";
 import { useGetFinanceSummaryQuery } from "@/services/invoicesApi";
 import { contractWorkspaceHref } from "../contract-workspaces";
 import { Detail, ProjectStatusNotice } from "../project/project-ui";
-import { financeSides, type FinanceContext } from "./invoice-rules";
+import { FINANCE_SIDES, type FinanceContext } from "./invoice-rules";
 
 const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -42,7 +42,7 @@ function paymentsLink(awaitingApproval: number, awaitingReceipt: number) {
  */
 export function FinanceSummaryCard({ finance }: { finance: FinanceContext }) {
   const { companyId, contractId, contract, permissions } = finance;
-  const sides = financeSides(contract);
+  const sides = FINANCE_SIDES;
   const summary = useGetFinanceSummaryQuery({ companyId, contractId });
   const data = summary.currentData;
   const money = (amount: string) =>

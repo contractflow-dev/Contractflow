@@ -53,7 +53,7 @@ import {
 import type { InvoiceDetail } from "@/services/invoicesApi";
 import { FormSheet, ProjectStatusNotice } from "../project/project-ui";
 import { invoiceHref } from "./finance-invoices";
-import { financeSides, type FinanceContext } from "./invoice-rules";
+import { FINANCE_SIDES, type FinanceContext } from "./invoice-rules";
 import {
   PAYMENT_METHOD,
   PAYMENT_STATUS,
@@ -98,7 +98,7 @@ export function contractToday(timeZone: string | null | undefined): string {
  */
 export function FinancePayments({ finance }: { finance: FinanceContext }) {
   const { permissions } = finance;
-  const sides = financeSides(finance.contract);
+  const sides = FINANCE_SIDES;
   const [status, setStatus] = useState<EPaymentStatus | "">("");
   return (
     <div className="space-y-4">
@@ -127,7 +127,7 @@ export function InvoicePayments({
   invoice: InvoiceDetail;
 }) {
   const { companyId, contractId, permissions } = finance;
-  const sides = financeSides(finance.contract);
+  const sides = FINANCE_SIDES;
   const [recording, setRecording] = useState(false);
   // Every payment of the invoice, to work out what is left to pay.
   const all = useGetPaymentsQuery({
@@ -202,7 +202,7 @@ function PaymentTable({
   emptyText?: string;
 }) {
   const { companyId, contractId, permissions, viewerMembershipId } = finance;
-  const sides = financeSides(finance.contract);
+  const sides = FINANCE_SIDES;
   const pagination = usePagination(20);
   const [step, setStep] = useState<{
     payment: Payment;
@@ -471,7 +471,7 @@ function PaymentStepDialog({
   onClose: () => void;
 }) {
   const text = STEP_TEXT[kind];
-  const sides = financeSides(finance.contract);
+  const sides = FINANCE_SIDES;
   const [act, state] = useActOnPaymentMutation();
   const [reason, setReason] = useState("");
   const [missing, setMissing] = useState(false);
@@ -642,7 +642,7 @@ function PaymentForm({
         <SheetDescription>
           {formatMoneyMinor(left.toString(), currency)} is not yet covered by a
           payment. A Finance Director other than you approves it before the{" "}
-          {financeSides(finance.contract).issuer} sees it.
+          {FINANCE_SIDES.issuer} sees it.
         </SheetDescription>
       </SheetHeader>
       <div className="flex-1 space-y-6 p-4">

@@ -6,7 +6,6 @@ import {
   EHseInspectionType,
   EHseOverallResult,
   EPartyType,
-  type Contract,
 } from "@contractflow/contracts-schema";
 import type { StatusTone } from "@/components/status-badge/status-badge";
 import type { HseCorrectiveAction } from "@/services/incidentsApi";
@@ -17,7 +16,7 @@ import type {
 } from "@/services/inspectionsApi";
 import { contractWorkspaceHref } from "../contract-workspaces";
 import {
-  incidentSides,
+  INCIDENT_SIDES,
   localDateTimeToIso,
   type IncidentPermissions,
 } from "./incident-rules";
@@ -76,13 +75,11 @@ export const RISK_LEVEL: Record<EHseInspectionRiskLevel, string> = {
 /** Which side ran it, in the contract's words. */
 export function inspectionSide(
   inspection: Pick<HseInspection, "partyType">,
-  contract: Pick<Contract, "parentContractId">,
 ): string {
-  const sides = incidentSides(contract);
   const side =
     inspection.partyType === EPartyType.AWARDED
-      ? sides.contractor
-      : sides.client;
+      ? INCIDENT_SIDES.contractor
+      : INCIDENT_SIDES.client;
   return side.charAt(0).toUpperCase() + side.slice(1);
 }
 

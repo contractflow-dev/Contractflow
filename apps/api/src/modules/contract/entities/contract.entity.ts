@@ -1,5 +1,4 @@
 import {
-  Check,
   Column,
   Entity,
   JoinColumn,
@@ -16,10 +15,6 @@ import { Company } from '../../identity/entities/company.entity';
 import { CompanyUser } from '../../identity/entities/company-user.entity';
 
 @Entity('contract')
-@Check(
-  'ck_contract_not_own_parent',
-  '"parent_contract_id" IS NULL OR "parent_contract_id" <> "id"',
-)
 export class Contract extends BaseCustomEntity implements IContractEntity {
   @Column({
     name: 'reference_number',
@@ -40,25 +35,6 @@ export class Contract extends BaseCustomEntity implements IContractEntity {
 
   @Column({ name: 'status', type: 'enum', enum: EContractStatus })
   status!: EContractStatus;
-
-  @Column({
-    name: 'parent_contract_id',
-    type: 'varchar',
-    length: 26,
-    nullable: true,
-  })
-  /**
-   * The main contract of a subcontract; null for a main contract. Fixed at
-   * creation, and always a main contract (trigger contract_parent_rules).
-   */
-  parentContractId!: string | null;
-  @ManyToOne(() => Contract, { onDelete: 'RESTRICT', nullable: true })
-  @JoinColumn({
-    name: 'parent_contract_id',
-    referencedColumnName: 'id',
-    foreignKeyConstraintName: 'FK_f47cfaeabefd9d42a9aae56a488',
-  })
-  parentContract!: Contract | null;
 
   // node-postgres returns `bigint` columns as decimal strings (MinorAmount).
   @Column({ name: 'original_value_minor', type: 'bigint' })

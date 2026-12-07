@@ -44,7 +44,7 @@ import { DOCUMENT_CATEGORY_LABELS } from "../document-files";
 import { FormSheet } from "../project/project-ui";
 import {
   emptyInvoiceValues,
-  financeSides,
+  FINANCE_SIDES,
   invoiceValues,
   isInvoiceAttachment,
   toInvoiceRequest,
@@ -108,7 +108,7 @@ function InvoiceForm({
   const id = useId();
   const { companyId, contractId, contract } = finance;
   const currency = contract.currencyCode;
-  const sides = financeSides(contract);
+  const sides = FINANCE_SIDES;
   const [values, setValues] = useState<InvoiceFormValues>(() =>
     invoice
       ? invoiceValues(invoice)

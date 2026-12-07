@@ -11,7 +11,7 @@ import type { BillableMilestone } from "@/services/invoicesApi";
 import {
   emptyInvoiceValues,
   financePermissions,
-  financeSides,
+  FINANCE_SIDES,
   invoiceActions,
   invoiceNextStep,
   toInvoiceRequest,
@@ -126,16 +126,10 @@ describe("invoice steps", () => {
     ).toBe(false);
   });
 
-  it("names the sides of a subcontract", () => {
-    expect(financeSides({ parentContractId: null })).toEqual({
-      issuer: "contractor",
-      payer: "client",
-    });
-    const sub = financeSides({ parentContractId: "parent" });
-    expect(sub).toEqual({ issuer: "subcontractor", payer: "main contractor" });
-    expect(invoiceNextStep({ status: EInvoiceStatus.SUBMITTED }, sub)).toBe(
-      "The main contractor's finance team certifies or rejects it",
-    );
+  it("names the sides contractor and client", () => {
+    expect(
+      invoiceNextStep({ status: EInvoiceStatus.SUBMITTED }, FINANCE_SIDES),
+    ).toBe("The client's finance team certifies or rejects it");
   });
 });
 

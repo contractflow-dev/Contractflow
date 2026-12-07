@@ -126,18 +126,6 @@ const historyToStatus: Record<EContractStatus, EToStatus> = {
   [EContractStatus.COMPLETED]: EToStatus.COMPLETED,
 };
 
-/**
- * Subcontracts are retired: contract groups replace them. Older web apps
- * still send `parentContractId: null`, which is accepted.
- */
-function refuseParentContract(parentContractId: string | null | undefined) {
-  if (parentContractId !== undefined && parentContractId !== null) {
-    throw new BadRequestException(
-      'Subcontracts are no longer supported. Create the contract on its own and put related contracts in a contract group.',
-    );
-  }
-}
-
 function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
@@ -226,10 +214,6 @@ export class ContractLifecycleService {
         canRestore: isCreatorAdmin && Boolean(contract.deletedAt),
         // The creating company's administrator sends party invitations.
         canInviteParties: isCreatorAdmin && !contract.deletedAt,
-        // Subcontracts are retired; contract groups replace them. Kept in
-        // the response until web apps that read them are gone.
-        invitesSubcontractors: false,
-        canCreateSubcontract: false,
       };
     });
   }
@@ -258,7 +242,6 @@ export class ContractLifecycleService {
         'The company creating a contract is its awarding party.',
       );
     }
-    refuseParentContract(dto.parentContractId);
     try {
       return await this.unitOfWork.execute(async (context) => {
         const actor = await this.requireCompanyAdmin(
@@ -278,7 +261,6 @@ export class ContractLifecycleService {
           description: dto.description?.trim() || null,
           contractType: dto.contractType,
           status: EContractStatus.DRAFT,
-          parentContractId: null,
           originalValueMinor: dto.originalValueMinor,
           currentValueMinor: dto.originalValueMinor,
           currencyCode: dto.currencyCode,
@@ -379,7 +361,6 @@ export class ContractLifecycleService {
       if (dto.contractType !== undefined) {
         contract.contractType = dto.contractType;
       }
-      refuseParentContract(dto.parentContractId);
       if (dto.originalValueMinor !== undefined) {
         contract.originalValueMinor = dto.originalValueMinor;
         if (contract.status === EContractStatus.DRAFT) {
@@ -792,8 +773,6 @@ export class ContractLifecycleService {
         pendingRoleInvitationCount,
         pendingPartyInvitationCount,
         otherPartyCount,
-        // Subcontracts are retired; kept in the response for older web apps.
-        subcontractCount: 0,
       };
     });
   }

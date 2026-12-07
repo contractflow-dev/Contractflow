@@ -24,19 +24,16 @@ import {
 
 /**
  * Invites another company to be a party to this contract. This is not a
- * company team invitation: nobody joins the inviting company. On a
- * subcontract, the invited company is the subcontractor.
+ * company team invitation: nobody joins the inviting company.
  */
 export function InviteCompanyDialog({
   companyId,
   contract,
-  subcontract = false,
   open,
   onOpenChange,
 }: {
   companyId: string;
   contract: Pick<Contract, "id" | "referenceNumber" | "title">;
-  subcontract?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -48,7 +45,6 @@ export function InviteCompanyDialog({
           <InviteCompanyForm
             companyId={companyId}
             contract={contract}
-            subcontract={subcontract}
             onDone={() => onOpenChange(false)}
           />
         ) : null}
@@ -60,12 +56,10 @@ export function InviteCompanyDialog({
 function InviteCompanyForm({
   companyId,
   contract,
-  subcontract,
   onDone,
 }: {
   companyId: string;
   contract: Pick<Contract, "id" | "referenceNumber" | "title">;
-  subcontract: boolean;
   onDone: () => void;
 }) {
   const [email, setEmail] = useState("");
@@ -104,13 +98,11 @@ function InviteCompanyForm({
     <form
       noValidate
       onSubmit={(event) => void submit(event)}
-      aria-label={subcontract ? "Invite a subcontractor" : "Invite a company"}
+      aria-label="Invite a company"
       className="space-y-5"
     >
       <DialogHeader className="pe-8">
-        <DialogTitle>
-          {subcontract ? "Invite a subcontractor" : "Invite a company"}
-        </DialogTitle>
+        <DialogTitle>Invite a company</DialogTitle>
         <DialogDescription>
           Invite an active, verified company to join {contract.referenceNumber}{" "}
           · {contract.title}, using the email address on its company profile.
@@ -140,8 +132,7 @@ function InviteCompanyForm({
         </FormField>
         <p className="text-sm text-muted-foreground">
           The company joins this contract as the{" "}
-          <span className="font-medium text-foreground">awarded</span> party
-          {subcontract ? ": the subcontractor." : "."}
+          <span className="font-medium text-foreground">awarded</span> party.
         </p>
       </div>
 
