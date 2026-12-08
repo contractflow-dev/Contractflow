@@ -265,6 +265,35 @@ Merge this only after Stage 2's web app is deployed everywhere.
   `incidentSides` and the Project role names.
 - Update the ERDs in `packages/db/docs/`.
 
+## Adding many contracts at once
+
+*Built 7 December 2026, after stage 2.*
+
+Company Administrators add several contracts to a group together, in two
+places:
+
+- **Contract register:** tick contracts, then "Add to group". The archived
+  view has no ticks. The selection belongs to the page on screen: another
+  page, search, filter or sort clears it.
+- **A group's page:** "Add Contracts" opens a picker with search and
+  pages. Contracts already in the group show ticked and locked (checked
+  against the group's first 100; adding one of the rest again changes
+  nothing). Choices are kept across pages.
+
+Both hand the contracts to one dialog, which:
+
+- sends one `PUT /contract/group` per contract, four at a time. No bulk
+  endpoint, so contract IDs stay in the `X-Contract-Id` header as the
+  engineering rules require, and the API checks every contract on its own;
+- warns that a contract already in another of the company's groups moves;
+- refreshes the group data once, after the whole batch;
+- lists any contract that couldn't be added, with the API's reason. The
+  others stay added: there is no all-or-nothing.
+
+The shared `DataTable` takes an optional `selection`: a checkbox per row
+and card, one for the page (partly ticked when some are), and rows that
+can be shown ticked but locked.
+
 ## Risks
 
 - **Financial data read across modules.** The totals must come from the financial

@@ -249,7 +249,8 @@ describe("contract register table", () => {
 
   it("right-aligns money in tabular figures", () => {
     setup();
-    const value = within(table()).getAllByRole("cell")[2];
+    // The first cell is the row's checkbox, for administrators.
+    const value = within(table()).getAllByRole("cell")[3];
     expect(value.className).toContain("text-end");
     expect(value.className).toContain("tabular-nums");
   });

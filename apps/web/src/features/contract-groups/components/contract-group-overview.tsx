@@ -9,7 +9,6 @@ import { Button } from "@workspace/ui/components/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -36,6 +35,9 @@ import {
 } from "@/services/contractGroupsApi";
 import { contractSectionHref } from "@/features/contracts/contract-sections";
 import { CONTRACT_GROUPS_PATH } from "../contract-group-paths";
+import type { BatchContract } from "../assign-in-batches";
+import { AddContractsDialog } from "./add-contracts-dialog";
+import { AddToGroupDialog } from "./add-to-group-dialog";
 import { ContractGroupDialog } from "./contract-group-dialog";
 
 /** How the company's side of a contract reads. */
@@ -210,7 +212,10 @@ export function ContractGroupOverview({
         )}
       </section>
 
-      <GroupContracts companyId={companyId} groupId={groupId} />
+      <GroupContracts
+        companyId={companyId}
+        group={{ id: group.id, name: group.name }}
+      />
 
       <ContractGroupDialog
         companyId={companyId}
@@ -346,11 +351,14 @@ function Figure({ label, children }: { label: string; children: ReactNode }) {
 
 function GroupContracts({
   companyId,
-  groupId,
+  group,
 }: {
   companyId: string;
-  groupId: string;
+  group: { id: string; name: string };
 }) {
+  const groupId = group.id;
+  const [picking, setPicking] = useState(false);
+  const [toAdd, setToAdd] = useState<BatchContract[]>([]);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(DEFAULT_PAGE_LIMIT);
   const { currentData, error, isFetching, isLoading, refetch } =
@@ -395,6 +403,11 @@ function GroupContracts({
     <ListCard
       title="Contracts in this group"
       description="Paid out on contracts you award; received on contracts awarded to you."
+      action={
+        <Button type="button" onClick={() => setPicking(true)}>
+          Add Contracts
+        </Button>
+      }
     >
       <DataTable
         label="Contracts in this group"
@@ -440,7 +453,7 @@ function GroupContracts({
         empty={
           <DataTableEmpty
             title="No contracts in this group"
-            description="Open a contract and choose this group on its overview. Contracts you hold no role on don’t appear here."
+            description="Use Add Contracts to choose them, or choose this group on a contract’s overview."
           />
         }
         pagination={
@@ -457,6 +470,26 @@ function GroupContracts({
               }
             : undefined
         }
+      />
+
+      <AddContractsDialog
+        companyId={companyId}
+        group={group}
+        open={picking}
+        onOpenChange={setPicking}
+        onChoose={(contracts) => {
+          setPicking(false);
+          setToAdd(contracts);
+        }}
+      />
+      <AddToGroupDialog
+        companyId={companyId}
+        contracts={toAdd}
+        group={group}
+        open={toAdd.length > 0}
+        onOpenChange={(open) => {
+          if (!open) setToAdd([]);
+        }}
       />
     </ListCard>
   );

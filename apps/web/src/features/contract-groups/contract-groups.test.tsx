@@ -50,6 +50,39 @@ vi.mock("@/services/contractGroupsApi", () => ({
   useAssignContractGroupMutation: () => mutation(mocks.assign),
   useUnassignContractGroupMutation: () => mutation(mocks.unassign),
 }));
+// Covered by their own tests.
+vi.mock("./components/add-contracts-dialog", () => ({
+  AddContractsDialog: ({
+    open,
+    onChoose,
+  }: {
+    open: boolean;
+    onChoose: (contracts: Array<{ id: string }>) => void;
+  }) =>
+    open ? (
+      <div role="dialog" aria-label="Pick contracts">
+        <button type="button" onClick={() => onChoose([{ id: "c-9" }])}>
+          Pick one
+        </button>
+      </div>
+    ) : null,
+}));
+vi.mock("./components/add-to-group-dialog", () => ({
+  AddToGroupDialog: ({
+    open,
+    group,
+    contracts,
+  }: {
+    open: boolean;
+    group?: { name: string };
+    contracts: Array<{ id: string }>;
+  }) =>
+    open ? (
+      <div role="dialog" aria-label="Confirm adding">
+        {group?.name}: {contracts.map(({ id }) => id).join(", ")}
+      </div>
+    ) : null,
+}));
 vi.mock("@/lib/notify", () => ({
   notifySuccess: vi.fn(),
   notifyError: vi.fn(),
@@ -246,6 +279,29 @@ describe("contract group overview", () => {
     );
     expect(within(received).getByText(/4,000\.00/)).toBeTruthy();
     expect(screen.getByText(/2 active/)).toBeTruthy();
+  });
+
+  it("adds contracts from the group page, to this group", async () => {
+    const user = userEvent.setup({ delay: null });
+    render(
+      <ContractGroupOverview
+        companyId="company-1"
+        groupId={group().id}
+        canManage
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Add Contracts" }));
+    await user.click(
+      within(screen.getByRole("dialog", { name: "Pick contracts" })).getByRole(
+        "button",
+        { name: "Pick one" },
+      ),
+    );
+    expect(screen.queryByRole("dialog", { name: "Pick contracts" })).toBeNull();
+    expect(
+      screen.getByRole("dialog", { name: "Confirm adding" }).textContent,
+    ).toBe("Lagos programme: c-9");
   });
 
   it("lists the group's contracts with the company's side", () => {

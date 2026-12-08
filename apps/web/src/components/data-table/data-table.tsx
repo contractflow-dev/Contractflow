@@ -9,6 +9,7 @@ import {
 } from "@remixicon/react";
 import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Button, buttonVariants } from "@workspace/ui/components/button";
+import { Checkbox } from "@workspace/ui/components/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -276,6 +277,24 @@ export interface DataTableColumn<TRow> {
   className?: string;
 }
 
+/**
+ * Ticking rows to act on them together. The screen using the table holds
+ * the selection (by row key) and decides when to clear it, for example when
+ * the page or filters change.
+ */
+export interface DataTableSelection<TRow> {
+  /** Keys of the ticked rows. */
+  selected: ReadonlySet<string>;
+  onChange: (selected: Set<string>) => void;
+  /** Names a row's checkbox for assistive technology, such as "Select CF-001". */
+  rowLabel: (row: TRow) => string;
+  /**
+   * Rows shown ticked but locked, such as contracts already in the group:
+   * they are never part of `selected`.
+   */
+  isLocked?: (row: TRow) => boolean;
+}
+
 export interface DataTableSort {
   /** The column the rows are sorted by, if it is one of the table's. */
   columnId: string | null;
@@ -303,6 +322,7 @@ export function DataTable<TRow>({
   sort,
   rowActions,
   renderCard,
+  selection,
   isLoading = false,
   loadingLabel,
   skeletonRows,
@@ -326,6 +346,8 @@ export function DataTable<TRow>({
    * example when rows are deep-link targets) and use `hideBelow` instead.
    */
   renderCard?: (row: TRow) => ReactNode;
+  /** Adds a checkbox to every row (and card), and one for the page. */
+  selection?: DataTableSelection<TRow>;
   /** The first load only; refetches keep the current rows. */
   isLoading?: boolean;
   /** Announced while loading, such as "Loading contracts…". */
@@ -346,6 +368,7 @@ export function DataTable<TRow>({
       <DataTableSkeleton
         label={loadingLabel}
         columns={[
+          ...(selection ? [""] : []),
           ...columns.map((column) => column.header),
           ...(rowActions ? [""] : []),
         ]}
@@ -355,13 +378,27 @@ export function DataTable<TRow>({
   }
   if (!rows.length) return <>{empty}</>;
 
+  const pick = selection ? rowPicker(selection, rows, getRowKey) : null;
+
   return (
     <div className="space-y-4">
       {renderCard ? (
         <ul aria-label={label} className="divide-y rounded-xl border md:hidden">
           {rows.map((row) => (
-            <li key={getRowKey(row)} className="space-y-2 p-4">
-              {renderCard(row)}
+            <li
+              key={getRowKey(row)}
+              className={cn("p-4", pick ? "flex gap-3" : "space-y-2")}
+            >
+              {pick ? (
+                <>
+                  <div className="pt-0.5">{pick.checkbox(row)}</div>
+                  <div className="min-w-0 flex-1 space-y-2">
+                    {renderCard(row)}
+                  </div>
+                </>
+              ) : (
+                renderCard(row)
+              )}
             </li>
           ))}
         </ul>
@@ -372,6 +409,9 @@ export function DataTable<TRow>({
       >
         <TableHeader>
           <TableRow className="hover:bg-transparent">
+            {pick ? (
+              <TableHead className="w-10">{pick.pageCheckbox}</TableHead>
+            ) : null}
             {columns.map((column) => {
               const hidden = column.hideBelow
                 ? HIDE_BELOW[column.hideBelow]
@@ -403,7 +443,15 @@ export function DataTable<TRow>({
           {rows.map((row) => {
             const { id, className } = getRowProps?.(row) ?? {};
             return (
-              <TableRow key={getRowKey(row)} id={id} className={className}>
+              <TableRow
+                key={getRowKey(row)}
+                id={id}
+                className={className}
+                data-state={pick?.isTicked(row) ? "selected" : undefined}
+              >
+                {pick ? (
+                  <TableCell className="w-10">{pick.checkbox(row)}</TableCell>
+                ) : null}
                 {columns.map((column) => (
                   <TableCell
                     key={column.id}
@@ -432,4 +480,57 @@ export function DataTable<TRow>({
       {pagination ? <DataPagination {...pagination} /> : null}
     </div>
   );
+}
+
+/** The checkboxes for one page of rows. */
+function rowPicker<TRow>(
+  selection: DataTableSelection<TRow>,
+  rows: readonly TRow[],
+  getRowKey: (row: TRow) => string,
+) {
+  const { selected, onChange, rowLabel, isLocked } = selection;
+  const open = rows.filter((row) => !isLocked?.(row)).map(getRowKey);
+  const tickedOnPage = open.filter((key) => selected.has(key)).length;
+  const allTicked = open.length > 0 && tickedOnPage === open.length;
+
+  const toggle = (key: string, checked: boolean) => {
+    const next = new Set(selected);
+    if (checked) next.add(key);
+    else next.delete(key);
+    onChange(next);
+  };
+  const togglePage = (checked: boolean) => {
+    const next = new Set(selected);
+    for (const key of open) {
+      if (checked) next.add(key);
+      else next.delete(key);
+    }
+    onChange(next);
+  };
+
+  return {
+    isTicked: (row: TRow) =>
+      Boolean(isLocked?.(row)) || selected.has(getRowKey(row)),
+    pageCheckbox: (
+      <Checkbox
+        aria-label="Select every row on this page"
+        checked={allTicked}
+        indeterminate={tickedOnPage > 0 && !allTicked}
+        disabled={open.length === 0}
+        onCheckedChange={(checked) => togglePage(checked === true)}
+      />
+    ),
+    checkbox: (row: TRow) => {
+      const locked = Boolean(isLocked?.(row));
+      const key = getRowKey(row);
+      return (
+        <Checkbox
+          aria-label={rowLabel(row)}
+          checked={locked || selected.has(key)}
+          disabled={locked}
+          onCheckedChange={(checked) => toggle(key, checked === true)}
+        />
+      );
+    },
+  };
 }

@@ -127,6 +127,21 @@ export const contractGroupsApi = api
         invalidatesTags: (_r, error) => changed(error),
       }),
 
+      /**
+       * The same request, for adding many contracts in turn: it refreshes
+       * nothing itself. Call `refreshContractGroups` once the batch ends.
+       */
+      assignContractGroupInBatch: builder.mutation<
+        ContractGroupMembership,
+        OneContract & { groupId: string }
+      >({
+        query: ({ companyId, contractId, groupId }) => ({
+          ...contractRoute(companyId, contractId, "/group"),
+          method: "PUT",
+          body: { groupId },
+        }),
+      }),
+
       unassignContractGroup: builder.mutation<void, OneContract>({
         query: ({ companyId, contractId }) => ({
           ...contractRoute(companyId, contractId, "/group"),
@@ -146,5 +161,10 @@ export const {
   useDeleteContractGroupMutation,
   useGetContractGroupMembershipQuery,
   useAssignContractGroupMutation,
+  useAssignContractGroupInBatchMutation,
   useUnassignContractGroupMutation,
 } = contractGroupsApi;
+
+/** Refreshes every group read, after a batch of changes. */
+export const refreshContractGroups = () =>
+  contractGroupsApi.util.invalidateTags([TAG]);
