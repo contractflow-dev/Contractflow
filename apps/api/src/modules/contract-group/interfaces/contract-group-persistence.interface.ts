@@ -1,6 +1,7 @@
 import type { IPersistencePage } from '../../../common/application/pagination.interface';
 import type { IUnitOfWork } from '../../../common/application/unit-of-work.interface';
 import type { ICompanyScope } from '../../../common/database/repositories/company-scope.interface';
+import type { ICompanyAuditLogWriter } from '../../identity/interface/company-admin-persistence.interface';
 import type { ContractGroupMember } from '../entities/contract-group-member.entity';
 import type { ContractGroup } from '../entities/contract-group.entity';
 
@@ -48,8 +49,15 @@ export interface IContractGroupContext {
       groupId: string,
       addedById: string,
     ): Promise<void>;
+    /** Removes the contract from its group, if it is in one. */
     delete(scope: Scope, contractId: string): Promise<void>;
+    countInGroup(scope: Scope, groupId: string): Promise<number>;
   };
+  /**
+   * The company audit trail, on the same transaction: an entry is kept
+   * exactly when the change it records is. Provided by the identity module.
+   */
+  audit: ICompanyAuditLogWriter;
 }
 
 export type IContractGroupUnitOfWork = IUnitOfWork<IContractGroupContext>;

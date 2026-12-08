@@ -16,14 +16,13 @@ import { Company } from '../entities/company.entity';
 import { CompanyInvitation } from '../entities/company-invitation.entity';
 import { CompanyUser } from '../entities/company-user.entity';
 import { CompanyAuditLog } from '../entities/company-audit-log.entity';
+import { CompanyAuditLogWriter } from './company-audit-log-writer.factory';
 import type {
   ICompanyAdminCompanyWriter,
   ICompanyAdminInvitationWriter,
   ICompanyAdminMemberWriter,
   ICompanyAdminTransactionContext,
   ICompanyAdminUserReader,
-  ICompanyAuditEntry,
-  ICompanyAuditLogWriter,
   IInvitationPerson,
 } from '../interface/company-admin-persistence.interface';
 import type { ICompanyInvitationEntity } from '../interface/company-invitation.interface';
@@ -142,15 +141,6 @@ class CompanyAdminUserReader implements ICompanyAdminUserReader {
     if (!membership?.user) return null;
     const { email, firstName, lastName } = membership.user;
     return { email, firstName, lastName };
-  }
-}
-
-class CompanyAuditLogWriter implements ICompanyAuditLogWriter {
-  constructor(private readonly repository: Repository<CompanyAuditLog>) {}
-
-  async append(entry: ICompanyAuditEntry): Promise<void> {
-    // save, not insert: it runs the entity's @BeforeInsert ULID generation.
-    await this.repository.save(this.repository.create(entry));
   }
 }
 

@@ -150,7 +150,11 @@ export class CompanyAdminService {
     dto: UpdateCompanyMemberRoleRequestDto,
   ): Promise<ICompanyMemberResponseDto> {
     return this.unitOfWork.execute(async (context) => {
-      const { scope } = await this.lockCompanyAdmin(context, userId, companyId);
+      const { scope, membership } = await this.lockCompanyAdmin(
+        context,
+        userId,
+        companyId,
+      );
       const target = await context.members.lockActiveById(scope, membershipId);
 
       if (!target) {
@@ -166,11 +170,31 @@ export class CompanyAdminService {
         );
       }
 
+      const previousRole = target.companyRole;
       target.companyRole = dto.companyRole;
       const saved = await context.members.save(target);
       const user = await context.users.findById(saved.userId);
       if (!user) {
         throw new NotFoundException('Company member user was not found.');
+      }
+      // Only a real change is recorded.
+      if (previousRole !== saved.companyRole) {
+        const name = personName(user) || user.email;
+        await context.auditLogs.append({
+          companyId: scope.companyId,
+          actorCompanyUserId: membership.id,
+          actorUserId: userId,
+          action: 'company.member_role_changed',
+          entityType: 'company_user',
+          entityId: saved.id,
+          summary: `Changed ${name}’s company role from ${previousRole} to ${saved.companyRole}.`,
+          changes: {
+            memberName: name,
+            email: user.email,
+            companyRole: { from: previousRole, to: saved.companyRole },
+          },
+          occurredAt: new Date(),
+        });
       }
       return CompanyMemberResponseDto.fromEntity({ ...saved, user });
     });
@@ -182,7 +206,11 @@ export class CompanyAdminService {
     membershipId: string,
   ): Promise<void> {
     await this.unitOfWork.execute(async (context) => {
-      const { scope } = await this.lockCompanyAdmin(context, userId, companyId);
+      const { scope, membership } = await this.lockCompanyAdmin(
+        context,
+        userId,
+        companyId,
+      );
       const target = await context.members.lockActiveById(scope, membershipId);
 
       if (!target) {
@@ -197,9 +225,27 @@ export class CompanyAdminService {
         );
       }
 
+      const now = new Date();
       target.status = ECompanyUserStatus.INACTIVE;
-      target.leftAt = new Date();
+      target.leftAt = now;
       await context.members.save(target);
+      const user = await context.users.findById(target.userId);
+      const name = user ? personName(user) || user.email : 'A member';
+      await context.auditLogs.append({
+        companyId: scope.companyId,
+        actorCompanyUserId: membership.id,
+        actorUserId: userId,
+        action: 'company.member_removed',
+        entityType: 'company_user',
+        entityId: target.id,
+        summary: `Removed ${name} from the company.`,
+        changes: {
+          memberName: name,
+          email: user?.email ?? null,
+          companyRole: target.companyRole,
+        },
+        occurredAt: now,
+      });
     });
   }
 

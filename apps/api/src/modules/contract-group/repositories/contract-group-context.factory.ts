@@ -1,5 +1,6 @@
 import type { EntityManager } from 'typeorm';
 import type { ITransactionContextFactory } from '../../../common/database/transaction-context.factory.interface';
+import type { ICompanyAuditLogWriterFactory } from '../../identity/repositories/company-audit-log-writer.factory';
 import { ContractGroupMember } from '../entities/contract-group-member.entity';
 import { ContractGroup } from '../entities/contract-group.entity';
 import type {
@@ -20,8 +21,13 @@ function repositoriesFor(manager: EntityManager) {
   };
 }
 
-/** Builds the contract-group repositories on one transaction. */
+/**
+ * Builds the contract-group repositories on one transaction, with the
+ * identity module's audit writer on the same transaction.
+ */
 export class ContractGroupContextFactory implements ITransactionContextFactory<IContractGroupContext> {
+  constructor(private readonly audit: ICompanyAuditLogWriterFactory) {}
+
   create(manager: EntityManager): IContractGroupContext {
     const { groups, members } = repositoriesFor(manager);
     return {
@@ -44,7 +50,9 @@ export class ContractGroupContextFactory implements ITransactionContextFactory<I
         delete: async (scope, contractId) => {
           await members.deleteMany(scope, { contractId });
         },
+        countInGroup: (scope, groupId) => members.count(scope, { groupId }),
       },
+      audit: this.audit.create(manager),
     };
   }
 }

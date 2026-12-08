@@ -29,6 +29,7 @@ import {
   TypeOrmContractGroupReader,
 } from '../../../src/modules/contract-group/repositories/contract-group-context.factory';
 import { ContractGroupService } from '../../../src/modules/contract-group/services/contract-group.service';
+import { CompanyAuditLogWriterFactory } from '../../../src/modules/identity/repositories/company-audit-log-writer.factory';
 import { ContractParty } from '../../../src/modules/contract/entities/contract-party.entity';
 import { ContractRoleAssignment } from '../../../src/modules/contract/entities/contract-role-assignment.entity';
 import { ContractWorkspaceEntity } from '../../../src/modules/contract/entities/contract-workspace.entity';
@@ -60,6 +61,7 @@ import { CompanyScopeService } from '../../../src/modules/identity/services/comp
 import { MailService } from '../../../src/modules/mail/mail.service';
 import { ContractTestFactory } from '../../fixtures/contract-test.factory';
 import { integrationEntities } from '../database/integration-entities';
+import { installPostgresFailureTrigger } from '../database/postgres-failure-trigger';
 import {
   destroyPostgresTestDatabase,
   initializePostgresTestDatabase,
@@ -122,7 +124,7 @@ describe('Contract groups (PostgreSQL)', () => {
           provide: CONTRACT_GROUP_UNIT_OF_WORK,
           useValue: new TypeOrmUnitOfWork(
             dataSource,
-            new ContractGroupContextFactory(),
+            new ContractGroupContextFactory(new CompanyAuditLogWriterFactory()),
           ),
         },
         {
@@ -588,5 +590,76 @@ describe('Contract groups (PostgreSQL)', () => {
     await admin.assign(awardedNgn.id, first.id);
     expect((await admin.unassign(awardedNgn.id)).status).toBe(204);
     expect((await admin.groupOf(awardedNgn.id)).body).toEqual({ group: null });
+  });
+
+  /** The company's audit entries, oldest first. */
+  const auditTrail = async (companyId: string) =>
+    (await dataSource.query(
+      `SELECT "action", "summary", "actor_company_user_id" AS actor
+         FROM "company_audit_log"
+        WHERE "company_id" = $1 AND "action" LIKE 'contract_group.%'
+        ORDER BY "occurred_at", "id"`,
+      [companyId],
+    )) as Array<{ action: string; summary: string; actor: string }>;
+
+  it('records every group change in the company audit trail', async () => {
+    const group = await builderGroup('Lagos');
+    const admin = await as(builderAdmin);
+    await admin.patch(`contract-groups/${group.id}`, { name: 'Lagos site' });
+    await admin.assign(awardedNgn.id, group.id);
+    await admin.unassign(awardedNgn.id);
+    await admin.delete(`contract-groups/${group.id}`);
+
+    const trail = await auditTrail(builder.id);
+    expect(trail.map(({ action }) => action)).toEqual([
+      'contract_group.created',
+      'contract_group.updated',
+      'contract_group.contract_added',
+      'contract_group.contract_removed',
+      'contract_group.deleted',
+    ]);
+    expect(trail.every(({ actor }) => actor === builderAdmin.id)).toBe(true);
+    // Only the acting company's trail.
+    expect(await auditTrail(client.id)).toEqual([]);
+  });
+
+  it('keeps a change only together with its audit entry', async () => {
+    const group = await builderGroup('Lagos');
+    const removeFailure = await installPostgresFailureTrigger(dataSource, {
+      table: 'company_audit_log',
+      companyId: builder.id,
+      marker: 'contract_group.contract_added',
+      column: 'action',
+    });
+    try {
+      const admin = await as(builderAdmin);
+      expect((await admin.assign(awardedNgn.id, group.id)).status).not.toBe(
+        200,
+      );
+    } finally {
+      await removeFailure();
+    }
+    // The audit entry failed, so the contract was not grouped either.
+    expect(
+      (await (await as(builderAdmin)).groupOf(awardedNgn.id)).body,
+    ).toEqual({
+      group: null,
+    });
+  });
+
+  it('refuses to change or delete an audit entry', async () => {
+    await builderGroup('Lagos');
+    await expect(
+      dataSource.query(
+        `UPDATE "company_audit_log" SET "summary" = 'edited' WHERE "company_id" = $1`,
+        [builder.id],
+      ),
+    ).rejects.toThrow(/audit trail can't be changed/);
+    await expect(
+      dataSource.query(
+        `DELETE FROM "company_audit_log" WHERE "company_id" = $1`,
+        [builder.id],
+      ),
+    ).rejects.toThrow(/audit trail can't be changed/);
   });
 });

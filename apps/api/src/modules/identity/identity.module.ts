@@ -70,6 +70,10 @@ import {
   type ICompanyAdminTransactionContext,
 } from './interface/company-admin-persistence.interface';
 
+import {
+  COMPANY_AUDIT_LOG_WRITER_FACTORY,
+  CompanyAuditLogWriterFactory,
+} from './repositories/company-audit-log-writer.factory';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -91,6 +95,10 @@ import {
     CompanyInvitationController,
   ],
   providers: [
+    {
+      provide: COMPANY_AUDIT_LOG_WRITER_FACTORY,
+      useValue: new CompanyAuditLogWriterFactory(),
+    },
     AppUserRepository,
     EmailVerificationTokenRepository,
     UserSessionRepository,
@@ -180,6 +188,7 @@ import {
     MailService,
   ],
   exports: [
+    COMPANY_AUDIT_LOG_WRITER_FACTORY,
     CompanyInvitationRepository,
     CompanyScopeService,
     CompanyContextGuard,

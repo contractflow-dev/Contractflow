@@ -33,6 +33,15 @@ import {
   type IContractGroupReader,
   type IContractGroupUnitOfWork,
 } from '../interfaces/contract-group-persistence.interface';
+import {
+  contractAdded,
+  contractMoved,
+  contractRemoved,
+  groupCreated,
+  groupDeleted,
+  groupUpdated,
+  type AuditActor,
+} from './contract-group.audit';
 import { groupTotals, paidByParty, statusCounts } from './contract-group.rules';
 
 /** Who is calling: the session user and the header company. */
@@ -104,11 +113,15 @@ export class ContractGroupService {
     const { scope, companyUserId } = await this.adminScope(caller);
     const group = await this.unitOfWork.execute(async (context) => {
       if (await context.groups.nameTaken(scope, body.name)) throw nameTaken();
-      return context.groups.create(scope, {
+      const created = await context.groups.create(scope, {
         name: body.name,
         description: body.description ?? null,
         createdById: companyUserId,
       });
+      await context.audit.append(
+        groupCreated(actorOf(caller, scope, companyUserId), created),
+      );
+      return created;
     });
     return toGroupResponse(group, 0);
   }
@@ -118,23 +131,31 @@ export class ContractGroupService {
     groupId: string,
     body: UpdateContractGroupRequest,
   ): Promise<ContractGroupResponse> {
-    const { scope } = await this.adminScope(caller);
+    const { scope, companyUserId } = await this.adminScope(caller);
     const group = await this.unitOfWork.execute(async (context) => {
-      if (!(await context.groups.findForUpdate(scope, groupId))) {
-        throw groupNotFound();
-      }
+      const before = await context.groups.findForUpdate(scope, groupId);
+      if (!before) throw groupNotFound();
+      // Copied: the update may refresh the row it was read from.
+      const was = { ...before };
       if (
         body.name !== undefined &&
         (await context.groups.nameTaken(scope, body.name, groupId))
       ) {
         throw nameTaken();
       }
-      return context.groups.update(scope, groupId, {
+      const after = await context.groups.update(scope, groupId, {
         ...(body.name !== undefined ? { name: body.name } : {}),
         ...(body.description !== undefined
           ? { description: body.description }
           : {}),
       });
+      const entry = groupUpdated(
+        actorOf(caller, scope, companyUserId),
+        was,
+        after,
+      );
+      if (entry) await context.audit.append(entry);
+      return after;
     });
     const counts = await this.visibleCounts(caller, scope, [group.id]);
     return toGroupResponse(group, counts.get(group.id) ?? 0);
@@ -142,12 +163,19 @@ export class ContractGroupService {
 
   /** Deletes the group. Its contracts become ungrouped; nothing else changes. */
   async remove(caller: ContractGroupCaller, groupId: string): Promise<void> {
-    const { scope } = await this.adminScope(caller);
+    const { scope, companyUserId } = await this.adminScope(caller);
     await this.unitOfWork.execute(async (context) => {
-      if (!(await context.groups.findForUpdate(scope, groupId))) {
-        throw groupNotFound();
-      }
+      const group = await context.groups.findForUpdate(scope, groupId);
+      if (!group) throw groupNotFound();
+      const contractCount = await context.members.countInGroup(scope, groupId);
       await context.groups.delete(scope, groupId);
+      await context.audit.append(
+        groupDeleted(
+          actorOf(caller, scope, companyUserId),
+          group,
+          contractCount,
+        ),
+      );
     });
   }
 
@@ -235,11 +263,12 @@ export class ContractGroupService {
     contractId: string,
     groupId: string,
   ): Promise<ContractGroupMembership> {
-    const { scope, companyUserId } = await this.contractAdmin(
+    const { scope, companyUserId, contract } = await this.contractAdmin(
       caller,
       contractId,
     );
     const companyScope = { companyId: scope.companyId };
+    const actor = actorOf(caller, companyScope, companyUserId);
     const group = await this.unitOfWork.execute(async (context) => {
       const target = await context.groups.findForUpdate(companyScope, groupId);
       if (!target) throw groupNotFound();
@@ -253,12 +282,22 @@ export class ContractGroupService {
           contractId: scope.contractId,
           addedById: companyUserId,
         });
+        await context.audit.append(contractAdded(actor, target, contract));
       } else if (member.groupId !== target.id) {
+        const from = await context.groups.findForUpdate(
+          companyScope,
+          member.groupId,
+        );
         await context.members.move(
           companyScope,
           member.id,
           target.id,
           companyUserId,
+        );
+        await context.audit.append(
+          from
+            ? contractMoved(actor, from, target, contract)
+            : contractAdded(actor, target, contract),
         );
       }
       return { id: target.id, name: target.name };
@@ -271,10 +310,33 @@ export class ContractGroupService {
     caller: ContractGroupCaller,
     contractId: string,
   ): Promise<void> {
-    const { scope } = await this.contractAdmin(caller, contractId);
-    await this.unitOfWork.execute((context) =>
-      context.members.delete({ companyId: scope.companyId }, scope.contractId),
+    const { scope, companyUserId, contract } = await this.contractAdmin(
+      caller,
+      contractId,
     );
+    const companyScope = { companyId: scope.companyId };
+    await this.unitOfWork.execute(async (context) => {
+      const member = await context.members.findForUpdate(
+        companyScope,
+        scope.contractId,
+      );
+      // Not in a group: nothing changes, so nothing is recorded.
+      if (!member) return;
+      const group = await context.groups.findForUpdate(
+        companyScope,
+        member.groupId,
+      );
+      await context.members.delete(companyScope, scope.contractId);
+      if (group) {
+        await context.audit.append(
+          contractRemoved(
+            actorOf(caller, companyScope, companyUserId),
+            group,
+            contract,
+          ),
+        );
+      }
+    });
   }
 
   /**
@@ -288,7 +350,15 @@ export class ContractGroupService {
       contractId,
     );
     if (!access.isCompanyAdmin) throw adminOnly();
-    return { scope: access.scope, companyUserId: access.companyUserId };
+    return {
+      scope: access.scope,
+      companyUserId: access.companyUserId,
+      contract: {
+        id: access.contract.id,
+        referenceNumber: access.contract.referenceNumber,
+        title: access.contract.title,
+      },
+    };
   }
 
   private async memberScope(
@@ -357,6 +427,20 @@ const MANAGE_REFUSED =
   'Only a Company Administrator can manage contract groups.';
 const VIEW_REFUSED =
   'Only a Company Administrator can view a group’s overview and contracts.';
+
+/** The acting member, for the company audit trail. */
+function actorOf(
+  caller: ContractGroupCaller,
+  scope: ICompanyScope,
+  companyUserId: string,
+): AuditActor {
+  return {
+    companyId: scope.companyId,
+    userId: caller.userId,
+    companyUserId,
+    at: new Date(),
+  };
+}
 
 function adminOnly(): ForbiddenException {
   return new ForbiddenException(MANAGE_REFUSED);

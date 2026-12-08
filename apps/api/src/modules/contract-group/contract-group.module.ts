@@ -6,6 +6,10 @@ import { ContractModule } from '../contract/contract-module';
 import { FinancialModule } from '../financial/financial.module';
 import { IdentityModule } from '../identity/identity.module';
 import {
+  COMPANY_AUDIT_LOG_WRITER_FACTORY,
+  type ICompanyAuditLogWriterFactory,
+} from '../identity/repositories/company-audit-log-writer.factory';
+import {
   ContractGroupController,
   ContractGroupMembershipController,
 } from './controllers/contract-group.controller';
@@ -39,12 +43,15 @@ import { ContractGroupService } from './services/contract-group.service';
     ContractGroupService,
     {
       provide: CONTRACT_GROUP_UNIT_OF_WORK,
-      useFactory: (dataSource: DataSource) =>
+      useFactory: (
+        dataSource: DataSource,
+        audit: ICompanyAuditLogWriterFactory,
+      ) =>
         new TypeOrmUnitOfWork<IContractGroupContext>(
           dataSource,
-          new ContractGroupContextFactory(),
+          new ContractGroupContextFactory(audit),
         ),
-      inject: [DataSource],
+      inject: [DataSource, COMPANY_AUDIT_LOG_WRITER_FACTORY],
     },
     {
       provide: CONTRACT_GROUP_READER,
