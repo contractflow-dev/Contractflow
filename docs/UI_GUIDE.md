@@ -82,8 +82,10 @@ Two traps to avoid:
 
 Fonts:
 
-- **IBM Plex Sans** is the body font (`font-sans`, the default).
-- **Outfit** is the heading font (`font-heading`, applied to `h1`–`h4` automatically).
+- **Geist** is the body font (`font-sans`, the default), as shadcn/ui sets up.
+- Headings use Geist too (`font-heading`, applied to `h1`–`h4` automatically);
+  they stand out by weight and size, not by a second typeface.
+- **Geist Mono** is the monospace font (`font-mono`).
 - Both are loaded in `app/layout.tsx`.
 
 Use one utility per text role instead of choosing sizes per screen:

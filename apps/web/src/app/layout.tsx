@@ -13,8 +13,9 @@ export const metadata: Metadata = {
 
 // Loaded as a stylesheet at runtime: next/font/google downloads fonts at build
 // time, which broke the Turbopack build (see commit 43795a6).
+// Geist and Geist Mono: the fonts shadcn/ui sets up.
 const FONT_STYLESHEET =
-  "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap";
+  "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap";
 
 export default function RootLayout({
   children,
@@ -27,9 +28,10 @@ export default function RootLayout({
       suppressHydrationWarning
       style={
         {
-          "--font-ibm-plex-sans": "'IBM Plex Sans', system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
-          "--font-outfit": "Outfit, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
-          "--font-geist-mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+          "--font-geist-sans":
+            "Geist, system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+          "--font-geist-mono":
+            "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
         } as React.CSSProperties
       }
     >
