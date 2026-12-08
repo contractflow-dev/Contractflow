@@ -558,8 +558,11 @@ export const probeSql: Record<string, string> = {
       )) = 34
     ) AS present
   `,
+  // 43 of the 45: notification_channel_enum and notification_status_enum are
+  // left out, since WorkflowNotifications1795300000000 drops them with the
+  // old notification table. (The key keeps its name: manifests refer to it.)
   'domain-all-45-enum-types': `
-    SELECT COUNT(*) = 45 AS present
+    SELECT COUNT(*) = 43 AS present
     FROM pg_type t
     JOIN pg_namespace n ON n.oid = t.typnamespace
     WHERE n.nspname = current_schema()
@@ -571,7 +574,7 @@ export const probeSql: Record<string, string> = {
         'contract_status_history_from_status_enum', 'contract_status_history_to_status_enum',
         'document_category_enum', 'document_visibility_enum', 'document_status_enum',
         'conversation_conversation_type_enum', 'conversation_workspace_enum', 'contract_stage_status_enum',
-        'notification_channel_enum', 'notification_status_enum', 'document_link_entity_type_enum',
+        'document_link_entity_type_enum',
         'invoice_invoice_type_enum', 'invoice_status_enum', 'milestone_status_enum',
         'contract_variation_variation_type_enum', 'contract_variation_status_enum',
         'contract_site_status_enum', 'hse_incident_incident_type_enum', 'hse_incident_severity_enum',

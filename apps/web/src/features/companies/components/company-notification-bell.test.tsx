@@ -19,15 +19,26 @@ import type {
   ICompanyAccessResponse,
   ICompanyDashboardContract,
   IncomingContractInvitation,
+  WorkflowNotification,
 } from "@contractflow/contracts-schema";
 import {
   buildCompanyNotifications,
   CompanyNotificationBell,
+  orderForBell,
 } from "./company-notification-bell";
 
 const mocks = vi.hoisted(() => ({
   invitations: vi.fn(),
   dashboard: vi.fn(),
+  workflow: vi.fn(),
+  unread: vi.fn(),
+}));
+
+vi.mock("@/services/notificationsApi", () => ({
+  useGetNotificationsQuery: mocks.workflow,
+  useGetNotificationUnreadCountQuery: mocks.unread,
+  useMarkNotificationReadMutation: () => [vi.fn()],
+  useMarkAllNotificationsReadMutation: () => [vi.fn(), { isLoading: false }],
 }));
 
 vi.mock("@/services/contractApi", () => ({
@@ -56,6 +67,11 @@ vi.mock("@workspace/ui/components/dropdown-menu", () => ({
     <div>{children}</div>
   ),
   DropdownMenuSeparator: () => <hr />,
+  DropdownMenuItem: ({ children }: { children: ReactNode }) => (
+    <button type="button" role="menuitem">
+      {children}
+    </button>
+  ),
   DropdownMenuTrigger: ({ children, ...props }: ComponentProps<"button">) => (
     <button {...props}>{children}</button>
   ),
@@ -78,6 +94,24 @@ const invitation: IncomingContractInvitation = {
   createdAt: "2026-11-01T00:00:00.000Z",
   expiresAt: "2026-11-20T00:00:00.000Z",
 };
+
+function notification(
+  overrides: Partial<WorkflowNotification>,
+): WorkflowNotification {
+  return {
+    id: "n-1",
+    contractId: "contract-1",
+    contractReference: "CTR-001",
+    action: "milestone.submitted",
+    title: "Milestone submitted for your review",
+    body: "CTR-001 · Submitted milestone Foundations for review.",
+    needsAction: true,
+    subject: { type: "milestone", id: "m-1" },
+    readAt: null,
+    createdAt: "2026-11-10T09:00:00.000Z",
+    ...overrides,
+  };
+}
 
 const expiring: ICompanyDashboardContract = {
   id: "contract-1",
@@ -185,8 +219,33 @@ describe("buildCompanyNotifications", () => {
   });
 });
 
+describe("orderForBell", () => {
+  it("puts work waiting for the member first, then other unread, then read", () => {
+    const ordered = orderForBell([
+      notification({ id: "read", readAt: "2026-11-10T10:00:00.000Z" }),
+      notification({ id: "outcome", needsAction: false }),
+      notification({ id: "old-task", createdAt: "2026-11-01T00:00:00.000Z" }),
+      notification({ id: "new-task", createdAt: "2026-11-11T00:00:00.000Z" }),
+    ]);
+    expect(ordered.map(({ id }) => id)).toEqual([
+      "new-task",
+      "old-task",
+      "outcome",
+      "read",
+    ]);
+    expect(orderForBell(ordered, 2)).toHaveLength(2);
+  });
+});
+
 describe("CompanyNotificationBell", () => {
   beforeEach(() => {
+    mocks.workflow.mockReset().mockReturnValue({
+      currentData: { data: [] },
+      error: undefined,
+    });
+    mocks.unread.mockReset().mockReturnValue({
+      currentData: { unread: 0, needsAction: 0 },
+    });
     mocks.invitations.mockReset().mockReturnValue({
       currentData: [invitation],
       error: undefined,
@@ -226,6 +285,32 @@ describe("CompanyNotificationBell", () => {
     );
     expect(markup).toContain('aria-label="Notifications"');
     expect(markup).toContain("You&#x27;re all caught up.");
+  });
+
+  it("shows every member their workflow notifications, linked to the record", () => {
+    mocks.workflow.mockReturnValue({
+      currentData: { data: [notification({})] },
+      error: undefined,
+    });
+    mocks.unread.mockReturnValue({
+      currentData: { unread: 1, needsAction: 1 },
+    });
+
+    const markup = renderToStaticMarkup(
+      <CompanyNotificationBell access={accessFor(false)} />,
+    );
+
+    expect(mocks.workflow).toHaveBeenCalledWith(
+      expect.objectContaining({ companyId: "company-1" }),
+      expect.objectContaining({ skipPollingIfUnfocused: true }),
+    );
+    expect(markup).toContain('aria-label="Notifications, 1 needs attention"');
+    expect(markup).toContain("Milestone submitted for your review");
+    expect(markup).toContain(
+      'href="/dashboards/contracts/contract-1/workspaces/project/milestones/m-1"',
+    );
+    expect(markup).toContain("Mark all as read");
+    expect(markup).toContain('href="/dashboards/notifications"');
   });
 
   it("says when notifications could not be loaded instead of claiming none", () => {

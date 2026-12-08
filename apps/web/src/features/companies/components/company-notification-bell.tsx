@@ -3,9 +3,11 @@
 import Link from "next/link";
 import {
   RiCalendarScheduleLine,
+  RiCheckboxCircleLine,
   RiFileTextLine,
   RiMailCheckLine,
   RiNotification3Line,
+  RiTaskLine,
   type RemixiconComponentType,
 } from "@remixicon/react";
 import type {
@@ -16,6 +18,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuLinkItem,
   DropdownMenuSeparator,
@@ -27,17 +30,34 @@ import {
   formatDate,
   humanizeEnumValue,
 } from "@/lib/format";
+import { notificationHref } from "@/features/notifications/notification-links";
 import { useGetCompanyDashboardQuery } from "@/services/companiesApi";
 import {
   useGetIncomingContractInvitationsQuery,
   type IncomingContractInvitation,
 } from "@/services/contractApi";
+import {
+  useGetNotificationsQuery,
+  useGetNotificationUnreadCountQuery,
+  useMarkAllNotificationsReadMutation,
+  useMarkNotificationReadMutation,
+  type WorkflowNotification,
+} from "@/services/notificationsApi";
 
 /** Where the overview's "Invitations to contracts" card can be scrolled to. */
 export const CONTRACT_INVITATIONS_ANCHOR = "contract-invitations";
 
 /** How often open invitations are re-checked while the tab is in focus. */
 const POLL_MS = 2 * 60 * 1000;
+
+/** How often workflow notifications are re-checked while the tab is in focus. */
+const WORKFLOW_POLL_MS = 60 * 1000;
+
+/** How many workflow notifications the bell shows; the page has the rest. */
+const BELL_LIMIT = 6;
+
+/** The full list of the member's notifications. */
+export const NOTIFICATIONS_HREF = "/dashboards/notifications";
 
 export interface CompanyNotification {
   id: string;
@@ -113,9 +133,26 @@ export function buildCompanyNotifications({
 }
 
 /**
- * The notification bell in the company workspace header. Only company
- * administrators can read invitations and the dashboard, so members see an
- * empty bell instead of failed requests.
+ * The bell's workflow notifications: unread ones asking the member to act
+ * first, then other unread ones, then read ones, newest first within each.
+ */
+export function orderForBell(
+  notifications: readonly WorkflowNotification[],
+  limit = BELL_LIMIT,
+): WorkflowNotification[] {
+  const rank = (item: WorkflowNotification) =>
+    item.readAt ? 2 : item.needsAction ? 0 : 1;
+  return [...notifications]
+    .sort((a, b) => rank(a) - rank(b) || b.createdAt.localeCompare(a.createdAt))
+    .slice(0, limit);
+}
+
+/**
+ * The notification bell in the company workspace header. Every member gets
+ * their workflow notifications (work waiting for them on contracts, and
+ * decisions on what they submitted). Only company administrators can read
+ * invitations and the dashboard, so only they get those items; members
+ * aren't sent requests that would fail.
  */
 export function CompanyNotificationBell({
   access,
@@ -134,6 +171,18 @@ export function CompanyNotificationBell({
     { skip: !isAdmin },
   );
 
+  const polling = {
+    pollingInterval: WORKFLOW_POLL_MS,
+    skipPollingIfUnfocused: true,
+  };
+  const workflow = useGetNotificationsQuery(
+    { companyId, page: 1, limit: 20 },
+    polling,
+  );
+  const unread = useGetNotificationUnreadCountQuery({ companyId }, polling);
+  const [markRead] = useMarkNotificationReadMutation();
+  const [markAllRead, markingAll] = useMarkAllNotificationsReadMutation();
+
   const items = isAdmin
     ? buildCompanyNotifications({
         company: access.company,
@@ -142,8 +191,13 @@ export function CompanyNotificationBell({
         timeZone,
       })
     : [];
-  const count = items.length;
-  const failed = Boolean(invitations.error || dashboard.error);
+  const latest = orderForBell(workflow.currentData?.data ?? []);
+  const unreadCount = unread.currentData?.unread ?? 0;
+  const count = items.length + unreadCount;
+  const shown = latest.length + items.length;
+  const failed = Boolean(
+    invitations.error || dashboard.error || workflow.error,
+  );
 
   return (
     <DropdownMenu>
@@ -176,8 +230,58 @@ export function CompanyNotificationBell({
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        {count ? (
+        {shown ? (
           <DropdownMenuGroup className="max-h-96 overflow-y-auto">
+            {latest.map((notification) => (
+              <DropdownMenuLinkItem
+                key={notification.id}
+                render={<Link href={notificationHref(notification)} />}
+                onClick={() => {
+                  if (!notification.readAt) {
+                    void markRead({
+                      companyId,
+                      notificationId: notification.id,
+                    });
+                  }
+                }}
+                className="items-start gap-3 py-2"
+              >
+                {notification.needsAction ? (
+                  <RiTaskLine
+                    className="mt-0.5 text-primary"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <RiCheckboxCircleLine
+                    className="mt-0.5 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="min-w-0 flex-1">
+                  <span
+                    className={
+                      notification.readAt
+                        ? "block text-sm break-words text-muted-foreground"
+                        : "block text-sm font-medium break-words"
+                    }
+                  >
+                    {notification.title}
+                    {notification.readAt ? null : (
+                      <span className="sr-only"> (unread)</span>
+                    )}
+                  </span>
+                  <span className="block text-xs break-words text-muted-foreground">
+                    {notification.body}
+                  </span>
+                </span>
+                {notification.readAt ? null : (
+                  <span
+                    aria-hidden="true"
+                    className="mt-1.5 size-2 shrink-0 rounded-full bg-primary"
+                  />
+                )}
+              </DropdownMenuLinkItem>
+            ))}
             {items.map((item) => {
               const Icon = KIND_ICON[item.kind];
               return (
@@ -209,11 +313,25 @@ export function CompanyNotificationBell({
               : "You're all caught up."}
           </p>
         )}
-        {count && failed ? (
+        {shown && failed ? (
           <p className="px-2 pt-1 pb-2 text-xs text-muted-foreground">
             Some notifications could not be loaded.
           </p>
         ) : null}
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          {unreadCount ? (
+            <DropdownMenuItem
+              disabled={markingAll.isLoading}
+              onClick={() => void markAllRead({ companyId })}
+            >
+              Mark all as read
+            </DropdownMenuItem>
+          ) : null}
+          <DropdownMenuLinkItem render={<Link href={NOTIFICATIONS_HREF} />}>
+            View all notifications
+          </DropdownMenuLinkItem>
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

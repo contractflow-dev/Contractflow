@@ -57,6 +57,24 @@ export class EnvVars {
   @Max(365)
   COMPANY_DASHBOARD_EXPIRY_WINDOW_DAYS: number = 30;
 
+  /**
+   * The workflow-notification worker runs inside the API unless this is
+   * false. It never runs under NODE_ENV=test.
+   */
+  @Transform(toBool)
+  @IsOptional()
+  @IsBoolean()
+  NOTIFICATIONS_WORKER_ENABLED?: boolean;
+
+  /** How often the worker looks for new activity, in milliseconds. */
+  @Transform(({ value }) =>
+    value === undefined || value === '' ? 5000 : Number(value),
+  )
+  @IsInt()
+  @Min(1000)
+  @Max(600000)
+  NOTIFICATIONS_POLL_MS: number = 5000;
+
   @Matches(/^postgres(ql)?:\/\//, {
     message: 'DATABASE_URL must start with postgres://',
   })

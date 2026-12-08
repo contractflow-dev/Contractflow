@@ -70,6 +70,9 @@ import {
   type ICompanyAdminTransactionContext,
 } from './interface/company-admin-persistence.interface';
 
+import { COMPANY_MEMBER_DIRECTORY_READER } from './interface/company-member-directory-persistence.interface';
+import { TypeOrmCompanyMemberDirectoryReader } from './repositories/company-member-directory.repository';
+import { CompanyMemberDirectoryService } from './services/company/company-member-directory.service';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -91,6 +94,13 @@ import {
     CompanyInvitationController,
   ],
   providers: [
+    CompanyMemberDirectoryService,
+    {
+      provide: COMPANY_MEMBER_DIRECTORY_READER,
+      useFactory: (dataSource: DataSource) =>
+        new TypeOrmCompanyMemberDirectoryReader(dataSource.manager),
+      inject: [DataSource],
+    },
     AppUserRepository,
     EmailVerificationTokenRepository,
     UserSessionRepository,
@@ -180,6 +190,7 @@ import {
     MailService,
   ],
   exports: [
+    CompanyMemberDirectoryService,
     CompanyInvitationRepository,
     CompanyScopeService,
     CompanyContextGuard,

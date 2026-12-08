@@ -47,6 +47,9 @@ import { ContractWorkspaceAccessService } from './services/contract-workspace-ac
 import { CompanyDepartmentService } from './services/company-department.service';
 import { COMPANY_DEPARTMENT_PERSISTENCE } from './interfaces/company-department-persistence.interface';
 import { CompanyDepartmentRepository } from './repositories/company-department.repository';
+import { CONTRACT_RECIPIENTS_READER } from './interfaces/contract-recipients-persistence.interface';
+import { TypeOrmContractRecipientsReader } from './repositories/contract-recipients.repository';
+import { ContractRecipientsService } from './services/contract-recipients.service';
 import { CONTRACT_PORTFOLIO_READER } from './interfaces/contract-portfolio-persistence.interface';
 import { ContractPortfolioService } from './services/contract-portfolio.service';
 
@@ -81,6 +84,13 @@ import { ContractPortfolioService } from './services/contract-portfolio.service'
     ContractWorkspaceAccessService,
     CompanyDepartmentService,
     CompanyDashboardService,
+    ContractRecipientsService,
+    {
+      provide: CONTRACT_RECIPIENTS_READER,
+      useFactory: (dataSource: DataSource) =>
+        new TypeOrmContractRecipientsReader(dataSource.manager),
+      inject: [DataSource],
+    },
     { provide: COMPANY_DASHBOARD_READER, useExisting: ContractPartyRepository },
     ContractPortfolioService,
     { provide: CONTRACT_PORTFOLIO_READER, useExisting: ContractRepository },
@@ -122,6 +132,7 @@ import { ContractPortfolioService } from './services/contract-portfolio.service'
   ],
   exports: [
     ContractAccessService,
+    ContractRecipientsService,
     ContractPortfolioService,
     ContractRepository,
     ContractPartyRepository,

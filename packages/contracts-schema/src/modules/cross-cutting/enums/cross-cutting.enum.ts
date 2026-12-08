@@ -37,18 +37,6 @@ export enum EDocumentStatus{
     VERIFIED="Verified", 
     REJECTED="Rejected",
 }
-export enum ENotificationChannel {
-    PUSH = "push",
-    SMS = "sms",
-    EMAIL = "email"
-}
-export enum ENotificationStatus{
-    SENT = "sent",
-    DELIVERED = "delivered",
-    PENDING = "pending",
-    FAILED = "failed",
-    READ = "read"
-}
 export enum EConversationType {
   COMMENT = 'comment',
   MESSAGE = 'message',

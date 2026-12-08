@@ -12,7 +12,6 @@ import { ActivityLogRepository } from './repositories/activity-log.repository';
 import { DocumentRepository } from './repositories/document.repository';
 import { CommentRepository } from './repositories/comment.repository';
 import { ConversationRepository } from './repositories/conversation.repository';
-import { NotificationRepository } from './repositories/notification.repository';
 import { Comment } from './entities/comment.entity';
 import { Conversation } from './entities/conversation.entity';
 import { Notification } from './entities/notification.entity';
@@ -20,6 +19,19 @@ import { ContractModule } from '../contract/contract-module';
 import { IdentityModule } from '../identity/identity.module';
 import { ActivityController } from './controllers/activity.controller';
 import { ActivityService } from './services/activity.service';
+import { NotificationController } from './controllers/notification.controller';
+import {
+  NOTIFICATION_STORE,
+  NOTIFICATION_WORKER_UNIT_OF_WORK,
+  type INotificationWorkerContext,
+} from './interfaces/notification-persistence.interface';
+import {
+  NotificationWorkerContextFactory,
+  TypeOrmNotificationStore,
+} from './repositories/notification.repositories';
+import { NotificationService } from './services/notification.service';
+import { NotificationWorkerScheduler } from './services/notification-worker.scheduler';
+import { NotificationWorkerService } from './services/notification-worker.service';
 import { DataSource } from 'typeorm';
 import { TypeOrmUnitOfWork } from '../../common/database/typeorm-unit-of-work';
 import { StorageModule } from '../../common/storage/storage.module';
@@ -41,7 +53,6 @@ const REPOSITORIES = [
   DocumentRepository,
   CommentRepository,
   ConversationRepository,
-  NotificationRepository,
 ];
 
 @Module({
@@ -63,11 +74,34 @@ const REPOSITORIES = [
       CompanyUser,
     ]),
   ],
-  controllers: [ActivityController, DocumentController, CompanyDocumentController],
+  controllers: [
+    ActivityController,
+    DocumentController,
+    CompanyDocumentController,
+    NotificationController,
+  ],
   providers: [
     ...REPOSITORIES,
     ActivityService,
     DocumentService,
+    NotificationService,
+    NotificationWorkerService,
+    NotificationWorkerScheduler,
+    {
+      provide: NOTIFICATION_STORE,
+      useFactory: (dataSource: DataSource) =>
+        new TypeOrmNotificationStore(dataSource.manager),
+      inject: [DataSource],
+    },
+    {
+      provide: NOTIFICATION_WORKER_UNIT_OF_WORK,
+      useFactory: (dataSource: DataSource) =>
+        new TypeOrmUnitOfWork<INotificationWorkerContext>(
+          dataSource,
+          new NotificationWorkerContextFactory(),
+        ),
+      inject: [DataSource],
+    },
     {
       provide: DOCUMENT_PERSISTENCE,
       useFactory: (dataSource: DataSource) =>

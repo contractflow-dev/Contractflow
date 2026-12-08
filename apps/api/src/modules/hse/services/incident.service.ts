@@ -560,7 +560,12 @@ export class IncidentService {
           {
             action: 'corrective_action.raised',
             summary: `Raised a corrective action on incident ${incident.referenceNumber}, due ${request.dueDate}.`,
-            metadata: { incidentId: incident.id, priority: action.priority },
+            metadata: {
+              incidentId: incident.id,
+              priority: action.priority,
+              // Who to notify (workflow notifications).
+              assignedToCompanyUserId: action.assignedToCompanyUserId,
+            },
           },
         );
       },
