@@ -188,8 +188,15 @@ describe("ProjectActivity", () => {
       workspace: "project",
       action: undefined,
     });
-    const list = screen.getByRole("list", { name: "Project activity" });
-    const [decided, planned] = within(list).getAllByRole("listitem");
+    const table = screen.getByRole("table", { name: "Project activity" });
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((header) => header.textContent),
+    ).toEqual(["When", "What happened", "Who", "Where", "Kind"]);
+    const [, decided, planned] = within(table).getAllByRole("row");
+    expect(decided.textContent).toContain("Project");
+    expect(decided.textContent).toContain("Stages and milestones");
     expect(decided.textContent).toContain("Milestone partially approved");
     expect(decided.textContent).toContain(
       "Partial approval reason: Twenty lights fail",
