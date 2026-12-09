@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { RiArrowLeftLine, RiDownloadLine } from "@remixicon/react";
+import {
+  RiArrowLeftLine,
+  RiDownloadLine,
+  RiFileTextLine,
+} from "@remixicon/react";
 import {
   EInvoiceAdjustmentType,
   EInvoiceStatus,
@@ -23,6 +27,7 @@ import {
 } from "@workspace/ui/components/card";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { Textarea } from "@workspace/ui/components/textarea";
+import { ListFrame, ListItem } from "@/components/data-table/data-list";
 import { ConfirmDialog } from "@/components/confirm-dialog/confirm-dialog";
 import { FormField } from "@/components/forms/form-field";
 import { useUserTimeZone } from "@/hooks/use-user-time-zone";
@@ -176,7 +181,7 @@ export function InvoiceDetail({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Link
         href={back}
         className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
@@ -359,35 +364,36 @@ export function InvoiceDetail({
         </CardHeader>
         <CardContent>
           {invoice.attachments.length ? (
-            <ul className="divide-y rounded-2xl border">
+            <ListFrame>
               {invoice.attachments.map((attachment) => (
-                <li
+                <ListItem
                   key={attachment.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 text-sm"
-                >
-                  <span className="min-w-0 break-words">
-                    {attachment.title}
-                    <span className="block text-xs text-muted-foreground">
+                  icon={<RiFileTextLine aria-hidden="true" />}
+                  title={attachment.title}
+                  meta={
+                    <>
                       {attachment.fileName} · version {attachment.versionNumber}
                       {attachment.caption ? ` · ${attachment.caption}` : ""}
-                    </span>
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={downloadState.isLoading}
-                    onClick={() => void downloadAttachment(attachment)}
-                  >
-                    <RiDownloadLine
-                      aria-hidden="true"
-                      data-icon="inline-start"
-                    />
-                    Download
-                  </Button>
-                </li>
+                    </>
+                  }
+                  actions={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={downloadState.isLoading}
+                      onClick={() => void downloadAttachment(attachment)}
+                    >
+                      <RiDownloadLine
+                        aria-hidden="true"
+                        data-icon="inline-start"
+                      />
+                      Download
+                    </Button>
+                  }
+                />
               ))}
-            </ul>
+            </ListFrame>
           ) : (
             <p className="text-sm text-muted-foreground">None attached.</p>
           )}

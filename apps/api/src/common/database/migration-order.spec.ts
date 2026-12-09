@@ -62,6 +62,7 @@ describe('database migration configuration', () => {
       'ContractGroups1794900000000',
       'SubcontractsToGroups1795000000000',
       'CompanyAuditLogImmutable1795200000000',
+      'NotificationsInbox1795100000000',
     ]);
   });
 

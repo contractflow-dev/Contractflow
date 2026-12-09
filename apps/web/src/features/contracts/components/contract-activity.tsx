@@ -111,6 +111,7 @@ const CATEGORY: Record<
 
 /** Readable names for the actions the API currently records. */
 const ACTION_LABEL: Record<string, string> = {
+  "contract.created": "Contract created",
   "contract.updated": "Contract details updated",
   "contract.workspaces_added": "Workspaces added",
   "contract.workspaces_removed": "Workspaces removed",
@@ -268,8 +269,9 @@ export function activityActor(
  * current contract, never from an entry's `entityId` (a generated id, not the
  * record's). Each section loads its records through its own guarded API.
  *
- * Left out on purpose: contract-level actions (archived, restored, workspaces
- * removed, status changed, subcontract created), whose record is the
+ * Left out on purpose: contract-level actions (created, details updated,
+ * archived, restored, workspaces removed, status changed, subcontract
+ * created), whose record is the
  * contract already open, and
  * `document.deleted`, whose document no longer exists.
  */

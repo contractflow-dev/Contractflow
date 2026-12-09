@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { RiCloseLine, RiFilter3Line } from "@remixicon/react";
+import { RiArrowDownSLine, RiCloseLine, RiFilter3Line } from "@remixicon/react";
 import { Button, buttonVariants } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Field, FieldLabel } from "@workspace/ui/components/field";
@@ -65,6 +65,19 @@ export interface DataTableDateRangeFilter extends FilterBase {
 export type DataTableFilterField =
   DataTableSelectFilter | DataTableCheckboxFilter | DataTableDateRangeFilter;
 
+/**
+ * A table's sort order, offered at the top of the same dropdown so a toolbar
+ * needs one control, not a separate Sort by select. A sort other than the
+ * default shows among the active choices and Reset returns to the default.
+ */
+export interface DataTableSortControl {
+  value: string;
+  options: readonly { value: string; label: string }[];
+  /** The order the table starts in, such as newest first. */
+  defaultValue: string;
+  onChange: (value: string) => void;
+}
+
 /** Every filter's value by key. A checkbox is `"true"` or `""`. */
 export type DataTableFilterValues = Record<string, string>;
 
@@ -121,7 +134,7 @@ function groupFields(fields: readonly DataTableFilterField[]) {
 }
 
 /**
- * A table's filters, in one dropdown. Each choice applies at once and the
+ * A table's filters, and its sort order when given, in one dropdown. Each choice applies at once and the
  * dropdown stays open for the next one; a reversed date range waits until it
  * is corrected. Reset clears every filter. The table's owner still holds the
  * applied values and sends them to the API, so server-side filtering and
@@ -131,11 +144,13 @@ export function DataTableFilters({
   label,
   fields,
   onApply,
+  sort,
 }: {
   /** What the table lists, such as "contracts". */
   label: string;
   fields: readonly DataTableFilterField[];
   onApply: (values: DataTableFilterValues) => void;
+  sort?: DataTableSortControl;
 }) {
   const baseId = useId();
   const [open, setOpen] = useState(false);
@@ -153,10 +168,33 @@ export function DataTableFilters({
     if (appliedKey !== sentKey) setDraft(applied);
   }
 
-  const active = fields.flatMap((field) => {
-    const text = activeLabel(field);
-    return text ? [{ field, text }] : [];
-  });
+  const sortOption =
+    sort && sort.value !== sort.defaultValue
+      ? sort.options.find(({ value }) => value === sort.value)
+      : undefined;
+  const active: Array<{ key: string; text: string; remove: () => void }> = [
+    ...(sort && sortOption
+      ? [
+          {
+            key: "sort",
+            text: `Sort: ${sortOption.label}`,
+            remove: () => sort.onChange(sort.defaultValue),
+          },
+        ]
+      : []),
+    ...fields.flatMap((field) => {
+      const text = activeLabel(field);
+      return text
+        ? [
+            {
+              key: field.id,
+              text,
+              remove: () => onApply({ ...applied, ...clearedValues(field) }),
+            },
+          ]
+        : [];
+    }),
+  ];
   const unapplied = JSON.stringify(draft) !== appliedKey;
 
   function change(patch: DataTableFilterValues) {
@@ -185,6 +223,9 @@ export function DataTableFilters({
     setDraft(cleared);
     setSentKey(JSON.stringify(cleared));
     onApply(cleared);
+    if (sort && sort.value !== sort.defaultValue) {
+      sort.onChange(sort.defaultValue);
+    }
     setOpen(false);
   }
 
@@ -198,34 +239,42 @@ export function DataTableFilters({
         )}
       >
         <RiFilter3Line aria-hidden="true" data-icon="inline-start" />
-        Filters
+        {sort ? "Sort & filter" : "Filters"}
         {active.length > 0 ? (
           <span className="grid min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">
             {active.length}
             <span className="sr-only"> active</span>
           </span>
         ) : null}
+        <RiArrowDownSLine
+          aria-hidden="true"
+          data-icon="inline-end"
+          className={cn(
+            "size-4 opacity-70 transition-transform motion-reduce:transition-none",
+            open && "rotate-180",
+          )}
+        />
       </PopoverTrigger>
       <PopoverContent
         align="start"
         className="max-h-(--available-height) w-[min(24rem,calc(100vw-2rem))] overflow-y-auto"
       >
         <PopoverHeader>
-          <PopoverTitle>Filter {label}</PopoverTitle>
+          <PopoverTitle>
+            {sort ? `Sort and filter ${label}` : `Filter ${label}`}
+          </PopoverTitle>
         </PopoverHeader>
 
         {active.length ? (
           <ul aria-label="Active filters" className="flex flex-wrap gap-1.5">
-            {active.map(({ field, text }) => (
-              <li key={field.id} className="max-w-full">
+            {active.map(({ key, text, remove }) => (
+              <li key={key} className="max-w-full">
                 <span className="inline-flex max-w-full items-center gap-1 rounded-full border bg-muted/50 py-0.5 ps-3 pe-1 text-xs font-medium">
                   <span className="truncate">{text}</span>
                   <button
                     type="button"
                     aria-label={`Remove filter: ${text}`}
-                    onClick={() =>
-                      onApply({ ...applied, ...clearedValues(field) })
-                    }
+                    onClick={remove}
                     className="grid size-5 shrink-0 place-items-center rounded-full outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30"
                   >
                     <RiCloseLine aria-hidden="true" className="size-3.5" />
@@ -237,12 +286,30 @@ export function DataTableFilters({
         ) : null}
 
         <div className="flex flex-col gap-4">
+          {sort ? (
+            <Field>
+              <FieldLabel htmlFor={`${baseId}-sort`}>Sort by</FieldLabel>
+              <NativeSelect
+                id={`${baseId}-sort`}
+                className="w-full"
+                value={sort.value}
+                onChange={(event) => sort.onChange(event.target.value)}
+              >
+                {sort.options.map((option) => (
+                  <NativeSelectOption key={option.value} value={option.value}>
+                    {option.label}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+          ) : null}
           {groupFields(fields).map((group, index) => (
             <fieldset
               key={group.label ?? index}
               className={cn(
                 "min-w-0 space-y-3",
-                index > 0 && group.label && "border-t pt-3",
+                ((index > 0 && group.label) || (index === 0 && sort)) &&
+                  "border-t pt-3",
               )}
             >
               {group.label ? (
