@@ -200,7 +200,7 @@ function TeamContent({ companyId }: { companyId: string }) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <PageHeader
         eyebrow="Team"
         title="Company members"

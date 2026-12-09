@@ -174,7 +174,7 @@ A `?redirect=` destination wins over these, once `safeRedirectPath` has accepted
 Start every screen with **`PageHeader`** (`components/page-header/page-header.tsx`). It renders the screen's only `<h1>`, with an optional `eyebrow` and `description`.
 
 ```tsx
-<div className="space-y-6">
+<div className="space-y-4">
   <PageHeader
     eyebrow="Company administration"
     title="Team"
@@ -195,7 +195,7 @@ Heading rules (A11Y-02):
 
 `headingProblems(markup)` in `components/page-header/heading-outline.ts` checks these rules in a test. Use it in every new view's test.
 
-Spacing: `space-y-6` between the header and top-level sections, `space-y-5` or `gap-4` inside a section, `gap-3` between controls in a toolbar. Name `<section>`s with `aria-labelledby` pointing at their heading.
+Spacing: `space-y-4` between the header and top-level sections (the app shell already pads the page: 16px on phones, 20px from `sm`, 24px from `lg`), `space-y-5` or `gap-4` inside a section, `gap-3` between controls in a toolbar. Name `<section>`s with `aria-labelledby` pointing at their heading.
 
 Put the heading before the action it relates to. On the contract list, the "New contract" action follows the title, not the other way round.
 

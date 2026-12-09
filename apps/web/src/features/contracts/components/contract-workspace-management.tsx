@@ -157,7 +157,7 @@ export function ContractWorkspaceManagement({
           addable.length ? (
             <form
               aria-label="Add a workspace"
-              className="flex flex-col gap-3 border-t pt-5 sm:flex-row sm:items-end"
+              className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-end"
               onSubmit={(event) => {
                 event.preventDefault();
                 void add();
@@ -204,7 +204,7 @@ export function ContractWorkspaceManagement({
               </Button>
             </form>
           ) : (
-            <p className="border-t pt-5 text-sm text-muted-foreground">
+            <p className="border-t pt-4 text-sm text-muted-foreground">
               This contract uses every available workspace.
             </p>
           )

@@ -146,7 +146,7 @@ export function CompanyProfileView() {
   return (
     <CompanyAdminShell>
       {(access) => (
-        <div className="space-y-6">
+        <div className="space-y-4">
           <CompanyVerificationNotice company={access.company} />
           <ProfileContent company={access.company} />
         </div>
@@ -157,7 +157,7 @@ export function CompanyProfileView() {
 
 function ProfileContent({ company }: { company: ICompanyProfileResponse }) {
   return (
-    <section className="mx-auto max-w-4xl space-y-6">
+    <section className="mx-auto max-w-4xl space-y-4">
       <PageHeader
         eyebrow="Company Settings"
         title="Company profile"
