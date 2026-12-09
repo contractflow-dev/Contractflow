@@ -241,6 +241,16 @@ Each stage is its own PR.
 - **Accessibility:** the badge reads "3 unread notifications", and a new
   notification is announced politely, at most once per poll.
 
+**As built (9 December 2026, `feature/notifications-stage-2`):**
+
+- **The bell:**
+  - It is shown to every member. Its badge counts unread notifications plus reminders, and its label says both in words ("Notifications, 3 unread, 1 reminder").
+  - It lists the 5 newest notifications, then the reminders (administrators only) under "Reminders", then "See all notifications".
+  - The unread count is polled every 60 s while the tab is in focus. When it grows, the preview refreshes and a polite live region announces it once.
+- **The page** (`/dashboards/notifications`) has Unread and All views, pagination, and "Mark all as read". Each unread notification also has its own "Mark as read" button.
+- **The list markup is local to the page** rather than `DataList`, so this stage doesn't depend on PR #99. It can move to `DataList` once that merges.
+- **Links:** `notificationHref` (`features/notifications/notification-links.ts`) opens milestones and variations on their own pages, stage changes on the stages list, and everything else on the contract.
+
 ### Stage 3: Finance, HSE and the rest of the catalogue
 
 - Add the Finance and HSE rows, and the party invitation rows. They need the
