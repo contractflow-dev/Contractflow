@@ -174,7 +174,7 @@ A `?redirect=` destination wins over these, once `safeRedirectPath` has accepted
 Start every screen with **`PageHeader`** (`components/page-header/page-header.tsx`). It renders the screen's only `<h1>`, with an optional `eyebrow` and `description`.
 
 ```tsx
-<div className="space-y-6">
+<div className="space-y-4">
   <PageHeader
     eyebrow="Company administration"
     title="Team"
@@ -195,7 +195,7 @@ Heading rules (A11Y-02):
 
 `headingProblems(markup)` in `components/page-header/heading-outline.ts` checks these rules in a test. Use it in every new view's test.
 
-Spacing: `space-y-6` between the header and top-level sections, `space-y-5` or `gap-4` inside a section, `gap-3` between controls in a toolbar. Name `<section>`s with `aria-labelledby` pointing at their heading.
+Spacing: `space-y-4` between the header and top-level sections (the app shell already pads the page: 16px on phones, 20px from `sm`, 24px from `lg`), `space-y-5` or `gap-4` inside a section, `gap-3` between controls in a toolbar. Name `<section>`s with `aria-labelledby` pointing at their heading.
 
 Put the heading before the action it relates to. On the contract list, the "New contract" action follows the title, not the other way round.
 
@@ -360,7 +360,7 @@ The shared pieces live in `src/components/data-table/`. The contract register (`
 
 1. **Page title, then one card.** Only the page title (`PageHeader`, the page's `<h1>`) sits above the table. Everything else is inside one `Card`: its `CardHeader` holds the table's title (`<h2>`), a one-line description and the primary action in `CardAction` (top right; pass it only to users allowed to use it), and its `CardContent` holds the filters, toolbar, table and pagination below. Build it with `ListCard` (`title`, `description`, `action`, then the list as children), which lays this out at the card's own padding; don't strip the card's padding (`py-0`) or draw a header strip of your own.
 2. **Predefined filters.** `DataTableFilterChips`: toggle buttons (`aria-pressed`) for the module's real statuses or categories, with "All" first. Show a count only when it comes from the API (for example `meta.totalItems` of a one-row query with the list's own search and scope); leave it out rather than estimate.
-3. **Toolbar.** `DataTableToolbar`: `DataTableSearch` and `DataTableMoreFilters` on the left, table-level controls (such as Sort by) on the right. For a date filter use `DataTableDateRange` (two labelled day inputs); turn the days into the API's instants with `dayBoundsInTimeZone` in the viewer's time zone, and report a reversed range instead of sending it (the status history does both). Below it, `DataTableActiveFilters` lists the other active filters, each removable, with Clear all once there are two.
+3. **Toolbar.** `DataTableToolbar`: `DataTableSearch` then one `DataTableFilters` dropdown on the left, other table-level controls on the right. A table with a sort order passes it as the dropdown's `sort` prop rather than a separate Sort by select: the trigger reads **Sort & filter**, Sort by comes first, a sort other than the default counts and shows among the active choices, and Reset returns it to the default. Column headers stay sortable on wide screens; the dropdown is how phones sort. For a date filter use `DataTableDateRange` (two labelled day inputs); turn the days into the API's instants with `dayBoundsInTimeZone` in the viewer's time zone, and report a reversed range instead of sending it (the status history does both). Below it, `DataTableActiveFilters` lists the other active filters, each removable, with Clear all once there are two.
 4. **Table.** `DataTable`, from a column configuration (`DataTableColumn[]`): each column has an `id`, a `header` and a `cell`, and may be `numeric` (right aligned, tabular figures), `sortable` (only if the API sorts by it), `wrap` (long text) or `hideBelow` a width. Pass the rows, `getRowKey`, `sort` (the current column and direction, and `onSort(columnId)`, which the feature maps to its API field), `rowActions` (normally a `DataTableRowActions` menu), `renderCard` for a phone layout, `isLoading`, `error` and `onRetry`, the `empty` state, and `pagination`. It renders, in order of precedence, the error with Retry, the skeleton, the empty state, or the table with its pagination. Use `DataTableFrame` with the `Table` primitives only for a layout the configuration can't express.
 5. **Empty states say why.** Distinguish nothing existing yet from nothing matching the search, a predefined filter or another filter, each with the action that undoes it (Clear search, Show all, Clear filters).
 6. **Pagination.** `DataPagination`, from the API's `meta` (passed to `DataTable` as `pagination`).
@@ -374,6 +374,16 @@ Standards, set in the `Table` primitive or the shared components:
 | Frame | `rounded-xl` border; subtle row separators and hover |
 | Alignment | Text, references, parties and dates left; money, percentages and counts right with `tabular-nums`; actions right |
 | Long text | `whitespace-normal break-words` on the cells that need it (names, emails, addresses); the primitive doesn't wrap by default |
+
+#### Lists
+
+Records that read better as lines of text than as columns (activity, invitations, upcoming items, a record's files) use the list pieces in `src/components/data-table/data-list.tsx`, which match the table's frame and states:
+
+- **`DataList`** for a list loaded on its own: pass `label`, `items`, `getItemKey`, `renderItem`, `isLoading` and `loadingLabel`, `error` and `onRetry`, the `empty` state and `pagination`, as for `DataTable`. Set `ordered` when the order means something, such as a history. The Project workspace's activity is the reference.
+- **`ListFrame`** for a list that arrives with its page, such as an invoice's attachments: the bordered, divided `rounded-2xl` frame, an `<ol>` with `ordered`.
+- **`ListItem`** for each row: an optional `icon`, the `title` (text or the record's link), a `description` line, a smaller `meta` line (who and when, file name and version), `actions` on the right (below the text on phones), and anything else as children under the text.
+
+Don't hand-build a `divide-y rounded-* border` list; if a row needs a layout `ListItem` can't express, render your own `<li>` inside `ListFrame`.
 
 Row actions:
 

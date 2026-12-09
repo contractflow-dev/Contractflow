@@ -33,7 +33,8 @@ import { HseInspectionWorkflow1794700000000 } from './migrations/1794700000000-h
 import { ScopeAndJoinIndexes1794800000000 } from './migrations/1794800000000-scope-and-join-indexes';
 import { ContractGroups1794900000000 } from './migrations/1794900000000-contract-groups';
 import { SubcontractsToGroups1795000000000 } from './migrations/1795000000000-subcontracts-to-groups';
-import { DropParentContract1795100000000 } from './migrations/1795100000000-drop-parent-contract';
+import { NotificationsInbox1795100000000 } from './migrations/1795100000000-notifications-inbox';
+import { DropParentContract1795300000000 } from './migrations/1795300000000-drop-parent-contract';
 
 export const registeredMigrations = [
   IdentitySchemaBootstrap1749000000000,
@@ -71,5 +72,6 @@ export const registeredMigrations = [
   ScopeAndJoinIndexes1794800000000,
   ContractGroups1794900000000,
   SubcontractsToGroups1795000000000,
-  DropParentContract1795100000000,
+  NotificationsInbox1795100000000,
+  DropParentContract1795300000000,
 ];

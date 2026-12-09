@@ -20,8 +20,8 @@ const BACKFILL = 'contract_group_subcontract_backfill';
  * so the earlier migrations can be reverted, but the old parent links are
  * gone. The contract groups carry those relationships now.
  */
-export class DropParentContract1795100000000 implements MigrationInterface {
-  name = 'DropParentContract1795100000000';
+export class DropParentContract1795300000000 implements MigrationInterface {
+  name = 'DropParentContract1795300000000';
 
   async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`DROP TABLE "${BACKFILL}"`);

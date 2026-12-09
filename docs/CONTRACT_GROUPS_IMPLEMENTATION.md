@@ -266,7 +266,7 @@ Merge this only after Stage 2's web app is deployed everywhere.
   `contract-role-labels.tsx`'s subcontract context, `financeSides`,
   `incidentSides` and the Project role names.
 - Update the ERDs in `packages/db/docs/`.
-- As built (`DropParentContract1795100000000`):
+- As built (`DropParentContract1795300000000`):
   - `down` restores the column and every rule on it (foreign key, CHECK,
     index, trigger) and an empty bookkeeping table, so the earlier
     migrations can still be reverted. The parent links are not restored.

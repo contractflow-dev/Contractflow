@@ -790,6 +790,8 @@ describe("related-record navigation", () => {
     ...INSPECTION_ACTIVITY_ACTIONS,
     "contract.value_adjusted",
     "contract.end_date_revised",
+    "contract.created",
+    "contract.updated",
     "contract.deleted",
     "contract.restored",
     "contract.subcontract_created",

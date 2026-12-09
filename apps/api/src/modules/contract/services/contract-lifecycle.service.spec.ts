@@ -419,6 +419,170 @@ describe('ContractLifecycleService', () => {
     );
   });
 
+  describe('auditing creation and edits', () => {
+    const terms = {
+      contractType: EContractType.SERVICE,
+      partyType: EPartyType.AWARDING,
+      originalValueMinor: '1000',
+      currencyCode: ECurrencyCode.NGN,
+      retentionRateBps: 500,
+      paymentTermsDays: 30,
+      awardDate: '2026-01-01',
+      startDate: '2026-01-02',
+      endDate: '2026-12-31',
+      defectsLiabilityDays: 365,
+      timezone: 'Africa/Lagos',
+    };
+    const admin = { ...actor, companyRole: ECompanyRole.COMPANY_ADMIN };
+    const draft = () => ({
+      id: contract.id,
+      referenceNumber: 'CTR-001',
+      createdByCompanyId: actor.companyId,
+      deletedAt: null,
+      status: EContractStatus.DRAFT,
+      title: 'Coastal road',
+      contractType: EContractType.SERVICE,
+      originalValueMinor: '1000',
+      currentValueMinor: '1000',
+      currencyCode: ECurrencyCode.NGN,
+      retentionRateBps: 500,
+      advancePaymentRateBps: null,
+      paymentTermsDays: 30,
+      liquidatedDamagesPerDayMinor: null,
+      awardDate: new Date('2026-01-01T00:00:00.000Z'),
+      startDate: new Date('2026-01-02T00:00:00.000Z'),
+      endDate: new Date('2026-12-31T00:00:00.000Z'),
+      revisedEndDate: null,
+      defectsLiabilityDays: 365,
+      timezone: 'Africa/Lagos',
+    });
+
+    beforeEach(() => {
+      context.companies.findActiveForShare.mockResolvedValue({
+        id: actor.companyId,
+      });
+      context.memberships.findActiveForUpdate.mockResolvedValue(admin);
+    });
+
+    it('records the creation with its terms, in the same transaction', async () => {
+      context.contracts.create.mockImplementation(async (data) => ({
+        id: 'contract-created',
+        ...data,
+      }));
+
+      await service.create(actor.userId, actor.companyId, {
+        ...terms,
+        referenceNumber: ' CTR-009 ',
+        title: 'Coastal road',
+        description: 'Free text that stays out of the log.',
+        workspaces: ['project', 'finance'],
+      });
+
+      expect(context.activity.record).toHaveBeenCalledOnce();
+      const entry = context.activity.record.mock.calls[0][0];
+      expect(entry).toMatchObject({
+        contractId: 'contract-created',
+        companyId: actor.companyId,
+        actorUserId: admin.id,
+        action: 'contract.created',
+        summary: 'Created contract CTR-009.',
+        changes: {
+          referenceNumber: 'CTR-009',
+          title: 'Coastal road',
+          status: EContractStatus.DRAFT,
+          originalValueMinor: '1000',
+          currentValueMinor: '1000',
+          awardDate: '2026-01-01',
+          endDate: '2026-12-31',
+          workspaces: ['project', 'finance'],
+        },
+      });
+      expect(entry.before ?? null).toBeNull();
+      expect(JSON.stringify(entry)).not.toContain('Free text');
+      expect(outcomes).toEqual({ committed: 1, rolledBack: 0 });
+    });
+
+    it("creates nothing when the creation can't be recorded", async () => {
+      context.contracts.create.mockResolvedValue({ id: 'contract-created' });
+      context.activity.record.mockRejectedValue(
+        new Error('audit write failed'),
+      );
+
+      await expect(
+        service.create(actor.userId, actor.companyId, {
+          ...terms,
+          referenceNumber: 'CTR-010',
+          title: 'Coastal road',
+          workspaces: [],
+        }),
+      ).rejects.toThrow('audit write failed');
+      expect(outcomes).toEqual({ committed: 0, rolledBack: 1 });
+    });
+
+    it('records only the fields an edit changed, before and after', async () => {
+      context.contracts.findForUpdate.mockResolvedValue(draft());
+
+      await service.update(actor.userId, actor.companyId, contract.id, {
+        title: 'Coastal road, phase 2',
+        originalValueMinor: '2500',
+        // Sent unchanged: not recorded.
+        paymentTermsDays: 30,
+        endDate: '2027-03-31',
+      });
+
+      expect(context.activity.record).toHaveBeenCalledOnce();
+      expect(context.activity.record.mock.calls[0][0]).toMatchObject({
+        contractId: contract.id,
+        companyId: actor.companyId,
+        actorUserId: admin.id,
+        action: 'contract.updated',
+        summary:
+          'Updated CTR-001: title, original value, current value, end date.',
+        before: {
+          title: 'Coastal road',
+          originalValueMinor: '1000',
+          currentValueMinor: '1000',
+          endDate: '2026-12-31',
+        },
+        changes: {
+          title: 'Coastal road, phase 2',
+          originalValueMinor: '2500',
+          currentValueMinor: '2500',
+          endDate: '2027-03-31',
+        },
+      });
+      const { before, changes } = context.activity.record.mock.calls[0][0];
+      expect(Object.keys(before)).toEqual(Object.keys(changes));
+      expect(changes).not.toHaveProperty('paymentTermsDays');
+    });
+
+    it('records nothing when an edit sends the values the contract already has', async () => {
+      context.contracts.findForUpdate.mockResolvedValue(draft());
+
+      await service.update(actor.userId, actor.companyId, contract.id, {
+        title: '  Coastal road ',
+        endDate: '2026-12-31',
+      });
+
+      expect(context.contracts.save).toHaveBeenCalledOnce();
+      expect(context.activity.record).not.toHaveBeenCalled();
+    });
+
+    it("rolls an edit back when it can't be recorded", async () => {
+      context.contracts.findForUpdate.mockResolvedValue(draft());
+      context.activity.record.mockRejectedValue(
+        new Error('audit write failed'),
+      );
+
+      await expect(
+        service.update(actor.userId, actor.companyId, contract.id, {
+          title: 'Renamed',
+        }),
+      ).rejects.toThrow('audit write failed');
+      expect(outcomes).toEqual({ committed: 0, rolledBack: 1 });
+    });
+  });
+
   describe('changing the contract value', () => {
     const owned = (status: EContractStatus) => ({
       id: contract.id,

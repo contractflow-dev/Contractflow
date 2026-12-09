@@ -62,6 +62,8 @@ export interface ContractActivityItem {
  * retired) but stays so older entries can still be found.
  */
 export const CONTRACT_ACTIVITY_ACTIONS = [
+  "contract.created",
+  "contract.updated",
   "contract.workspaces_added",
   "contract.workspaces_removed",
   "contract.status_transitioned",

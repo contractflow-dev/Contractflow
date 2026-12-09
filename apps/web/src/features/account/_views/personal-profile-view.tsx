@@ -72,7 +72,7 @@ export function PersonalProfile({
   const { data: user, error, isLoading, refetch } = useGetCurrentUserQuery();
 
   return (
-    <section className="mx-auto max-w-4xl space-y-6">
+    <section className="mx-auto max-w-4xl space-y-4">
       <PageHeader
         eyebrow="My Account"
         title="Personal Profile"

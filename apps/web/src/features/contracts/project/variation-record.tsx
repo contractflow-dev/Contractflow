@@ -96,7 +96,7 @@ export function VariationRecord({
           variation.timeAdjustmentDays,
         );
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {variation.overlaps.length ? (
         <Alert>
           <RiAlertLine aria-hidden="true" />

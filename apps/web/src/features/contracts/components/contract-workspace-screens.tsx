@@ -210,7 +210,7 @@ export function ContractWorkspace({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
         <Link
           className="text-sm text-primary underline-offset-4 hover:underline"
@@ -309,7 +309,7 @@ export function ContractWorkspace({
               />
             )
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-4">
               {project ? <ProjectOverview project={project} /> : null}
               {finance ? <FinanceSummaryCard finance={finance} /> : null}
               {incidents && workspace === "hse" ? (
@@ -409,8 +409,8 @@ function WorkspaceOverview({
   );
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <div className="space-y-6">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="space-y-4">
         <Card>
           <CardHeader>
             <CardTitle>

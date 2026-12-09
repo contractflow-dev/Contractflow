@@ -146,7 +146,7 @@ export function VariationApprovals({
   const contract = useGetContractByIdQuery({ companyId, contractId });
   const title = contract.currentData?.contract;
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
         <Link
           href={
@@ -312,7 +312,7 @@ function ApprovalDetail({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Card>
         <CardHeader className="gap-3">
           <div className="flex flex-wrap items-start justify-between gap-3">

@@ -2,7 +2,7 @@ import { Client } from 'pg';
 import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { registeredMigrations } from '../src/common/database/registered-migrations';
-import { DropParentContract1795100000000 } from '../src/common/database/migrations/1795100000000-drop-parent-contract';
+import { DropParentContract1795300000000 } from '../src/common/database/migrations/1795300000000-drop-parent-contract';
 import { SubcontractsToGroups1795000000000 } from '../src/common/database/migrations/1795000000000-subcontracts-to-groups';
 import {
   assertDisposablePostgresSystemIdentifier,
@@ -12,7 +12,7 @@ import {
 } from './helpers/disposable-postgres-safety';
 
 /**
- * Runs DropParentContract1795100000000 up and down on a real PostgreSQL database
+ * Runs DropParentContract1795300000000 up and down on a real PostgreSQL database
  * created for this file alone. Opt-in, like the other migration suites: it
  * needs the disposable PostgreSQL environment variables.
  */
@@ -62,11 +62,11 @@ const describeDisposablePostgres = hasDisposablePostgresTestConfiguration(
   : describe.skip;
 
 describeDisposablePostgres(
-  'DropParentContract1795100000000 on PostgreSQL',
+  'DropParentContract1795300000000 on PostgreSQL',
   () => {
     let database: { name: string; url: string };
     let dataSource: DataSource;
-    const migration = new DropParentContract1795100000000();
+    const migration = new DropParentContract1795300000000();
 
     const withRunner = async (
       step: (
@@ -182,7 +182,7 @@ describeDisposablePostgres(
         // Everything before this migration; the tests apply it by hand.
         migrations: registeredMigrations.slice(
           0,
-          registeredMigrations.indexOf(DropParentContract1795100000000),
+          registeredMigrations.indexOf(DropParentContract1795300000000),
         ),
         synchronize: false,
         migrationsRun: false,

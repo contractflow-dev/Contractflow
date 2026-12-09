@@ -29,7 +29,7 @@ export function AdminOverviewView() {
     });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Top Banner / Heading */}
       <div className="space-y-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -112,7 +112,7 @@ export function AdminOverviewView() {
       {isLoading ? (
         <AdminOverviewSkeleton />
       ) : data ? (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* 1. Core KPIs */}
           <OverviewKpiGrid data={data} />
 

@@ -18,6 +18,7 @@ import {
 } from "@contractflow/contracts-schema";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
+import { ListFrame, ListItem } from "@/components/data-table/data-list";
 import { StatusBadge } from "@/components/status-badge/status-badge";
 import { useUserTimeZone } from "@/hooks/use-user-time-zone";
 import { formatBasisPoints, formatDateTime, formatNumber } from "@/lib/format";
@@ -76,41 +77,34 @@ export function EvidenceList({
     return <p className="text-sm text-muted-foreground">No evidence files.</p>;
   }
   return (
-    <ul className="divide-y rounded-xl border">
+    <ListFrame>
       {evidence.map((file) => (
-        <li
+        <ListItem
           key={file.id}
-          className="flex flex-wrap items-center justify-between gap-3 px-3 py-2"
-        >
-          <span className="flex min-w-0 items-start gap-2">
-            <RiFileTextLine
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-            />
-            <span className="min-w-0">
-              <span className="block text-sm font-medium break-words">
-                {file.title}
-              </span>
-              <span className="block text-xs break-words text-muted-foreground">
-                {file.fileName} · version {file.versionNumber}
-                {file.caption ? ` · ${file.caption}` : ""}
-              </span>
-            </span>
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={download.isLoading}
-            aria-label={`Download ${file.title}, version ${file.versionNumber}`}
-            onClick={() => void download.start(file)}
-          >
-            <RiDownloadLine aria-hidden="true" data-icon="inline-start" />
-            Download
-          </Button>
-        </li>
+          icon={<RiFileTextLine aria-hidden="true" />}
+          title={file.title}
+          meta={
+            <>
+              {file.fileName} · version {file.versionNumber}
+              {file.caption ? ` · ${file.caption}` : ""}
+            </>
+          }
+          actions={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={download.isLoading}
+              aria-label={`Download ${file.title}, version ${file.versionNumber}`}
+              onClick={() => void download.start(file)}
+            >
+              <RiDownloadLine aria-hidden="true" data-icon="inline-start" />
+              Download
+            </Button>
+          }
+        />
       ))}
-    </ul>
+    </ListFrame>
   );
 }
 
