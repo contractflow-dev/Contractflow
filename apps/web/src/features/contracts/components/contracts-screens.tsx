@@ -219,7 +219,7 @@ export function ContractsList({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Company Administrators oversee every contract the company is a
           party to; other members see only those they hold a role on. */}
       {/* Only the page title sits above the register; everything about the
@@ -813,15 +813,16 @@ export function ContractDetail({
 
   const contract = detail.contract;
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div>
+        {/* From md up the breadcrumb and the contract menu lead back. */}
         <Link
-          className="text-sm text-primary underline-offset-4 hover:underline"
+          className="mb-3 inline-block text-sm text-primary underline-offset-4 hover:underline md:hidden"
           href="/dashboards/contracts"
         >
           Back to contracts
         </Link>
-        <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-sm text-muted-foreground">
               {contract.referenceNumber} ·{" "}
@@ -839,7 +840,7 @@ export function ContractDetail({
           </div>
         </div>
         {contract.description ? (
-          <p className="mt-3 max-w-3xl text-sm text-muted-foreground">
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
             {contract.description}
           </p>
         ) : null}
@@ -862,13 +863,14 @@ export function ContractDetail({
                 <h2>Contract details</h2>
               </CardTitle>
             </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <CardContent className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-3 xl:grid-cols-4">
               <DetailValue
                 label="Your party"
                 value={humanizeEnumValue(detail.membership.partyType)}
               />
               <DetailValue
                 label="Original value"
+                wide
                 value={formatMoneyMinor(
                   contract.originalValueMinor,
                   contract.currencyCode,
@@ -876,6 +878,7 @@ export function ContractDetail({
               />
               <DetailValue
                 label="Current value"
+                wide
                 value={formatMoneyMinor(
                   contract.currentValueMinor,
                   contract.currencyCode,
@@ -1150,9 +1153,18 @@ function RestrictedSection({
   return children;
 }
 
-function DetailValue({ label, value }: { label: string; value: string }) {
+function DetailValue({
+  label,
+  value,
+  wide = false,
+}: {
+  label: string;
+  value: string;
+  /** Takes the full row on phones, for long values such as amounts. */
+  wide?: boolean;
+}) {
   return (
-    <div>
+    <div className={wide ? "col-span-2 sm:col-span-1" : undefined}>
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 text-sm font-medium break-words tabular-nums">
         {value || EMPTY_VALUE}

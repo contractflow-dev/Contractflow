@@ -10,7 +10,7 @@ export function CompanyTeamContractRolesView() {
   return (
     <CompanyAdminShell>
       {(access) => (
-        <div className="space-y-8">
+        <div className="space-y-4">
           <PageHeader
             eyebrow="Team"
             title="Contract roles"

@@ -77,7 +77,7 @@ export function ContractGroupOverview({
 
   if (overview.isLoading || (overview.isFetching && !data)) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-4">
         {back}
         <div role="status" aria-label="Loading the group" className="space-y-4">
           <Skeleton className="h-9 w-1/2" />
@@ -90,7 +90,7 @@ export function ContractGroupOverview({
   if (overview.error || !data) {
     const missing = getApiErrorStatus(overview.error) === 404;
     return (
-      <div className="space-y-6">
+      <div className="space-y-4">
         {back}
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
@@ -135,7 +135,7 @@ export function ContractGroupOverview({
 
   const { group, statusCounts, totals } = data;
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="space-y-4">
         {back}
         <PageHeader

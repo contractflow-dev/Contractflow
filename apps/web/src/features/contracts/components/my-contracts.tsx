@@ -72,7 +72,7 @@ export function MyContracts({
   const total = currentData?.meta.totalItems ?? 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title="My Contracts"
         description="View and manage the contracts assigned to you."
