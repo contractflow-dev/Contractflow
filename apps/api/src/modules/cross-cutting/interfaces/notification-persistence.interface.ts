@@ -48,6 +48,15 @@ export interface INotificationDispatchContext {
    * the rest of the run continues.
    */
   insert(notifications: INewNotification[]): Promise<number>;
+  /**
+   * The member (`company_user.id`) who last did one of `actions` to the
+   * entry's record, before the entry; null if no one did. Like `insert`, a
+   * database error keeps the run going.
+   */
+  findEarlierActor(
+    entry: INotificationDispatchEntry,
+    actions: readonly string[],
+  ): Promise<string | null>;
   saveCursor(activityLogId: string): Promise<void>;
   /** Deletes read notifications before `readBefore` and unread ones before `unreadBefore`. */
   deleteExpired(readBefore: Date, unreadBefore: Date): Promise<number>;

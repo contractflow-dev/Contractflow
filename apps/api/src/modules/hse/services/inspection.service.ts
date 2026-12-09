@@ -551,6 +551,8 @@ export class InspectionService {
               inspectionId: inspection.id,
               findingId: finding.id,
               priority: action.priority,
+              // Who is told about it (notifications).
+              assignedToCompanyUserId: action.assignedToCompanyUserId,
             },
           },
         );

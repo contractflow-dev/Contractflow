@@ -242,7 +242,7 @@ describe("CompanyNotificationBell", () => {
           notification("n-1"),
           notification("n-2", {
             action: "variation.approved",
-            entityType: "variation",
+            entityType: "contract_variation",
             entityId: "variation-4",
             title: "CTR-007: A variation was approved",
             readAt: "2026-11-10T10:00:00.000Z",

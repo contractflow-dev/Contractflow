@@ -47,4 +47,10 @@ export interface IContractNotificationRecipientReader {
     contractId: string,
     companyUserId: string,
   ): Promise<INotificationRecipient | null>;
+
+  /** The roles the member holds on the contract, through their company's party. */
+  findHeldRoles(
+    contractId: string,
+    companyUserId: string,
+  ): Promise<ContractRole[]>;
 }

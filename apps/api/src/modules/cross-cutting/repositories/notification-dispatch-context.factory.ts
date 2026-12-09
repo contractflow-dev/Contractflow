@@ -92,6 +92,37 @@ export class NotificationDispatchContextFactory implements ITransactionContextFa
         }
       },
 
+      findEarlierActor: async (entry, actions) => {
+        if (actions.length === 0) return null;
+        savepoint += 1;
+        const name = `notification_read_${savepoint}`;
+        await manager.query(`SAVEPOINT ${name}`);
+        try {
+          const row = await manager
+            .getRepository(ActivityLog)
+            .createQueryBuilder('earlier')
+            .select('earlier.actorUserId', 'actorUserId')
+            .where('earlier.contractId = :contractId', {
+              contractId: entry.contractId,
+            })
+            .andWhere('earlier.entityId = :entityId', {
+              entityId: entry.entityId,
+            })
+            .andWhere('earlier.action IN (:...actions)', {
+              actions: [...actions],
+            })
+            .andWhere('earlier.id < :id', { id: entry.id })
+            .orderBy('earlier.id', 'DESC')
+            .limit(1)
+            .getRawOne<{ actorUserId: string }>();
+          await manager.query(`RELEASE SAVEPOINT ${name}`);
+          return row?.actorUserId ?? null;
+        } catch (error) {
+          await manager.query(`ROLLBACK TO SAVEPOINT ${name}`);
+          throw error;
+        }
+      },
+
       saveCursor: async (activityLogId) => {
         await state.update(
           { id: STATE_ID },
