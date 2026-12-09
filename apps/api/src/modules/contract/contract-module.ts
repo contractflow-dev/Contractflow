@@ -1,3 +1,6 @@
+import { CONTRACT_NOTIFICATION_RECIPIENT_READER } from './interfaces/contract-notification-recipient.interface';
+import { ContractNotificationRecipientRepository } from './repositories/contract-notification-recipient.repository';
+import { ContractNotificationRecipientService } from './services/contract-notification-recipient.service';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
@@ -84,6 +87,12 @@ import { ContractPortfolioService } from './services/contract-portfolio.service'
     { provide: COMPANY_DASHBOARD_READER, useExisting: ContractPartyRepository },
     ContractPortfolioService,
     { provide: CONTRACT_PORTFOLIO_READER, useExisting: ContractRepository },
+    ContractNotificationRecipientService,
+    ContractNotificationRecipientRepository,
+    {
+      provide: CONTRACT_NOTIFICATION_RECIPIENT_READER,
+      useExisting: ContractNotificationRecipientRepository,
+    },
     {
       provide: COMPANY_DEPARTMENT_PERSISTENCE,
       useFactory: (dataSource: DataSource) =>
@@ -122,6 +131,7 @@ import { ContractPortfolioService } from './services/contract-portfolio.service'
   ],
   exports: [
     ContractAccessService,
+    ContractNotificationRecipientService,
     ContractPortfolioService,
     ContractRepository,
     ContractPartyRepository,

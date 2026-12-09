@@ -152,6 +152,7 @@ export const api = createApi({
     "ContractLifecyclePermission",
     "ContractPartyInvitation",
     "CompanyDepartment",
+    "Notification",
   ],
   endpoints: () => ({}),
 });
