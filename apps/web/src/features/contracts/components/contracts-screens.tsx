@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { ContractLifecycleManagement } from "./contract-lifecycle-management";
 import {
@@ -20,10 +20,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@workspace/ui/components/native-select";
 import { DataTableFilters } from "@/components/data-table/data-table-filters";
 import { ListCard } from "@/components/data-table/list-card";
 import {
@@ -206,7 +202,6 @@ export function ContractsList({
     search,
     includeDeleted,
   });
-  const sortId = useId();
   const initialLoading = isLoading || (isFetching && !currentData);
   const contracts = currentData?.data ?? [];
   const newContractLink = (
@@ -236,29 +231,7 @@ export function ContractsList({
         action={canCreateContracts ? newContractLink : null}
       >
         <div className="space-y-3">
-          <DataTableToolbar
-            actions={
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor={sortId}
-                  className="text-sm whitespace-nowrap text-muted-foreground"
-                >
-                  Sort by
-                </label>
-                <NativeSelect
-                  id={sortId}
-                  value={sort}
-                  onChange={(event) => setSort(event.target.value)}
-                >
-                  {contractSortOptions.map((option) => (
-                    <NativeSelectOption key={option.value} value={option.value}>
-                      {option.label}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </div>
-            }
-          >
+          <DataTableToolbar>
             <DataTableSearch
               id="contract-search"
               label="Search contracts"
@@ -301,6 +274,12 @@ export function ContractsList({
                 if (canViewArchived) {
                   setIncludeDeleted(next.archived === "true");
                 }
+              }}
+              sort={{
+                value: sort,
+                options: contractSortOptions,
+                defaultValue: contractSortOptions[0].value,
+                onChange: setSort,
               }}
             />
           </DataTableToolbar>
