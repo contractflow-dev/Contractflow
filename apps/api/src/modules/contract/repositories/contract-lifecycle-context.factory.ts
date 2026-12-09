@@ -516,7 +516,7 @@ export class ContractLifecycleContextFactory implements ITransactionContextFacto
                 entityType: 'contract',
                 entityId: data.contractId,
                 summary: data.summary,
-                changes: { before: null, after: data.changes },
+                changes: { before: data.before ?? null, after: data.changes },
                 occurredAt: data.occurredAt,
               }),
             ),
