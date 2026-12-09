@@ -226,36 +226,7 @@ function TeamContent({ companyId }: { companyId: string }) {
         }
       >
         <div className="space-y-3">
-          <DataTableToolbar
-            actions={
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor="member-sort"
-                  className="text-sm whitespace-nowrap text-muted-foreground"
-                >
-                  Sort by
-                </label>
-                <NativeSelect
-                  id="member-sort"
-                  value={sort}
-                  onChange={(event) => {
-                    const next = memberSorts.find(
-                      (option) => option.value === event.target.value,
-                    );
-                    if (!next) return;
-                    setSort(next.value);
-                    memberPages.resetPage();
-                  }}
-                >
-                  {memberSorts.map((option) => (
-                    <NativeSelectOption key={option.value} value={option.value}>
-                      {option.label}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </div>
-            }
-          >
+          <DataTableToolbar>
             {/* Typing searches after a short pause; Enter needs no extra
                 step. */}
             <DataTableSearch
@@ -299,6 +270,19 @@ function TeamContent({ companyId }: { companyId: string }) {
                   memberRoles.find((option) => option === next.role) ?? "",
                 );
                 memberPages.resetPage();
+              }}
+              sort={{
+                value: sort,
+                options: memberSorts,
+                defaultValue: memberSorts[0].value,
+                onChange: (value) => {
+                  const next = memberSorts.find(
+                    (option) => option.value === value,
+                  );
+                  if (!next) return;
+                  setSort(next.value);
+                  memberPages.resetPage();
+                },
               }}
             />
           </DataTableToolbar>

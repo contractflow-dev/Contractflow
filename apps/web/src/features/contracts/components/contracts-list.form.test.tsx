@@ -10,6 +10,7 @@ import {
   ESortOrder,
 } from "@contractflow/contracts-schema";
 import type { ContractListItem } from "@/services/contractApi";
+import { contractSortOptions } from "../_hooks/use-contracts-list";
 import { ContractsList } from "./contracts-screens";
 
 vi.setConfig({ testTimeout: 20_000 });
@@ -114,7 +115,7 @@ function setup(canManage = true) {
 }
 
 async function openFilters(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("button", { name: /^Filters/ }));
+  await user.click(screen.getByRole("button", { name: /^Sort & filter/ }));
   return (await screen.findByLabelText("Status")) as HTMLSelectElement;
 }
 const table = () => screen.getByRole("table", { name: "Contracts" });
@@ -126,6 +127,24 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("contract register filters", () => {
+  it("offers every sort order first in the same dropdown and applies the choice", async () => {
+    const user = setup();
+    await openFilters(user);
+
+    const sortBy = screen.getByLabelText<HTMLSelectElement>("Sort by");
+    expect(sortBy.value).toBe("newest");
+    expect([...sortBy.options].map((option) => option.value)).toEqual(
+      contractSortOptions.map((option) => option.value),
+    );
+    expect(
+      sortBy.compareDocumentPosition(screen.getByLabelText("Status")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    await user.selectOptions(sortBy, ["title"]);
+    expect(mocks.state.setSort).toHaveBeenCalledWith("title");
+  });
+
   it("offers the contract statuses in the dropdown, with the applied one selected", async () => {
     setState({ status: EContractStatus.DRAFT });
     const user = setup();
@@ -140,7 +159,7 @@ describe("contract register filters", () => {
     ]);
     expect(status.value).toBe(EContractStatus.DRAFT);
     expect(
-      screen.getByRole("button", { name: /^Filters\W*1 active/ }),
+      screen.getByRole("button", { name: /^Sort & filter\W*1 active/ }),
     ).toBeTruthy();
   });
 
