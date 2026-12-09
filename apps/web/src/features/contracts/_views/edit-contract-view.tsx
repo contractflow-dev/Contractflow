@@ -154,7 +154,7 @@ function EditContractForm({
   };
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl space-y-6">
+    <div className="mx-auto w-full min-w-0 max-w-3xl space-y-4">
       <div className="space-y-4">
         <Link
           className={backLinkClass}

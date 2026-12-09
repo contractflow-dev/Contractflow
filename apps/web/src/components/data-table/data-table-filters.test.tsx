@@ -291,3 +291,135 @@ describe("DataTableFilters", () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(trigger()));
   });
 });
+
+const SORTS = [
+  { value: "newest", label: "Newest first" },
+  { value: "title-asc", label: "Title (A–Z)" },
+];
+
+/** A table that offers its sort order in the same dropdown. */
+function SortHarness({
+  onSort,
+  onApply,
+}: {
+  onSort?: (value: string) => void;
+  onApply?: (values: DataTableFilterValues) => void;
+}) {
+  const [sort, setSort] = useState("newest");
+  const [status, setStatus] = useState("");
+  return (
+    <DataTableFilters
+      label="contracts"
+      fields={[
+        {
+          kind: "select",
+          id: "status",
+          label: "Status",
+          value: status,
+          options: [
+            { value: "", label: "All contracts" },
+            { value: "active", label: "Active" },
+          ],
+        },
+      ]}
+      onApply={(values) => {
+        setStatus(values.status);
+        onApply?.(values);
+      }}
+      sort={{
+        value: sort,
+        options: SORTS,
+        defaultValue: "newest",
+        onChange: (value) => {
+          setSort(value);
+          onSort?.(value);
+        },
+      }}
+    />
+  );
+}
+
+const sortTrigger = () =>
+  screen.getByRole("button", { name: /^Sort & filter/ });
+
+describe("DataTableFilters with a sort order", () => {
+  it("puts Sort by first in the one dropdown and applies it at once", async () => {
+    const onSort = vi.fn();
+    const user = setup();
+    render(<SortHarness onSort={onSort} />);
+
+    await user.click(sortTrigger());
+    const dialog = await screen.findByRole("dialog", {
+      name: "Sort and filter contracts",
+    });
+    const selects = within(dialog).getAllByRole("combobox");
+    expect(selects.map((select) => select.id)).toEqual([
+      expect.stringContaining("-sort"),
+      expect.stringContaining("-status"),
+    ]);
+
+    await user.selectOptions(within(dialog).getByLabelText("Sort by"), [
+      "title-asc",
+    ]);
+    expect(onSort).toHaveBeenCalledWith("title-asc");
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("counts a sort other than the default and removes it back to the default", async () => {
+    const onSort = vi.fn();
+    const user = setup();
+    render(<SortHarness onSort={onSort} />);
+    expect(sortTrigger().textContent).not.toContain("active");
+
+    await user.click(sortTrigger());
+    await user.selectOptions(await screen.findByLabelText("Sort by"), [
+      "title-asc",
+    ]);
+    expect(sortTrigger().textContent).toContain("1 active");
+
+    const active = screen.getByRole("list", { name: "Active filters" });
+    expect(active.textContent).toContain("Sort: Title (A–Z)");
+    await user.click(
+      within(active).getByRole("button", {
+        name: "Remove filter: Sort: Title (A–Z)",
+      }),
+    );
+    expect(onSort).toHaveBeenLastCalledWith("newest");
+    expect(sortTrigger().textContent).not.toContain("active");
+  });
+
+  it("resets the filters and the sort together", async () => {
+    const onSort = vi.fn();
+    const onApply = vi.fn();
+    const user = setup();
+    render(<SortHarness onSort={onSort} onApply={onApply} />);
+
+    await user.click(sortTrigger());
+    await user.selectOptions(await screen.findByLabelText("Sort by"), [
+      "title-asc",
+    ]);
+    await user.selectOptions(screen.getByLabelText("Status"), ["active"]);
+    expect(sortTrigger().textContent).toContain("2 active");
+
+    await user.click(reset());
+    expect(onApply).toHaveBeenLastCalledWith({ status: "" });
+    expect(onSort).toHaveBeenLastCalledWith("newest");
+    await user.click(sortTrigger());
+    expect(
+      (await screen.findByLabelText<HTMLSelectElement>("Sort by")).value,
+    ).toBe("newest");
+  });
+
+  it("shows a dropdown arrow on its trigger that turns over while open", async () => {
+    const user = setup();
+    render(<SortHarness />);
+    const arrow = () =>
+      sortTrigger().querySelector('svg[data-icon="inline-end"]');
+    expect(arrow()?.getAttribute("aria-hidden")).toBe("true");
+    expect(arrow()?.getAttribute("class")).not.toContain("rotate-180");
+
+    await user.click(sortTrigger());
+    await screen.findByLabelText("Sort by");
+    expect(arrow()?.getAttribute("class")).toContain("rotate-180");
+  });
+});

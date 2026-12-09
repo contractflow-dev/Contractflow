@@ -285,7 +285,7 @@ export function DepartmentContracts({
     : [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <PageHeader
           eyebrow="Department workspaces"

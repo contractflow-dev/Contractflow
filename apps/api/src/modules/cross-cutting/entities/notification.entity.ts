@@ -1,58 +1,68 @@
-import { Entity, Column, ManyToOne, JoinColumn, Check } from "typeorm";
-import { User } from "../../identity/entities/app-user.entity";
-import { Contract } from "../../contract/entities/contract.entity";
-import { BaseCustomEntity } from "./base-custom.entity";
-import { INotificationEntity } from "../interfaces/notification.interface";
-import { ENotificationChannel, ENotificationStatus } from "@contractflow/contracts-schema";
+import { Check, Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
+import type { AssignableContractWorkspace } from '@contractflow/contracts-schema';
+import { Contract } from '../../contract/entities/contract.entity';
+import { AppUser } from '../../identity/entities/app-user.entity';
+import { Company } from '../../identity/entities/company.entity';
+import type { INotificationEntity } from '../interfaces/notification.interface';
+import { ActivityLog } from './activity-log.entity';
+import { BaseCustomEntity } from './base-custom.entity';
 
+/** See NotificationsInbox1795100000000. */
+@Entity('notification')
+@Check(
+  'ck_notification_entity_id_ulid',
+  `"entity_id" ~* '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'`,
+)
+export class Notification
+  extends BaseCustomEntity
+  implements INotificationEntity
+{
+  @Column({ name: 'recipient_user_id', type: 'varchar', length: 26 })
+  recipientUserId!: string;
 
+  @ManyToOne(() => AppUser, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'recipient_user_id', referencedColumnName: 'id' })
+  recipient!: AppUser;
 
-@Entity("notification")
-// A polymorphic reference: no foreign key, so the writer checks it exists.
-@Check("ck_notification_entity_id_ulid", `"entity_id" ~* '^[0-7][0-9A-HJKMNP-TV-Z]{25}$'`)
-export class Notification extends BaseCustomEntity implements INotificationEntity{
+  @Column({ name: 'company_id', type: 'varchar', length: 26 })
+  companyId!: string;
 
-    @Column({name: "recipient_user_id", type: "varchar", length: 26})
-    recipientUserId!: string
+  @ManyToOne(() => Company, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'company_id', referencedColumnName: 'id' })
+  company!: Company;
 
-    @ManyToOne (() => User, {onDelete: "CASCADE"})
-    @JoinColumn({ name: "recipient_user_id", referencedColumnName: "id" })
-    user!: User
+  @Column({ name: 'contract_id', type: 'varchar', length: 26 })
+  contractId!: string;
 
-    @Column({name: "contract_id", type: "varchar", length: 26})
-    contractId!: string
+  @ManyToOne(() => Contract, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'contract_id', referencedColumnName: 'id' })
+  contract!: Contract;
 
-    @ManyToOne (() => Contract, {onDelete: "CASCADE"})
-    @JoinColumn ({name: "contract_id", referencedColumnName: "id"})
-    contract! : Contract
+  @Column({ name: 'activity_log_id', type: 'varchar', length: 26 })
+  activityLogId!: string;
 
-    @Column({name: "notification_type", type:"varchar", length: 100})
-    notificationType!: string
+  @ManyToOne(() => ActivityLog, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'activity_log_id', referencedColumnName: 'id' })
+  activityLog!: ActivityLog;
 
-    @Column({name: "title", type: "varchar", length: 255})
-    title!: string
+  @Column({ name: 'action', type: 'varchar', length: 100 })
+  action!: string;
 
-    @Column({name: "body", type: "text"})
-    body!: string
+  @Column({ name: 'workspace', type: 'varchar', length: 20, nullable: true })
+  workspace!: AssignableContractWorkspace | null;
 
-    @Column({name: "entity_type", type: "varchar", length: 60 })
-    entityType!: string
+  @Column({ name: 'title', type: 'varchar', length: 255 })
+  title!: string;
 
-    @Column({name: "entity_id", type: "varchar", length: 26})
-    entityId!: string
+  @Column({ name: 'body', type: 'text' })
+  body!: string;
 
-    @Column({name: "channel", type: "enum", enum: ENotificationChannel})
-    channel!: ENotificationChannel
-    
-    @Column({name: "status", type: "enum", enum: ENotificationStatus, default: ENotificationStatus.PENDING})
-    status!: ENotificationStatus
+  @Column({ name: 'entity_type', type: 'varchar', length: 60 })
+  entityType!: string;
 
-    @Column({name: "sent_at", type:"timestamptz"})
-    sentAt!: Date
+  @Column({ name: 'entity_id', type: 'varchar', length: 26 })
+  entityId!: string;
 
-    @Column({name: "read_at", type: "timestamptz"})
-    readAt!: Date
-
-
-
+  @Column({ name: 'read_at', type: 'timestamptz', nullable: true })
+  readAt!: Date | null;
 }

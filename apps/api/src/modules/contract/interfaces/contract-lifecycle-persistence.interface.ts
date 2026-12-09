@@ -257,7 +257,10 @@ export interface ILifecycleSiteRepository {
     contractId: string,
     siteId: string,
   ): Promise<ContractSite | null>;
-  findByCode(contractId: string, siteCode: string): Promise<ContractSite | null>;
+  findByCode(
+    contractId: string,
+    siteCode: string,
+  ): Promise<ContractSite | null>;
   create(data: ICreateContractSiteRecord): Promise<ContractSite>;
   save(site: ContractSite): Promise<ContractSite>;
 }
@@ -305,7 +308,10 @@ export interface IContractActivityRecord {
   actorUserId: string;
   action: string;
   summary: string;
+  /** What the action produced or changed to. */
   changes: Record<string, unknown>;
+  /** For an edit, the changed fields' earlier values; null otherwise. */
+  before?: Record<string, unknown> | null;
   occurredAt: Date;
 }
 

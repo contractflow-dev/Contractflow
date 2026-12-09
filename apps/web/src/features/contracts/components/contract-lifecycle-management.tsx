@@ -222,7 +222,7 @@ export function ContractLifecycleManagement({
               Contract workspaces.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4">
             {permissions.canManage && !contract.deletedAt ? (
               // The contract's details are edited on their own page, in the
               // same steps as creating one.
@@ -241,7 +241,7 @@ export function ContractLifecycleManagement({
 
             {permissions.canTransition &&
             transitionOptions[contract.status].length ? (
-              <div className="space-y-3 border-t pt-5">
+              <div className="space-y-3 border-t pt-4">
                 <div>
                   <h3 className="type-subsection-title">Change status</h3>
                   <p className="text-sm text-muted-foreground">
@@ -285,7 +285,7 @@ export function ContractLifecycleManagement({
             ) : null}
 
             {permissions.canManage ? (
-              <div className="space-y-3 border-t pt-5">
+              <div className="space-y-3 border-t pt-4">
                 <div>
                   <h3 className="type-subsection-title">Archive contract</h3>
                   <p className="text-sm text-muted-foreground">

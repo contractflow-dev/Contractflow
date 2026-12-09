@@ -8,7 +8,7 @@ export function CompanyDocumentsView() {
   return (
     <CompanyAdminShell>
       {(access) => (
-        <div className="space-y-6">
+        <div className="space-y-4">
           <PageHeader
             eyebrow={access.company.name}
             title="Company documents"

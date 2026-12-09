@@ -76,6 +76,15 @@ The company-admin dashboard shows active contracts expiring within
 revised end date when present, otherwise the scheduled end date; contracts
 without an effective end date are not included in expiry results.
 
+Notifications are built from the activity log by a dispatcher that runs every
+`NOTIFICATION_DISPATCH_INTERVAL_MS` milliseconds (default `10000`; `0` turns it
+off on that instance). Only one instance runs it at a time. A person reads
+their own with `GET /api/company/notifications` (`page`, `limit` up to `50`,
+`unread=true`) and `GET /api/company/notifications/unread-count`, and marks
+them read with `POST /api/company/notifications/:id/read` and
+`POST /api/company/notifications/read-all`. See
+`docs/NOTIFICATIONS_IMPLEMENTATION.md`.
+
 Company Admins can manage active contract-role assignments with
 `GET /api/contract/role-assignments?workspace=project|hse|finance`,
 `POST` on the same path, and

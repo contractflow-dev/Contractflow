@@ -20,7 +20,9 @@ import type {
   ICompanyDashboardContract,
   IncomingContractInvitation,
 } from "@contractflow/contracts-schema";
+import type { NotificationItem } from "@contractflow/contracts-schema";
 import {
+  bellLabel,
   buildCompanyNotifications,
   CompanyNotificationBell,
 } from "./company-notification-bell";
@@ -28,7 +30,20 @@ import {
 const mocks = vi.hoisted(() => ({
   invitations: vi.fn(),
   dashboard: vi.fn(),
+  notifications: vi.fn(),
+  unreadCount: vi.fn(),
+  markRead: vi.fn(),
+  markAllRead: vi.fn(),
 }));
+
+vi.mock("@/services/notificationsApi", () => ({
+  notificationsApi: { util: { invalidateTags: vi.fn() } },
+  useGetNotificationsQuery: mocks.notifications,
+  useGetUnreadNotificationCountQuery: mocks.unreadCount,
+  useMarkNotificationReadMutation: () => [mocks.markRead, {}],
+  useMarkAllNotificationsReadMutation: () => [mocks.markAllRead, {}],
+}));
+vi.mock("@/store/hooks", () => ({ useAppDispatch: () => vi.fn() }));
 
 vi.mock("@/services/contractApi", () => ({
   useGetIncomingContractInvitationsQuery: mocks.invitations,
@@ -185,6 +200,32 @@ describe("buildCompanyNotifications", () => {
   });
 });
 
+const notification = (
+  id: string,
+  overrides: Partial<NotificationItem> = {},
+): NotificationItem => ({
+  id,
+  contractId: "contract-7",
+  action: "milestone.submitted",
+  workspace: "project",
+  entityType: "milestone",
+  entityId: "milestone-3",
+  title: "CTR-007: A milestone is waiting for your approval",
+  body: "Submitted milestone Foundations for approval.",
+  createdAt: "2026-11-10T09:00:00.000Z",
+  readAt: null,
+  ...overrides,
+});
+
+describe("bellLabel", () => {
+  it("says what is waiting, in words", () => {
+    expect(bellLabel(0, 0)).toBe("Notifications");
+    expect(bellLabel(2, 0)).toBe("Notifications, 2 unread");
+    expect(bellLabel(0, 1)).toBe("Notifications, 1 reminder");
+    expect(bellLabel(3, 2)).toBe("Notifications, 3 unread, 2 reminders");
+  });
+});
+
 describe("CompanyNotificationBell", () => {
   beforeEach(() => {
     mocks.invitations.mockReset().mockReturnValue({
@@ -195,15 +236,75 @@ describe("CompanyNotificationBell", () => {
       currentData: { expiringContracts: [expiring] },
       error: undefined,
     });
+    mocks.notifications.mockReset().mockReturnValue({
+      currentData: {
+        data: [
+          notification("n-1"),
+          notification("n-2", {
+            action: "variation.approved",
+            entityType: "contract_variation",
+            entityId: "variation-4",
+            title: "CTR-007: A variation was approved",
+            readAt: "2026-11-10T10:00:00.000Z",
+          }),
+        ],
+        meta: {},
+      },
+      error: undefined,
+      isLoading: false,
+    });
+    mocks.unreadCount.mockReset().mockReturnValue({
+      currentData: { count: 4 },
+    });
   });
 
-  it("shows the count on the bell and links each notification", () => {
+  it("counts unread notifications and reminders on the bell", () => {
     const markup = renderToStaticMarkup(
       <CompanyNotificationBell access={accessFor(true, null)} />,
     );
 
-    expect(markup).toContain('aria-label="Notifications, 3 need attention"');
-    expect(markup).toMatch(/aria-hidden="true"[^>]*>3<\/span>/);
+    // 4 unread, plus an invitation, verification and a contract ending.
+    expect(markup).toContain(
+      'aria-label="Notifications, 4 unread, 3 reminders"',
+    );
+    expect(markup).toMatch(/aria-hidden="true"[^>]*>7<\/span>/);
+  });
+
+  it("previews the newest notifications, linked to their records, unread ones marked", () => {
+    const markup = renderToStaticMarkup(
+      <CompanyNotificationBell access={accessFor(true)} />,
+    );
+
+    expect(mocks.notifications).toHaveBeenCalledWith({
+      companyId: "company-1",
+      page: 1,
+      limit: 5,
+    });
+    expect(mocks.unreadCount).toHaveBeenCalledWith(
+      { companyId: "company-1" },
+      expect.objectContaining({
+        pollingInterval: 60_000,
+        skipPollingIfUnfocused: true,
+      }),
+    );
+    expect(markup).toContain(
+      'href="/dashboards/contracts/contract-7/workspaces/project/milestones/milestone-3"',
+    );
+    expect(markup).toContain(
+      'href="/dashboards/contracts/contract-7/workspaces/project/variations/variation-4"',
+    );
+    expect(markup).toContain("Unread: </span>CTR-007: A milestone is waiting");
+    expect(markup).not.toContain("Unread: </span>CTR-007: A variation");
+    expect(markup).toContain("Mark all as read");
+    expect(markup).toContain('href="/dashboards/notifications"');
+  });
+
+  it("keeps the reminders, under their own heading", () => {
+    const markup = renderToStaticMarkup(
+      <CompanyNotificationBell access={accessFor(true, null)} />,
+    );
+
+    expect(markup).toContain("Reminders");
     expect(markup).toMatch(
       /<a[^>]*href="\/dashboards#contract-invitations"[^>]*role="menuitem"|role="menuitem"[^>]*href="\/dashboards#contract-invitations"/,
     );
@@ -211,7 +312,7 @@ describe("CompanyNotificationBell", () => {
     expect(markup).toContain('href="/dashboards/contracts/contract-1"');
   });
 
-  it("only asks the API for admin-only data when the user is an administrator", () => {
+  it("gives members their notifications, and asks for admin-only reminders only for administrators", () => {
     const markup = renderToStaticMarkup(
       <CompanyNotificationBell access={accessFor(false, null)} />,
     );
@@ -224,11 +325,34 @@ describe("CompanyNotificationBell", () => {
       { companyId: "company-1" },
       expect.objectContaining({ skip: true }),
     );
-    expect(markup).toContain('aria-label="Notifications"');
-    expect(markup).toContain("You&#x27;re all caught up.");
+    expect(markup).toContain('aria-label="Notifications, 4 unread"');
+    expect(markup).toContain("A milestone is waiting");
+    expect(markup).not.toContain("Reminders");
   });
 
-  it("says when notifications could not be loaded instead of claiming none", () => {
+  it("says when everything is dealt with", () => {
+    mocks.notifications.mockReturnValue({
+      currentData: { data: [], meta: {} },
+      error: undefined,
+      isLoading: false,
+    });
+    mocks.unreadCount.mockReturnValue({ currentData: { count: 0 } });
+
+    const markup = renderToStaticMarkup(
+      <CompanyNotificationBell access={accessFor(false)} />,
+    );
+
+    expect(markup).toContain('aria-label="Notifications"');
+    expect(markup).toContain("You&#x27;re all caught up.");
+    expect(markup).not.toContain("Mark all as read");
+  });
+
+  it("says when notifications or reminders could not be loaded instead of claiming none", () => {
+    mocks.notifications.mockReturnValue({
+      currentData: undefined,
+      error: { status: 500 },
+      isLoading: false,
+    });
     mocks.invitations.mockReturnValue({
       currentData: undefined,
       error: { status: 500 },
@@ -243,6 +367,7 @@ describe("CompanyNotificationBell", () => {
     );
 
     expect(markup).toContain("Notifications could not be loaded.");
+    expect(markup).toContain("Some reminders could not be loaded.");
     expect(markup).not.toContain("all caught up");
   });
 });

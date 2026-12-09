@@ -51,7 +51,7 @@ export function CompanyDashboardView() {
   return (
     <CompanyAdminShell>
       {(access) => (
-        <div className="space-y-6">
+        <div className="space-y-4">
           <CompanyVerificationNotice company={access.company} />
           <DashboardContent companyId={access.company.id} />
         </div>
@@ -76,7 +76,7 @@ function DashboardContent({ companyId }: { companyId: string }) {
   const firstTime = data?.summary.totalContractCount === 0;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <h1 className="type-page-title">

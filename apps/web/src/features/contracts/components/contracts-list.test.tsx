@@ -139,7 +139,7 @@ describe("ContractsList", () => {
       /<a[^>]*href="\/dashboards\/contracts\/new"[^>]*>(?:<svg[\s\S]*?<\/svg>)?New contract<\/a>/,
     );
     const search = markup.indexOf('role="search"');
-    const filters = markup.indexOf(">Filters");
+    const filters = markup.indexOf(">Sort &amp; filter");
     expect(link).toBeGreaterThan(cardTitle);
     expect(search).toBeGreaterThan(link);
     expect(filters).toBeGreaterThan(search);
@@ -228,13 +228,16 @@ describe("ContractsList", () => {
     expect(markup).not.toContain(">None yet<");
     expect(markup).toContain('<span class="sr-only">Actions</span></th>');
     expect(markup).toContain("Restore");
-    // The archived-only filter counts as active on the Filters trigger.
-    expect(markup).toMatch(/Filters<span[^>]*>1<span[^>]*> active/);
+    // The archived-only filter counts as active on the trigger.
+    expect(markup).toMatch(/Sort &amp; filter<span[^>]*>1<span[^>]*> active/);
   });
 
-  it("offers one Filters dropdown to every reader", () => {
-    expect(render(true)).toContain(">Filters");
-    expect(render(false)).toContain(">Filters");
+  it("offers one sort and filter dropdown, and no separate Sort by, to every reader", () => {
+    for (const admin of [true, false]) {
+      const markup = render(admin);
+      expect(markup).toContain(">Sort &amp; filter");
+      expect(markup).not.toContain("Sort by");
+    }
   });
 
   it("tells a company with no contracts that it has none yet", () => {
@@ -268,8 +271,8 @@ describe("ContractsList", () => {
     expect(markup).toContain("No contracts match “zzz”.");
     expect(markup).not.toContain("No contracts yet.");
     expect(markup.match(/>Clear search</g)).toHaveLength(1);
-    // Search is not a filter: it doesn't count on the Filters trigger.
-    expect(markup).not.toMatch(/Filters<span/);
+    // Search is not a filter: it doesn't count on the trigger.
+    expect(markup).not.toMatch(/Sort &amp; filter<span/);
   });
 
   it("offers to clear every filter when a search also has others", () => {

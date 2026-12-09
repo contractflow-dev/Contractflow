@@ -329,6 +329,20 @@ export class ContractLifecycleService {
           changedById: actor.id,
           changedAt: now,
         });
+        await context.activity.record({
+          contractId: savedContract.id,
+          companyId: actor.companyId,
+          actorUserId: actor.id,
+          action: 'contract.created',
+          summary: `Created contract ${savedContract.referenceNumber}.`,
+          changes: {
+            ...auditedContractFields(savedContract),
+            referenceNumber: savedContract.referenceNumber,
+            status: EContractStatus.DRAFT,
+            workspaces: dto.workspaces,
+          },
+          occurredAt: now,
+        });
         return savedContract;
       });
     } catch (error) {
@@ -348,7 +362,7 @@ export class ContractLifecycleService {
     dto: UpdateContractRequestDto,
   ): Promise<Contract> {
     return this.unitOfWork.execute(async (context) => {
-      const { contract } = await this.requireOwnedContract(
+      const { contract, actor } = await this.requireOwnedContract(
         context,
         userId,
         companyId,
@@ -360,6 +374,7 @@ export class ContractLifecycleService {
           'At least one contract field is required.',
         );
       }
+      const before = auditedContractFields(contract);
       if (
         dto.originalValueMinor !== undefined &&
         contract.status !== EContractStatus.DRAFT &&
@@ -442,7 +457,27 @@ export class ContractLifecycleService {
         contract.endDate,
         contract.revisedEndDate,
       );
-      return context.contracts.save(contract);
+      const saved = await context.contracts.save(contract);
+      const after = auditedContractFields(contract);
+      const changed = AUDITED_CONTRACT_FIELDS.filter(
+        (field) => before[field] !== after[field],
+      );
+      // Sending the values it already has changes nothing worth recording.
+      if (changed.length) {
+        await context.activity.record({
+          contractId: contract.id,
+          companyId: actor.companyId,
+          actorUserId: actor.id,
+          action: 'contract.updated',
+          summary: `Updated ${contract.referenceNumber}: ${changed
+            .map((field) => CONTRACT_FIELD_LABEL[field])
+            .join(', ')}.`,
+          before: pick(before, changed),
+          changes: pick(after, changed),
+          occurredAt: new Date(),
+        });
+      }
+      return saved;
     });
   }
 
@@ -1731,6 +1766,82 @@ export class ContractLifecycleService {
     });
   }
 }
+/**
+ * The contract fields a creation or an edit records in the activity log:
+ * terms and dates, as comparable values (amounts and dates as strings). The
+ * description stays out, as free text the summary doesn't need.
+ */
+const AUDITED_CONTRACT_FIELDS = [
+  'title',
+  'contractType',
+  'originalValueMinor',
+  'currentValueMinor',
+  'currencyCode',
+  'retentionRateBps',
+  'advancePaymentRateBps',
+  'paymentTermsDays',
+  'liquidatedDamagesPerDayMinor',
+  'awardDate',
+  'startDate',
+  'endDate',
+  'defectsLiabilityDays',
+  'timezone',
+] as const;
+
+type AuditedContractField = (typeof AUDITED_CONTRACT_FIELDS)[number];
+
+const CONTRACT_FIELD_LABEL: Record<AuditedContractField, string> = {
+  title: 'title',
+  contractType: 'type',
+  originalValueMinor: 'original value',
+  currentValueMinor: 'current value',
+  currencyCode: 'currency',
+  retentionRateBps: 'retention',
+  advancePaymentRateBps: 'advance payment',
+  paymentTermsDays: 'payment terms',
+  liquidatedDamagesPerDayMinor: 'liquidated damages',
+  awardDate: 'award date',
+  startDate: 'start date',
+  endDate: 'end date',
+  defectsLiabilityDays: 'defects liability period',
+  timezone: 'time zone',
+};
+
+function auditedContractFields(
+  contract: Pick<Contract, AuditedContractField>,
+): Record<AuditedContractField, string | number | null> {
+  const amount = (value: Contract['originalValueMinor'] | null) =>
+    value == null ? null : String(value);
+  return {
+    title: contract.title,
+    contractType: contract.contractType,
+    originalValueMinor: amount(contract.originalValueMinor),
+    currentValueMinor: amount(contract.currentValueMinor),
+    currencyCode: contract.currencyCode,
+    retentionRateBps: contract.retentionRateBps,
+    advancePaymentRateBps: contract.advancePaymentRateBps ?? null,
+    paymentTermsDays: contract.paymentTermsDays,
+    liquidatedDamagesPerDayMinor: amount(
+      contract.liquidatedDamagesPerDayMinor ?? null,
+    ),
+    awardDate: datePart(contract.awardDate),
+    startDate: datePart(contract.startDate),
+    endDate: datePart(contract.endDate),
+    defectsLiabilityDays: contract.defectsLiabilityDays,
+    timezone: contract.timezone,
+  };
+}
+
+function pick<T extends Record<string, unknown>, K extends keyof T>(
+  values: T,
+  keys: readonly K[],
+): Pick<T, K> {
+  return Object.fromEntries(keys.map((key) => [key, values[key]])) as Pick<
+    T,
+    K
+  >;
+}
+
 function parseDate(value: string): Date {
   return new Date(`${value.slice(0, 10)}T00:00:00.000Z`);
 }

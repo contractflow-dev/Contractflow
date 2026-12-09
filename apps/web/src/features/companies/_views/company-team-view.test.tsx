@@ -163,9 +163,9 @@ describe("CompanyTeamView", () => {
         companyRole: undefined,
       }),
     );
-    expect(markup).toContain(">Filters");
-    expect(markup).toContain('id="member-sort"');
-    expect(markup).toContain("Name (A–Z)");
+    // Sort lives in the same dropdown as the filters.
+    expect(markup).toContain(">Sort &amp; filter");
+    expect(markup).not.toContain("Sort by");
     expect(markup).toContain(
       'aria-label="View details and contract roles for Ada Obi"',
     );
@@ -175,16 +175,15 @@ describe("CompanyTeamView", () => {
     expect(markup).toContain('aria-label="Actions for Ada Obi"');
   });
 
-  it("lays out the members toolbar like the register: status views, search, role, sort", () => {
+  it("lays out the members toolbar like the register: search, then one sort and filter dropdown", () => {
     const markup = renderToStaticMarkup(<CompanyTeamView />);
 
-    // Status and role are in the Filters dropdown, after search; sort follows.
+    // Status, role and sort are in one dropdown, after search.
     expect(markup).not.toContain("aria-pressed");
     expect(markup).not.toContain('id="member-role"');
     const search = markup.indexOf('role="search"');
     expect(search).toBeGreaterThan(0);
-    expect(markup.indexOf(">Filters")).toBeGreaterThan(search);
-    expect(markup.indexOf('id="member-sort"')).toBeGreaterThan(search);
+    expect(markup.indexOf(">Sort &amp; filter")).toBeGreaterThan(search);
     expect(mocks.getMembers).toHaveBeenCalledWith(
       expect.objectContaining({ status: undefined, search: undefined }),
     );

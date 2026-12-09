@@ -175,7 +175,7 @@ export function DailyLogDetail({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Link
         href={dailyLogsHref(contractId)}
         className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
