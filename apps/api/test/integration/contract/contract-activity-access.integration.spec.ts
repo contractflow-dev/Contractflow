@@ -1311,7 +1311,7 @@ describe('Contract activity access PostgreSQL integration', () => {
         const cookie = await signIn(memberA);
         for (const action of [
           'contract.hacked',
-          'contract.updated',
+          'contract.renamed',
           'CONTRACT.SITE_CREATED',
           'contract.site_created OR 1=1',
         ]) {
