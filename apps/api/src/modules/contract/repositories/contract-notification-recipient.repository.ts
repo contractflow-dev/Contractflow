@@ -5,6 +5,7 @@ import {
   ECompanyRole,
   ECompanyUserStatus,
   EPartyType,
+  type ContractRole,
 } from '@contractflow/contracts-schema';
 import { CompanyUser } from '../../identity/entities/company-user.entity';
 import { ContractParty } from '../entities/contract-party.entity';
@@ -84,6 +85,23 @@ export class ContractNotificationRecipientRepository implements IContractNotific
       ),
     );
     return member ?? null;
+  }
+
+  async findHeldRoles(
+    contractId: string,
+    companyUserId: string,
+  ): Promise<ContractRole[]> {
+    const rows = await this.members(contractId, undefined)
+      .innerJoin(
+        ContractRoleAssignment,
+        'assignment',
+        'assignment.contractPartyId = party.id AND assignment.companyUserId = member.id AND assignment.companyId = party.companyId AND assignment.revokedAt IS NULL',
+      )
+      .andWhere('member.id = :companyUserId', { companyUserId })
+      .select('assignment.role', 'role')
+      .distinct(true)
+      .getRawMany<{ role: ContractRole }>();
+    return rows.map(({ role }) => role);
   }
 
   /** Active members of the contract's party companies (one side or both). */

@@ -1,11 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { ContractRole } from '@contractflow/contracts-schema';
+import type {
+  AssignableContractWorkspace,
+  ContractRole,
+} from '@contractflow/contracts-schema';
 import {
   CONTRACT_NOTIFICATION_RECIPIENT_READER,
   type ContractSide,
   type IContractNotificationRecipientReader,
   type INotificationRecipient,
 } from '../interfaces/contract-notification-recipient.interface';
+import { WORKSPACE_ROLES } from './contract-workspace';
 
 export type { ContractSide, INotificationRecipient };
 
@@ -42,6 +46,25 @@ export class ContractNotificationRecipientService {
     side: ContractSide,
   ): Promise<INotificationRecipient[]> {
     return this.reader.findCompanyAdmins(contractId, side);
+  }
+
+  /**
+   * Where a named member (an assignee, the author of a decided item) can
+   * open a record kept in `workspace`: that workspace if they hold a role in
+   * it; for an HSE record, the Project workspace for site staff, who see
+   * incidents there; otherwise null, and the link opens the contract.
+   */
+  async openingWorkspace(
+    contractId: string,
+    companyUserId: string,
+    workspace: AssignableContractWorkspace,
+  ): Promise<AssignableContractWorkspace | null> {
+    const held = await this.reader.findHeldRoles(contractId, companyUserId);
+    const holdsIn = (candidate: AssignableContractWorkspace) =>
+      held.some((role) => WORKSPACE_ROLES[candidate].includes(role));
+    if (holdsIn(workspace)) return workspace;
+    if (workspace === 'hse' && holdsIn('project')) return 'project';
+    return null;
   }
 
   /** One active member of a party company, such as the person given a role. */

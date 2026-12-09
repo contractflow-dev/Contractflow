@@ -56,6 +56,7 @@ describe('NotificationDispatcher', () => {
     roleHolders: ReturnType<typeof vi.fn>;
     companyAdmins: ReturnType<typeof vi.fn>;
     member: ReturnType<typeof vi.fn>;
+    openingWorkspace: ReturnType<typeof vi.fn>;
   };
   let dispatcher: NotificationDispatcher;
   const now = new Date('2026-12-09T12:00:00.000Z');
@@ -66,6 +67,7 @@ describe('NotificationDispatcher', () => {
       readCursor: vi.fn().mockResolvedValue('01J000000000000000000E0000'),
       readEntries: vi.fn().mockResolvedValue([]),
       insert: vi.fn(async (rows: unknown[]) => rows.length),
+      findEarlierActor: vi.fn().mockResolvedValue(null),
       saveCursor: vi.fn(),
       deleteExpired: vi.fn().mockResolvedValue(0),
     };
@@ -77,6 +79,10 @@ describe('NotificationDispatcher', () => {
         async (_contractId: string, companyUserId: string) =>
           [LEAD, PM, PM2].find((m) => m.companyUserId === companyUserId) ??
           null,
+      ),
+      openingWorkspace: vi.fn(
+        async (_contract: string, _member: string, workspace: string) =>
+          workspace,
       ),
     };
     dispatcher = new NotificationDispatcher(
@@ -248,6 +254,148 @@ describe('NotificationDispatcher', () => {
     expect(context.insert.mock.calls[0][0]).toEqual([
       expect.objectContaining({ recipientUserId: PM2.userId }),
     ]);
+  });
+
+  it('tells contractor finance and the recorder that a payment was approved', async () => {
+    const RECORDER = {
+      userId: 'U-REC',
+      companyId: CLIENT,
+      companyUserId: 'M-REC',
+    };
+    const FINANCE = {
+      userId: 'U-FIN',
+      companyId: BUILDER,
+      companyUserId: 'M-FIN',
+    };
+    recipients.roleHolders.mockResolvedValue([FINANCE]);
+    recipients.member.mockImplementation(async (_c: string, id: string) =>
+      id === RECORDER.companyUserId
+        ? RECORDER
+        : id === PM.companyUserId
+          ? PM
+          : null,
+    );
+    context.findEarlierActor.mockResolvedValue(RECORDER.companyUserId);
+    const approved = entry({
+      action: 'payment.approved',
+      entityType: 'payment',
+      workspace: 'finance',
+      companyId: CLIENT,
+      actorUserId: PM.companyUserId,
+    });
+    context.readEntries.mockResolvedValue([approved]);
+
+    await dispatcher.runOnce(now);
+
+    expect(recipients.roleHolders).toHaveBeenCalledWith(
+      CONTRACT,
+      'contractor',
+      [
+        EContractorContractRole.FINANCE_OFFICER,
+        EContractorContractRole.FINANCE_DIRECTOR,
+      ],
+    );
+    expect(context.findEarlierActor).toHaveBeenCalledWith(approved, [
+      'payment.recorded',
+    ]);
+    const rows = context.insert.mock.calls[0][0] as Array<{
+      recipientUserId: string;
+      title: string;
+    }>;
+    expect(rows.map(({ recipientUserId }) => recipientUserId)).toEqual([
+      FINANCE.userId,
+      RECORDER.userId,
+    ]);
+    expect(rows[0].title).toBe('CTR-014: A payment was approved');
+  });
+
+  it('opens an HSE record in the Project workspace for an assignee on site staff', async () => {
+    const SUPERVISOR = {
+      userId: 'U-SUP',
+      companyId: BUILDER,
+      companyUserId: 'M-SUP',
+    };
+    const HSE = { userId: 'U-HSE', companyId: BUILDER, companyUserId: 'M-HSE' };
+    recipients.roleHolders.mockResolvedValue([HSE]);
+    recipients.member.mockImplementation(
+      async (_c: string, id: string) =>
+        [SUPERVISOR, HSE].find((m) => m.companyUserId === id) ?? null,
+    );
+    recipients.openingWorkspace.mockResolvedValue('project');
+    context.readEntries.mockResolvedValue([
+      entry({
+        action: 'corrective_action.raised',
+        entityType: 'hse_corrective_action',
+        workspace: 'hse',
+        actorUserId: 'M-CLIENT-HSE',
+        metadata: { assignedToCompanyUserId: SUPERVISOR.companyUserId },
+      }),
+    ]);
+
+    await dispatcher.runOnce(now);
+
+    expect(recipients.openingWorkspace).toHaveBeenCalledWith(
+      CONTRACT,
+      SUPERVISOR.companyUserId,
+      'hse',
+    );
+    expect(context.insert.mock.calls[0][0]).toEqual([
+      expect.objectContaining({
+        recipientUserId: HSE.userId,
+        workspace: 'hse',
+      }),
+      expect.objectContaining({
+        recipientUserId: SUPERVISOR.userId,
+        workspace: 'project',
+      }),
+    ]);
+  });
+
+  it('tells the other side about an inspection, and the inviting company about an answer', async () => {
+    const CLIENT_HSE = {
+      userId: 'U-CH',
+      companyId: CLIENT,
+      companyUserId: 'M-CH',
+    };
+    const BUILDER_HSE = {
+      userId: 'U-BH',
+      companyId: BUILDER,
+      companyUserId: 'M-BH',
+    };
+    recipients.roleHolders.mockResolvedValue([CLIENT_HSE, BUILDER_HSE]);
+    recipients.companyAdmins.mockImplementation(async (_c: string, side) =>
+      side === 'client' ? [PM] : [LEAD],
+    );
+    context.readEntries.mockResolvedValue([
+      entry({
+        action: 'inspection.completed',
+        entityType: 'hse_inspection',
+        workspace: 'hse',
+        actorUserId: BUILDER_HSE.companyUserId,
+      }),
+      entry({
+        action: 'contract.party_invitation_accepted',
+        entityType: 'contract',
+        workspace: null,
+        entityId: CONTRACT,
+      }),
+    ]);
+
+    await dispatcher.runOnce(now);
+
+    // Both sides are read; the acting company's people are left out.
+    expect(recipients.roleHolders).toHaveBeenCalledWith(
+      CONTRACT,
+      undefined,
+      expect.any(Array),
+    );
+    const [inspection, invitation] = context.insert.mock.calls.map(([rows]) =>
+      (rows as Array<{ recipientUserId: string }>).map(
+        ({ recipientUserId }) => recipientUserId,
+      ),
+    );
+    expect(inspection).toEqual([CLIENT_HSE.userId]);
+    expect(invitation).toEqual([PM.userId]);
   });
 
   it('creates nothing for actions not in the catalogue, archived contracts or old entries', async () => {

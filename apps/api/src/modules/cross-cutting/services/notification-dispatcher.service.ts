@@ -17,13 +17,24 @@ import {
 import {
   NOTIFICATION_DISPATCH_UNIT_OF_WORK,
   type INewNotification,
+  type INotificationDispatchContext,
   type INotificationDispatchEntry,
   type INotificationDispatchUnitOfWork,
 } from '../interfaces/notification-persistence.interface';
 import {
   NOTIFIED_ACTIONS,
   type NotificationRecipientRule,
+  type NotificationSide,
 } from '../notifications/notification-catalogue';
+
+/**
+ * A person to notify. `named` people come from the entry itself (an
+ * assignee, the person given a role, an earlier actor) rather than from a
+ * role the rule names, so they may enter the record's workspace another way.
+ */
+interface Recipient extends INotificationRecipient {
+  named: boolean;
+}
 
 /** Entries this recent wait for the next run, in case an earlier one commits late. */
 export const SETTLE_MS = 30_000;
@@ -112,7 +123,9 @@ export class NotificationDispatcher implements OnModuleInit, OnModuleDestroy {
       let failed = 0;
       for (const entry of entries) {
         try {
-          created += await context.insert(await this.notificationsFor(entry));
+          created += await context.insert(
+            await this.notificationsFor(context, entry),
+          );
         } catch (error) {
           failed += 1;
           this.logger.error(
@@ -135,7 +148,8 @@ export class NotificationDispatcher implements OnModuleInit, OnModuleDestroy {
   }
 
   /** The notifications one entry produces; none for actions not in the catalogue. */
-  async notificationsFor(
+  private async notificationsFor(
+    context: INotificationDispatchContext,
     entry: INotificationDispatchEntry,
   ): Promise<INewNotification[]> {
     const rule = NOTIFIED_ACTIONS[entry.action as ContractActivityAction];
@@ -144,10 +158,20 @@ export class NotificationDispatcher implements OnModuleInit, OnModuleDestroy {
     const reference = await this.recipients.contractReference(entry.contractId);
     if (!reference) return [];
 
-    const [people, actor] = await Promise.all([
-      this.resolve(rule.recipients, entry),
-      this.recipients.member(entry.contractId, entry.actorUserId),
-    ]);
+    const rules: readonly NotificationRecipientRule[] = Array.isArray(
+      rule.recipients,
+    )
+      ? rule.recipients
+      : [rule.recipients as NotificationRecipientRule];
+    const people: Recipient[] = [];
+    // One rule at a time: earlier-actor reads share the run's transaction.
+    for (const recipientRule of rules) {
+      people.push(...(await this.resolve(context, recipientRule, entry)));
+    }
+    const actor = await this.recipients.member(
+      entry.contractId,
+      entry.actorUserId,
+    );
     const title = rule.title(reference, entry).slice(0, TITLE_MAX);
     const seen = new Set<string>();
     const notifications: INewNotification[] = [];
@@ -161,13 +185,21 @@ export class NotificationDispatcher implements OnModuleInit, OnModuleDestroy {
         continue;
       }
       seen.add(person.userId);
+      const workspace =
+        person.named && entry.workspace
+          ? await this.recipients.openingWorkspace(
+              entry.contractId,
+              person.companyUserId,
+              entry.workspace,
+            )
+          : entry.workspace;
       notifications.push({
         recipientUserId: person.userId,
         companyId: person.companyId,
         contractId: entry.contractId,
         activityLogId: entry.id,
         action: entry.action,
-        workspace: entry.workspace,
+        workspace,
         title,
         body: entry.summary,
         entityType: entry.entityType,
@@ -178,25 +210,71 @@ export class NotificationDispatcher implements OnModuleInit, OnModuleDestroy {
   }
 
   private async resolve(
+    context: INotificationDispatchContext,
     rule: NotificationRecipientRule,
     entry: INotificationDispatchEntry,
-  ): Promise<INotificationRecipient[]> {
+  ): Promise<Recipient[]> {
+    const listed = (people: INotificationRecipient[]) =>
+      people.map((person) => ({ ...person, named: false }));
     switch (rule.kind) {
-      case 'roles':
-        return this.recipients.roleHolders(
+      case 'roles': {
+        const side = rule.side === 'other' ? undefined : rule.side;
+        const people = await this.recipients.roleHolders(
           entry.contractId,
-          rule.side,
+          side,
           rule.roles,
         );
-      case 'companyAdmins':
-        return this.recipients.companyAdmins(entry.contractId, rule.side);
-      case 'target': {
-        const target = entry.metadata?.targetCompanyUserId;
-        if (typeof target !== 'string' || !target) return [];
-        const member = await this.recipients.member(entry.contractId, target);
-        return member ? [member] : [];
+        return listed(this.onSide(people, rule.side, entry));
       }
+      case 'companyAdmins': {
+        if (rule.side !== 'other') {
+          return listed(
+            await this.recipients.companyAdmins(entry.contractId, rule.side),
+          );
+        }
+        const [client, contractor] = await Promise.all([
+          this.recipients.companyAdmins(entry.contractId, 'client'),
+          this.recipients.companyAdmins(entry.contractId, 'contractor'),
+        ]);
+        return listed(
+          this.onSide([...client, ...contractor], rule.side, entry),
+        );
+      }
+      case 'target':
+        return this.named(
+          entry,
+          entry.metadata?.[rule.key ?? 'targetCompanyUserId'],
+        );
+      case 'earlierActor':
+        return this.named(
+          entry,
+          await context.findEarlierActor(entry, rule.actions),
+        );
     }
+  }
+
+  /** For the `other` side: the people outside the acting company. */
+  private onSide(
+    people: INotificationRecipient[],
+    side: NotificationSide | undefined,
+    entry: INotificationDispatchEntry,
+  ): INotificationRecipient[] {
+    return side === 'other'
+      ? people.filter((person) => person.companyId !== entry.companyId)
+      : people;
+  }
+
+  /** The member an entry names, if still an active member of a party. */
+  private async named(
+    entry: INotificationDispatchEntry,
+    companyUserId: unknown,
+  ): Promise<Recipient[]> {
+    if (typeof companyUserId !== 'string' || !companyUserId) return [];
+    const member = await this.recipients.member(
+      entry.contractId,
+      companyUserId,
+    );
+    return member ? [{ ...member, named: true }] : [];
   }
 
   private async tick(): Promise<void> {

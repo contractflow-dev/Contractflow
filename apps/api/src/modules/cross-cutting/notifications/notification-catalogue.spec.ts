@@ -68,6 +68,90 @@ describe('the notification catalogue', () => {
     ).toEqual({ kind: 'roles' });
   });
 
+  it('sends finance work to the side that acts next, and decisions back', () => {
+    const finance = [
+      EClientContractRole.FINANCE_OFFICER,
+      EClientContractRole.FINANCE_DIRECTOR,
+    ];
+    expect(NOTIFIED_ACTIONS['invoice.submitted']?.recipients).toEqual({
+      kind: 'roles',
+      side: 'client',
+      roles: finance,
+    });
+    for (const action of ['invoice.certified', 'invoice.rejected'] as const) {
+      expect(NOTIFIED_ACTIONS[action]?.recipients, action).toEqual({
+        kind: 'roles',
+        side: 'contractor',
+        roles: finance,
+      });
+    }
+    expect(NOTIFIED_ACTIONS['payment.recorded']?.recipients).toEqual({
+      kind: 'roles',
+      side: 'client',
+      roles: [EClientContractRole.FINANCE_DIRECTOR],
+    });
+    // The member who recorded a payment hears how it was decided.
+    const recorder = { kind: 'earlierActor', actions: ['payment.recorded'] };
+    expect(NOTIFIED_ACTIONS['payment.approved']?.recipients).toEqual([
+      { kind: 'roles', side: 'contractor', roles: finance },
+      recorder,
+    ]);
+    expect(NOTIFIED_ACTIONS['payment.rejected']?.recipients).toEqual(recorder);
+  });
+
+  it('sends HSE work between the contractor’s HSE roles and the client’s HSE Manager', () => {
+    const hse = [
+      EClientContractRole.HSE_OFFICER,
+      EClientContractRole.HSE_MANAGER,
+    ];
+    const contractorHse = { kind: 'roles', side: 'contractor', roles: hse };
+    const clientManager = {
+      kind: 'roles',
+      side: 'client',
+      roles: [EClientContractRole.HSE_MANAGER],
+    };
+    for (const action of [
+      'incident.submitted_for_closure',
+      'corrective_action.completed',
+    ] as const) {
+      expect(NOTIFIED_ACTIONS[action]?.recipients, action).toEqual(
+        clientManager,
+      );
+    }
+    for (const action of [
+      'incident.closed',
+      'incident.returned',
+      'corrective_action.verified',
+      'corrective_action.returned',
+    ] as const) {
+      expect(NOTIFIED_ACTIONS[action]?.recipients, action).toEqual(
+        contractorHse,
+      );
+    }
+    // The member assigned the action hears too.
+    expect(NOTIFIED_ACTIONS['corrective_action.raised']?.recipients).toEqual([
+      contractorHse,
+      { kind: 'target', key: 'assignedToCompanyUserId' },
+    ]);
+    expect(NOTIFIED_ACTIONS['inspection.completed']?.recipients).toEqual({
+      kind: 'roles',
+      side: 'other',
+      roles: hse,
+    });
+  });
+
+  it('tells the inviting company’s administrators how an invitation was answered', () => {
+    for (const action of [
+      'contract.party_invitation_accepted',
+      'contract.party_invitation_rejected',
+    ] as const) {
+      expect(NOTIFIED_ACTIONS[action]?.recipients, action).toEqual({
+        kind: 'companyAdmins',
+        side: 'other',
+      });
+    }
+  });
+
   it('notifies nothing for daily logs, drafts, downloads or losing access', () => {
     for (const action of [
       'site_log.submitted',

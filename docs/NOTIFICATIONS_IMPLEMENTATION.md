@@ -258,6 +258,25 @@ Each stage is its own PR.
   inspection references, and the recorder and author for `alsoNotify`.
 - Add tests for each row.
 
+**As built (9 December 2026, `feature/notifications-stage-3`):**
+
+- **The rows** are those in "What notifies whom". Titles use the contract
+  reference only (decision 7), so the resolver loads no record references.
+- **Several rules per action.** A rule's `recipients` may be a list, whose
+  people are combined and de-duplicated. `payment.approved` tells contractor
+  finance and the member who recorded the payment.
+- **New recipient kinds:**
+  - `earlierActor`: whoever last did one of the named actions to the same record, read from `activity_log` inside the run (under a savepoint, so a failure skips only that entry). It finds the recorder for `payment.approved` and `payment.rejected`.
+  - `target` takes a metadata key. `corrective_action.raised` also tells the member it is assigned to, from the new `assignedToCompanyUserId` in the entry's metadata.
+  - `side: 'other'`: the party that isn't the acting company. It covers `inspection.completed` (either side runs inspections) and the answers to party invitations (the inviting company's administrators).
+- **Where a named person opens the record.** An assignee may hold only a Project role (site staff, who see incidents in the Project workspace). For people named by the entry, `ContractNotificationRecipientService.openingWorkspace` stores the workspace they can enter. Role-based recipients keep the entry's workspace.
+- **Links:**
+  - Invoices and inspections open on their own page, and incidents in the stored workspace.
+  - Payments open the payments list, and corrective actions the corrective-actions list (or the Project incidents list for site staff). A notification names only its own record, not its invoice, incident or inspection.
+- **Fixed on the way:**
+  - Variation links matched `variation`, but variations are recorded as `contract_variation`, so they opened the contract. They now open the variation, and a second approval opens the Company Administrators' approval page.
+  - `contract.created` and `contract.updated` (added after Stage 1) are now listed as not notified, so the catalogue coverage test passes again.
+
 ### Stage 4: Email
 
 - Add the table `notification_delivery (notification_id, channel 'email', status, attempts, sent_at, error)`.

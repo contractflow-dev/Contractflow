@@ -7,6 +7,7 @@ import type { DataSource } from 'typeorm';
 import { ulid } from 'ulid';
 import {
   EClientContractRole,
+  EContractorContractRole,
   ECompanyRole,
   EPartyType,
   type ContractRole,
@@ -72,6 +73,7 @@ describe('Notifications PostgreSQL integration', () => {
   let client: Company; // the client (awarding)
   let contract: Contract;
   let clientParty: ContractParty;
+  let builderParty: ContractParty;
   let lead: CompanyUser; // Contractor Project Lead
   let manager: CompanyUser; // Client Project Manager
   let clientAdmin: CompanyUser; // client Company Administrator, no role
@@ -142,6 +144,7 @@ describe('Notifications PostgreSQL integration', () => {
     builder = lifecycle.company; // its party is AWARDED
     contract = lifecycle.contract;
     lead = lifecycle.actor; // Contractor Project Lead
+    builderParty = lifecycle.party;
 
     ({ company: client, member: clientAdmin } =
       await factory.createCompanyMember(ECompanyRole.COMPANY_ADMIN));
@@ -325,6 +328,87 @@ describe('Notifications PostgreSQL integration', () => {
       `${contract.referenceNumber}: A variation needs your second approval`,
     ]);
     expect((await inbox(manager)).meta.totalItems).toBe(0);
+  });
+
+  it('tells contractor finance and the member who recorded it that a payment was approved', async () => {
+    const director = await factory.createAdditionalMember(client);
+    await grantRole(
+      clientParty,
+      director,
+      EClientContractRole.FINANCE_DIRECTOR,
+    );
+    const builderFinance = await factory.createAdditionalMember(builder);
+    await grantRole(
+      builderParty,
+      builderFinance,
+      EContractorContractRole.FINANCE_OFFICER,
+    );
+    const payment = ulid();
+    const finance = {
+      entityType: 'payment',
+      entityId: payment,
+      workspace: 'finance' as const,
+      summary: 'Recorded payment PAY-004.',
+    };
+    await writeActivity(clientFinance, 'payment.recorded', finance);
+    await dispatcher.runOnce(later());
+    expect((await inbox(director)).data.map(({ action }) => action)).toEqual([
+      'payment.recorded',
+    ]);
+
+    await writeActivity(director, 'payment.approved', {
+      ...finance,
+      summary: 'Approved payment PAY-004.',
+    });
+    await dispatcher.runOnce(later());
+
+    for (const member of [builderFinance, clientFinance]) {
+      expect((await inbox(member, { unread: 'true' })).data).toEqual([
+        expect.objectContaining({
+          action: 'payment.approved',
+          workspace: 'finance',
+          entityId: payment,
+          title: `${contract.referenceNumber}: A payment was approved`,
+        }),
+      ]);
+    }
+  });
+
+  it('tells site staff assigned a corrective action, opening it in the Project workspace', async () => {
+    const officer = await factory.createAdditionalMember(builder);
+    await grantRole(builderParty, officer, EContractorContractRole.HSE_OFFICER);
+    const supervisor = await factory.createAdditionalMember(builder);
+    await grantRole(
+      builderParty,
+      supervisor,
+      EContractorContractRole.CONTRACTOR_SITE_SUPERVISOR,
+    );
+    const colleague = await factory.createAdditionalMember(builder);
+    await grantRole(
+      builderParty,
+      colleague,
+      EContractorContractRole.HSE_MANAGER,
+    );
+
+    await writeActivity(officer, 'corrective_action.raised', {
+      entityType: 'hse_corrective_action',
+      workspace: 'hse',
+      summary: 'Raised a corrective action on incident INC-002.',
+      metadata: { incidentId: ulid(), assignedToCompanyUserId: supervisor.id },
+    });
+    await dispatcher.runOnce(later());
+
+    expect((await inbox(supervisor)).data).toEqual([
+      expect.objectContaining({
+        action: 'corrective_action.raised',
+        workspace: 'project',
+      }),
+    ]);
+    // HSE roles open it in the HSE workspace; the officer who raised it hears nothing.
+    expect((await inbox(colleague)).data).toEqual([
+      expect.objectContaining({ workspace: 'hse' }),
+    ]);
+    expect((await inbox(officer)).data).toEqual([]);
   });
 
   it('marks one notification read, then all of them', async () => {
