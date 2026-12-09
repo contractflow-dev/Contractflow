@@ -1,15 +1,19 @@
-import { ENotificationChannel, ENotificationStatus } from "@contractflow/contracts-schema"
+import type { AssignableContractWorkspace } from '@contractflow/contracts-schema';
 
+/**
+ * One person's notice of one activity entry, in the company they were
+ * notified as. Unread while `readAt` is null.
+ */
 export interface INotificationEntity {
-    recipientUserId : string
-    contractId : string
-    notificationType : string
-    title : string
-    body : string
-    entityType : string
-    entityId : string
-    channel : ENotificationChannel
-    status : ENotificationStatus
-    sentAt : Date
-    readAt : Date
+  recipientUserId: string;
+  companyId: string;
+  contractId: string;
+  activityLogId: string;
+  action: string;
+  workspace: AssignableContractWorkspace | null;
+  title: string;
+  body: string;
+  entityType: string;
+  entityId: string;
+  readAt: Date | null;
 }
