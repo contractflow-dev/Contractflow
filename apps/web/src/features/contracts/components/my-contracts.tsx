@@ -19,6 +19,7 @@ import { Field, FieldLabel } from "@workspace/ui/components/field";
 import { Input } from "@workspace/ui/components/input";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { DataPagination } from "@/components/pagination/data-pagination";
+import { DataTableEmpty } from "@/components/data-table/data-table";
 import { DataTableFilters } from "@/components/data-table/data-table-filters";
 import { PageHeader } from "@/components/page-header/page-header";
 import { StatusBadge } from "@/components/status-badge/status-badge";
@@ -186,37 +187,39 @@ export function MyContracts({
               </ul>
             ) : !error ? (
               hasFilters ? (
-                <div className="space-y-3 rounded-2xl border border-dashed p-8 text-center">
-                  <p className="text-sm text-muted-foreground">
-                    None of your contracts match your search or filters.
-                  </p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={clearFilters}
-                  >
-                    Clear filters
-                  </Button>
-                </div>
+                <DataTableEmpty
+                  title="None of your contracts match your search or filters."
+                  action={
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={clearFilters}
+                    >
+                      Clear filters
+                    </Button>
+                  }
+                />
               ) : (
-                <div className="space-y-3 rounded-2xl border border-dashed p-8 text-center">
-                  <h3 className="font-semibold">
-                    No contracts assigned to you yet
-                  </h3>
-                  <p className="mx-auto max-w-prose text-sm leading-6 text-muted-foreground">
-                    A contract appears here once you hold a role on it in{" "}
-                    {companyName}. Company Administrators assign contract roles,
-                    and role invitations arrive by email. Open the link in the
-                    email to accept one, or ask your Company Administrator for
-                    access.
-                  </p>
-                  <Link
-                    href="/dashboards/contracts"
-                    className={cn(buttonVariants({ variant: "outline" }))}
-                  >
-                    View the company’s contracts
-                  </Link>
-                </div>
+                <DataTableEmpty
+                  title="No contracts assigned to you yet"
+                  description={
+                    <>
+                      A contract appears here once you hold a role on it in{" "}
+                      {companyName}. Company Administrators assign contract
+                      roles, and role invitations arrive by email. Open the link
+                      in the email to accept one, or ask your Company
+                      Administrator for access.
+                    </>
+                  }
+                  action={
+                    <Link
+                      href="/dashboards/contracts"
+                      className={cn(buttonVariants({ variant: "outline" }))}
+                    >
+                      View the company’s contracts
+                    </Link>
+                  }
+                />
               )
             ) : null}
 
