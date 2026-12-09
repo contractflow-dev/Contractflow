@@ -61,6 +61,7 @@ describe('database migration configuration', () => {
       'ScopeAndJoinIndexes1794800000000',
       'ContractGroups1794900000000',
       'SubcontractsToGroups1795000000000',
+      'NotificationsInbox1795100000000',
     ]);
   });
 

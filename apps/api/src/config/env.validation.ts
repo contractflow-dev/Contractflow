@@ -57,6 +57,15 @@ export class EnvVars {
   @Max(365)
   COMPANY_DASHBOARD_EXPIRY_WINDOW_DAYS: number = 30;
 
+  // How often activity entries become notifications; 0 turns it off.
+  @Transform(({ value }) =>
+    value === undefined || value === '' ? 10000 : Number(value),
+  )
+  @IsInt()
+  @Min(0)
+  @Max(3_600_000)
+  NOTIFICATION_DISPATCH_INTERVAL_MS: number = 10000;
+
   @Matches(/^postgres(ql)?:\/\//, {
     message: 'DATABASE_URL must start with postgres://',
   })

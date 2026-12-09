@@ -34,7 +34,7 @@ The `notification` table can't be used as it is:
 | 4 | Recipients are people with an **active role in the relevant workspace on the relevant party** at the time of the event. Company Administrators are notified only for company-level decisions (party invitations, a variation's second approval). | Plan, engineering rules §3 |
 | 5 | The person who acted is never notified of their own action. A person with two matching roles gets one notification. | Plan |
 | 6 | A notification is shown only while its reader can still see the contract. Losing a role hides the notifications for that contract; nothing is deleted. | Plan |
-| 7 | Notification text comes from a fixed template per action: references and names only, never a reason or other free text. The link opens the record, which shows the rest under its own access rules. | Plan |
+| 7 | A notification's title comes from a fixed template per action, with the contract reference only. Its body is the activity entry's system-written summary (references and record names), never a reason or other text a person typed. The link opens the record, which shows the rest under its own access rules. | Plan |
 | 8 | Daily site logs, document downloads and edits to drafts don't notify. They are frequent and need no action. | Product owner to confirm |
 | 9 | Read notifications are deleted after 90 days and unread ones after 180. | Product owner to confirm |
 | 10 | The existing bell items (invitations, verify email, ending soon) stay. They are reminders, computed when the bell opens, and sit below the stored notifications. | Plan |
@@ -90,7 +90,6 @@ inspection"), so "the other party" is worked out from the inspection.
 | --- | --- | --- |
 | `contract.status_transitioned` | Everyone with a role on the contract, both parties | CTR-014 was suspended |
 | `contract.role_assigned` | The person given the role | You're now Finance Officer on CTR-014 |
-| `contract.role_revoked` | The person who lost the role, with no link | Your Finance Officer role on CTR-014 ended |
 | `contract.party_invitation_accepted`, `contract.party_invitation_rejected` | The inviting company's Company Administrators | Coastline Builders accepted your invitation to CTR-014 |
 
 All other actions don't notify. They are listed in one place, the
@@ -169,7 +168,7 @@ Each stage is its own PR.
 - Add the table `notification_dispatch_state (id smallint PRIMARY KEY CHECK (id = 1), last_activity_log_id varchar(26), updated_at)`, seeded with the newest
   `activity_log.id` at migration time.
 
-**Shared schema:** a `NOTIFIED_ACTIONS` map from activity action to
+**Shared schema:** the `NotificationItem` response type. **API:** a `NOTIFIED_ACTIONS` map from activity action to
 `{ party: 'client' | 'contractor' | 'other' | 'all', roles, alsoNotify?:
 'author' | 'recorder' | 'subject' | 'companyAdmins' }`, plus the
 `NotificationItem` response type. A spec checks every
@@ -198,6 +197,31 @@ Each stage is its own PR.
 - Dispatcher: the cursor moves; a re-run creates no duplicates; entries younger than 30 seconds wait; one failing entry doesn't block the rest; only one instance runs at a time.
 - Controller: someone else's notification answers 404; another company's notifications are never listed; losing the role hides them.
 - Integration: a milestone submission produces one notification for the Client Project Manager.
+
+**As built (9 December 2026, `feature/notifications-stage-1`):**
+
+- **The catalogue lives in the API**, in
+  `cross-cutting/notifications/notification-catalogue.ts`, not the shared
+  schema. The web app doesn't need it: a notification carries its action,
+  workspace and record, so links are built the way the activity timeline
+  builds them. It sits outside `services/` so that `activity-actions.spec.ts`
+  doesn't count its action names as written.
+- **The body is the entry's own `summary`.** It is system-written with
+  references and record names, never the `reason`. Only the title is a new
+  template.
+- **`contract.role_revoked` doesn't notify.** The person loses access, so
+  decision 6 would hide the notification at once.
+- **Reads go through `ContractPortfolioService.findVisible`.** That service
+  is already exported, so the inbox keeps only contracts the reader may see
+  without a new contract-module read. Recipients come from the new
+  `ContractNotificationRecipientService`.
+- **The old enum types are kept.** `notification_channel_enum` and
+  `notification_status_enum` stay because the migration recovery planner
+  checks that `CreateDomainSchema`'s types exist.
+- **Expired notifications are deleted by the dispatcher**, at most once an
+  hour per instance.
+- **New setting:** `NOTIFICATION_DISPATCH_INTERVAL_MS` (default `10000`, `0`
+  turns it off).
 
 ### Stage 2: Bell and Notifications page (web)
 

@@ -16,6 +16,16 @@ import { NotificationRepository } from './repositories/notification.repository';
 import { Comment } from './entities/comment.entity';
 import { Conversation } from './entities/conversation.entity';
 import { Notification } from './entities/notification.entity';
+import { NotificationDispatchState } from './entities/notification-dispatch-state.entity';
+import { NotificationController } from './controllers/notification.controller';
+import { NotificationDispatcher } from './services/notification-dispatcher.service';
+import { NotificationService } from './services/notification.service';
+import { NotificationDispatchContextFactory } from './repositories/notification-dispatch-context.factory';
+import {
+  NOTIFICATION_DISPATCH_UNIT_OF_WORK,
+  NOTIFICATION_INBOX,
+  type INotificationDispatchContext,
+} from './interfaces/notification-persistence.interface';
 import { ContractModule } from '../contract/contract-module';
 import { IdentityModule } from '../identity/identity.module';
 import { ActivityController } from './controllers/activity.controller';
@@ -54,6 +64,7 @@ const REPOSITORIES = [
       Comment,
       Conversation,
       Notification,
+      NotificationDispatchState,
       Document,
       DocumentVersion,
       DocumentLink,
@@ -63,11 +74,28 @@ const REPOSITORIES = [
       CompanyUser,
     ]),
   ],
-  controllers: [ActivityController, DocumentController, CompanyDocumentController],
+  controllers: [
+    ActivityController,
+    DocumentController,
+    CompanyDocumentController,
+    NotificationController,
+  ],
   providers: [
     ...REPOSITORIES,
     ActivityService,
     DocumentService,
+    NotificationService,
+    NotificationDispatcher,
+    { provide: NOTIFICATION_INBOX, useExisting: NotificationRepository },
+    {
+      provide: NOTIFICATION_DISPATCH_UNIT_OF_WORK,
+      useFactory: (dataSource: DataSource) =>
+        new TypeOrmUnitOfWork<INotificationDispatchContext>(
+          dataSource,
+          new NotificationDispatchContextFactory(),
+        ),
+      inject: [DataSource],
+    },
     {
       provide: DOCUMENT_PERSISTENCE,
       useFactory: (dataSource: DataSource) =>
