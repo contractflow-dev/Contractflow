@@ -6,7 +6,7 @@ How ContractFlow records who did what, and how to add auditing to a new operatio
 
 | Record | Holds | Written by |
 |---|---|---|
-| `activity_log` | Significant actions on a contract, by any module: one row per action, with the actor, the affected record and what changed. | Contract lifecycle, sites, signatories, party invitations, role assignments and invitations, documents, stages and milestones. |
+| `activity_log` | Significant actions on a contract, by any module: one row per action, with the actor, the affected record and what changed. | Contract creation, edits and lifecycle, sites, signatories, party invitations, role assignments and invitations, documents, stages and milestones, variations, daily site logs, incidents, inspections, corrective actions, invoices and payments. |
 | `company_audit_log` | Company-level actions that concern no contract, such as company invitations. | Company administration (`company-admin.service.ts`). |
 | `contract_status_history` | Every contract status transition. A domain history, not an audit log. | Contract lifecycle. |
 | `milestone_submission`, `milestone_submission_evidence`, `milestone_decision`, `milestone_outstanding_item`, `milestone_submission_item` | Every milestone submission with the document versions submitted, every decision with its reason and approved work, and the outstanding work each partial approval left. A domain history, not an audit log. | Stages and Milestones (`milestone-workflow.service.ts`). |
@@ -72,8 +72,20 @@ These operations exist but write no audit entry. Each should adopt the pattern a
 
 - **Identity and security:** sign-in, sign-out, password change and reset, email verification, account profile changes. These are user-level and concern no contract or company, so they need a user-scoped log, or `company_audit_log` if company-scoped.
 - **Company administration:** member role changes and removals, company profile changes, company document actions that concern no contract.
-- **Contract:** contract creation and detail edits (`PATCH contract`).
-- **Workspace modules:** Variations, Daily logs, Inventory, HSE, Compliance, Invoices and Payments. They are read-only in the API today; each write operation should record entries with its `workspace` set when it is built, as Stages and Milestones do.
+- **Workspace modules without write operations yet:** Compliance and Inventory are read-only in the API today. When they get write operations, each should record entries with its `workspace` set, as the other workspace modules do.
+
+Variations, daily site logs, incidents, inspections, corrective actions, invoices and payments already record their actions with their `workspace` set.
+
+## Contract creation and edits
+
+Both are recorded by `ContractLifecycleService`, in the same transaction as the change, against the contract itself (`entityType: 'contract'`).
+
+| Action | When | Also recorded |
+|---|---|---|
+| `contract.created` | A Company Administrator creates a contract | Its reference, title, type, terms, dates, `status: 'draft'` and workspaces in `changes.after`. The description stays out. |
+| `contract.updated` | The creating company's administrator edits its details (`PATCH contract`) | Only the fields that changed: their old values in `changes.before`, their new ones in `changes.after`, and their names in the summary, such as "Updated CTR-001: title, end date.". Amounts and dates are compared as stored, so sending a value the contract already has records nothing. |
+
+The tracked fields are the title, type, original and current value, currency, retention, advance payment, payment terms, liquidated damages, the award, start and end dates, the defects liability period and the time zone. Changes the variations make (`contract.value_adjusted`, `contract.end_date_revised`) and status changes (`contract.status_transitioned`) keep their own actions.
 
 ## Stages and Milestones
 
