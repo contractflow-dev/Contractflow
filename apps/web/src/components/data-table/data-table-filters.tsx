@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { RiCloseLine, RiFilter3Line } from "@remixicon/react";
+import { RiArrowDownSLine, RiCloseLine, RiFilter3Line } from "@remixicon/react";
 import { Button, buttonVariants } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Field, FieldLabel } from "@workspace/ui/components/field";
@@ -246,6 +246,14 @@ export function DataTableFilters({
             <span className="sr-only"> active</span>
           </span>
         ) : null}
+        <RiArrowDownSLine
+          aria-hidden="true"
+          data-icon="inline-end"
+          className={cn(
+            "size-4 opacity-70 transition-transform motion-reduce:transition-none",
+            open && "rotate-180",
+          )}
+        />
       </PopoverTrigger>
       <PopoverContent
         align="start"

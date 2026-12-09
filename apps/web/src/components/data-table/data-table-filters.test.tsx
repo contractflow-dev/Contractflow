@@ -409,4 +409,17 @@ describe("DataTableFilters with a sort order", () => {
       (await screen.findByLabelText<HTMLSelectElement>("Sort by")).value,
     ).toBe("newest");
   });
+
+  it("shows a dropdown arrow on its trigger that turns over while open", async () => {
+    const user = setup();
+    render(<SortHarness />);
+    const arrow = () =>
+      sortTrigger().querySelector('svg[data-icon="inline-end"]');
+    expect(arrow()?.getAttribute("aria-hidden")).toBe("true");
+    expect(arrow()?.getAttribute("class")).not.toContain("rotate-180");
+
+    await user.click(sortTrigger());
+    await screen.findByLabelText("Sort by");
+    expect(arrow()?.getAttribute("class")).toContain("rotate-180");
+  });
 });
