@@ -375,6 +375,16 @@ Standards, set in the `Table` primitive or the shared components:
 | Alignment | Text, references, parties and dates left; money, percentages and counts right with `tabular-nums`; actions right |
 | Long text | `whitespace-normal break-words` on the cells that need it (names, emails, addresses); the primitive doesn't wrap by default |
 
+#### Lists
+
+Records that read better as lines of text than as columns (activity, invitations, upcoming items, a record's files) use the list pieces in `src/components/data-table/data-list.tsx`, which match the table's frame and states:
+
+- **`DataList`** for a list loaded on its own: pass `label`, `items`, `getItemKey`, `renderItem`, `isLoading` and `loadingLabel`, `error` and `onRetry`, the `empty` state and `pagination`, as for `DataTable`. Set `ordered` when the order means something, such as a history. The Project workspace's activity is the reference.
+- **`ListFrame`** for a list that arrives with its page, such as an invoice's attachments: the bordered, divided `rounded-2xl` frame, an `<ol>` with `ordered`.
+- **`ListItem`** for each row: an optional `icon`, the `title` (text or the record's link), a `description` line, a smaller `meta` line (who and when, file name and version), `actions` on the right (below the text on phones), and anything else as children under the text.
+
+Don't hand-build a `divide-y rounded-* border` list; if a row needs a layout `ListItem` can't express, render your own `<li>` inside `ListFrame`.
+
 Row actions:
 
 - **Secondary actions go in the three-dot menu** (`DataTableRowActions`). Keep at most one frequent primary action visible in the row (for example Restore on an archived contract, Edit on a site, Resend on an invitation).

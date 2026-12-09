@@ -11,6 +11,7 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import { DataList, ListItem } from "@/components/data-table/data-list";
 import { DataTableError } from "@/components/data-table/data-table";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { formatCalendarDate, formatNumber } from "@/lib/format";
@@ -166,29 +167,21 @@ export function ProjectOverview({ project }: { project: ProjectContext }) {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {upcoming.isLoading ? (
-            <Skeleton className="h-16 w-full" />
-          ) : upcoming.error ? (
-            <DataTableError
-              message={getApiErrorMessage(
-                upcoming.error,
-                "Unable to load upcoming milestones.",
-              )}
-              onRetry={() => void upcoming.refetch()}
-            />
-          ) : upcoming.currentData?.data.length ? (
-            <ul className="divide-y rounded-xl border">
-              {upcoming.currentData.data.map((milestone) => (
-                <li
-                  key={milestone.id}
-                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
-                >
+          <DataList
+            label={`Due in the next ${UPCOMING_DAYS} days`}
+            items={upcoming.currentData?.data ?? []}
+            getItemKey={(milestone) => milestone.id}
+            renderItem={(milestone) => (
+              <ListItem
+                title={
                   <Link
                     href={milestoneHref(contractId, milestone.id)}
-                    className="min-w-0 font-medium break-words text-primary underline-offset-4 hover:underline"
+                    className="text-primary underline-offset-4 hover:underline"
                   >
                     {milestone.title}
                   </Link>
+                }
+                actions={
                   <span className="flex flex-wrap items-center gap-2 text-sm">
                     <MilestoneStatus milestone={milestone} />
                     <span className="text-muted-foreground">
@@ -198,14 +191,27 @@ export function ProjectOverview({ project }: { project: ProjectContext }) {
                       )}
                     </span>
                   </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              No milestones are due in the next {UPCOMING_DAYS} days.
-            </p>
-          )}
+                }
+              />
+            )}
+            isLoading={upcoming.isLoading}
+            loadingLabel="Loading upcoming milestones…"
+            skeletonRows={2}
+            error={
+              upcoming.error
+                ? getApiErrorMessage(
+                    upcoming.error,
+                    "Unable to load upcoming milestones.",
+                  )
+                : null
+            }
+            onRetry={() => void upcoming.refetch()}
+            empty={
+              <p className="text-sm text-muted-foreground">
+                No milestones are due in the next {UPCOMING_DAYS} days.
+              </p>
+            }
+          />
         </CardContent>
       </Card>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">

@@ -9,15 +9,11 @@ import {
   type ContractActivityAction,
   type ContractActivityItem,
 } from "@contractflow/contracts-schema";
-import {
-  DataTableEmpty,
-  DataTableError,
-  DataTableSkeleton,
-} from "@/components/data-table/data-table";
+import { DataList, ListItem } from "@/components/data-table/data-list";
+import { DataTableEmpty } from "@/components/data-table/data-table";
 import { DataTableFilters } from "@/components/data-table/data-table-filters";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { ListCard } from "@/components/data-table/list-card";
-import { DataPagination } from "@/components/pagination/data-pagination";
 import { useKeepPageInRange, usePagination } from "@/hooks/use-pagination";
 import { useUserTimeZone } from "@/hooks/use-user-time-zone";
 import { getApiErrorMessage } from "@/lib/apiError";
@@ -117,88 +113,78 @@ export function ProjectActivity({
           }}
         />
       </DataTableToolbar>
-      {activity.error ? (
-        <DataTableError
-          message={getApiErrorMessage(
-            activity.error,
-            "Unable to load the activity.",
-          )}
-          onRetry={() => void activity.refetch()}
-        />
-      ) : activity.isLoading ? (
-        <DataTableSkeleton
-          label="Loading activity…"
-          columns={["Activity"]}
-          rows={3}
-        />
-      ) : data && data.data.length ? (
-        <div className="space-y-4">
-          <ol
-            aria-label="Project activity"
-            className="divide-y rounded-xl border"
-          >
-            {data.data.map((entry) => {
-              const href = projectActivityHref(contractId, entry);
-              const label = activityLabel(entry.action);
-              return (
-                <li key={entry.id} className="space-y-1 p-4">
-                  <p className="text-sm font-medium">{label}</p>
-                  {entry.summary ? (
-                    <p className="text-sm break-words text-muted-foreground">
-                      {entry.summary}
-                    </p>
-                  ) : null}
-                  {entry.reason ? (
-                    <p className="text-sm break-words">
-                      <span className="font-medium">
-                        {activityReasonLabel(entry.action)}:{" "}
-                      </span>
-                      <span className="whitespace-pre-line">
-                        {entry.reason}
-                      </span>
-                    </p>
-                  ) : null}
-                  <p className="text-xs text-muted-foreground">
-                    {activityActor(entry, viewer)} ·{" "}
-                    <time dateTime={entry.occurredAt}>
-                      {formatDateTime(entry.occurredAt, { timeZone })}
-                    </time>
-                  </p>
-                  {href ? (
-                    <Link
-                      href={href}
-                      aria-label={`Open: ${label}`}
-                      className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
-                    >
-                      {entry.entityType === "milestone"
-                        ? "Open milestone"
-                        : "Open stages"}
-                      <RiArrowRightLine
-                        aria-hidden="true"
-                        className="size-3.5"
-                      />
-                    </Link>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ol>
-          <DataPagination
-            meta={data.meta}
-            itemLabel="activity records"
-            isFetching={activity.isFetching}
-            onPageChange={pagination.setPage}
-            onPageSizeChange={pagination.setLimit}
+      <DataList
+        label="Project activity"
+        ordered
+        items={data?.data ?? []}
+        getItemKey={(entry) => entry.id}
+        renderItem={(entry) => {
+          const href = projectActivityHref(contractId, entry);
+          const label = activityLabel(entry.action);
+          return (
+            <ListItem
+              title={label}
+              description={entry.summary}
+              meta={
+                <>
+                  {activityActor(entry, viewer)} ·{" "}
+                  <time dateTime={entry.occurredAt}>
+                    {formatDateTime(entry.occurredAt, { timeZone })}
+                  </time>
+                </>
+              }
+            >
+              {entry.reason ? (
+                <p className="text-sm break-words">
+                  <span className="font-medium">
+                    {activityReasonLabel(entry.action)}:{" "}
+                  </span>
+                  <span className="whitespace-pre-line">{entry.reason}</span>
+                </p>
+              ) : null}
+              {href ? (
+                <Link
+                  href={href}
+                  aria-label={`Open: ${label}`}
+                  className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+                >
+                  {entry.entityType === "milestone"
+                    ? "Open milestone"
+                    : "Open stages"}
+                  <RiArrowRightLine aria-hidden="true" className="size-3.5" />
+                </Link>
+              ) : null}
+            </ListItem>
+          );
+        }}
+        isLoading={activity.isLoading}
+        loadingLabel="Loading activity…"
+        error={
+          activity.error
+            ? getApiErrorMessage(activity.error, "Unable to load the activity.")
+            : null
+        }
+        onRetry={() => void activity.refetch()}
+        empty={
+          <DataTableEmpty
+            title={
+              action ? "No activity of this kind" : "No project activity yet"
+            }
+            description="Stage and milestone changes your company makes appear here."
           />
-        </div>
-      ) : (
-        <DataTableEmpty
-          title={
-            action ? "No activity of this kind" : "No project activity yet"
-          }
-          description="Stage and milestone changes your company makes appear here."
-        />
-      )}
+        }
+        pagination={
+          data
+            ? {
+                meta: data.meta,
+                itemLabel: "activity records",
+                isFetching: activity.isFetching,
+                onPageChange: pagination.setPage,
+                onPageSizeChange: pagination.setLimit,
+              }
+            : undefined
+        }
+      />
     </ListCard>
   );
 }

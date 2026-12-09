@@ -17,6 +17,7 @@ import {
   NativeSelectOption,
 } from "@workspace/ui/components/native-select";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import { ListFrame, ListItem } from "@/components/data-table/data-list";
 import { ConfirmDialog } from "@/components/confirm-dialog/confirm-dialog";
 import { FormField } from "@/components/forms/form-field";
 import { getApiErrorMessage } from "@/lib/apiError";
@@ -127,39 +128,29 @@ export function ContractWorkspaceManagement({
             {canManage ? " Add one below to start using it." : ""}
           </p>
         ) : (
-          <ul className="divide-y rounded-2xl border">
+          <ListFrame>
             {enabled.map((workspace) => (
-              <li
+              <ListItem
                 key={workspace.id}
-                className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between"
-              >
-                <div className="flex min-w-0 gap-3">
-                  <FolderKanban
-                    className="mt-0.5 size-5 shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0 space-y-1">
-                    <p className="font-medium">{workspace.label} workspace</p>
-                    <p className="text-sm leading-6 text-muted-foreground">
-                      {workspace.purpose}
-                    </p>
-                  </div>
-                </div>
-                {canManage ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="shrink-0"
-                    aria-label={`Remove the ${workspace.label} workspace`}
-                    onClick={() => setToRemove(workspace.id)}
-                  >
-                    Remove
-                  </Button>
-                ) : null}
-              </li>
+                icon={<FolderKanban aria-hidden="true" />}
+                title={`${workspace.label} workspace`}
+                description={workspace.purpose}
+                actions={
+                  canManage ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      aria-label={`Remove the ${workspace.label} workspace`}
+                      onClick={() => setToRemove(workspace.id)}
+                    >
+                      Remove
+                    </Button>
+                  ) : null
+                }
+              />
             ))}
-          </ul>
+          </ListFrame>
         )}
 
         {canManage && !workspaces.isLoading && !workspaces.error ? (
