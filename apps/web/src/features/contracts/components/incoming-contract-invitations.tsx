@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
 import {
   Card,
@@ -10,6 +9,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
+import { ListFrame, ListItem } from "@/components/data-table/data-list";
+import { DataTableError } from "@/components/data-table/data-table";
 import { ConfirmDialog } from "@/components/confirm-dialog/confirm-dialog";
 import { CONTRACT_INVITATIONS_ANCHOR } from "@/features/companies/components/company-notification-bell";
 import { useUserTimeZone } from "@/hooks/use-user-time-zone";
@@ -45,23 +46,13 @@ export function IncomingContractInvitations({
 
   if (invitations.error) {
     return (
-      <Alert variant="destructive">
-        <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-          <span>
-            {getApiErrorMessage(
-              invitations.error,
-              "Unable to load invitations to contracts.",
-            )}
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void invitations.refetch()}
-          >
-            Retry
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <DataTableError
+        message={getApiErrorMessage(
+          invitations.error,
+          "Unable to load invitations to contracts.",
+        )}
+        onRetry={() => void invitations.refetch()}
+      />
     );
   }
   const list = invitations.currentData ?? [];
@@ -86,49 +77,45 @@ export function IncomingContractInvitations({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <ul className="divide-y rounded-2xl border">
+        <ListFrame>
           {list.map((invitation) => (
-            <li
+            <ListItem
               key={invitation.id}
-              className="flex flex-wrap items-center justify-between gap-3 p-4"
-            >
-              <div className="min-w-0">
-                <p className="font-medium break-words">
-                  {invitation.contractTitle}
-                </p>
-                <p className="text-sm break-words text-muted-foreground">
+              title={invitation.contractTitle}
+              description={
+                <>
                   {invitation.contractReference} · from{" "}
                   {invitation.invitingCompanyName} · as{" "}
                   {humanizeEnumValue(invitation.partyType)}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Expires {formatDate(invitation.expiresAt, { timeZone })}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  aria-label={`Decline the invitation to ${invitation.contractTitle}`}
-                  onClick={() =>
-                    setAnswering({ invitation, decision: "reject" })
-                  }
-                >
-                  Decline
-                </Button>
-                <Button
-                  type="button"
-                  aria-label={`Accept the invitation to ${invitation.contractTitle}`}
-                  onClick={() =>
-                    setAnswering({ invitation, decision: "accept" })
-                  }
-                >
-                  Accept
-                </Button>
-              </div>
-            </li>
+                </>
+              }
+              meta={`Expires ${formatDate(invitation.expiresAt, { timeZone })}`}
+              actions={
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    aria-label={`Decline the invitation to ${invitation.contractTitle}`}
+                    onClick={() =>
+                      setAnswering({ invitation, decision: "reject" })
+                    }
+                  >
+                    Decline
+                  </Button>
+                  <Button
+                    type="button"
+                    aria-label={`Accept the invitation to ${invitation.contractTitle}`}
+                    onClick={() =>
+                      setAnswering({ invitation, decision: "accept" })
+                    }
+                  >
+                    Accept
+                  </Button>
+                </>
+              }
+            />
           ))}
-        </ul>
+        </ListFrame>
       </CardContent>
       <ConfirmDialog
         open={answering !== null}
@@ -150,7 +137,9 @@ export function IncomingContractInvitations({
             : undefined
         }
         confirmLabel={
-          answering?.decision === "accept" ? "Join contract" : "Decline invitation"
+          answering?.decision === "accept"
+            ? "Join contract"
+            : "Decline invitation"
         }
         pendingLabel="Saving…"
         isPending={state.isLoading}
