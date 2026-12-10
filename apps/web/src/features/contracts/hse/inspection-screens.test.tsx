@@ -70,7 +70,7 @@ function context(who: "client-manager" | "contractor-hse"): IncidentContext {
   return {
     companyId: "company-1",
     contractId: "contract-1",
-    contract: { ...contract, parentContractId: null },
+    contract: { ...contract },
     workspace: "hse",
     permissions: incidentPermissions({
       roles: client

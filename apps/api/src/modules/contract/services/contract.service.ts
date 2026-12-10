@@ -140,8 +140,6 @@ export class ContractService {
         ...result,
         items: result.items.map((contract) => ({
           ...toContractResponse(contract),
-          // Subcontracts are retired; kept for older web apps.
-          parentContract: null,
           myPartyType: ownPartyTypes.get(contract.id) ?? null,
           counterparties: byContract.get(contract.id) ?? [],
           myRoles: rolesByContract.get(contract.id) ?? [],
@@ -164,10 +162,6 @@ export class ContractService {
     return {
       contract: toContractResponse(contract),
       membership: toMembershipResponse(party),
-      // Subcontracts are retired; kept for older web apps. Related
-      // contracts are now in the company's contract groups.
-      parentContract: null,
-      subcontracts: [],
     };
   }
 
@@ -289,8 +283,6 @@ function toContractResponse(contract: Contract): ContractApiResponse {
     description: contract.description,
     contractType: contract.contractType,
     status: contract.status,
-    // Subcontracts are retired; former ones are ordinary contracts now.
-    parentContractId: null,
     lifecycleTemplateVersionId: contract.lifecycleTemplateVersionId ?? null,
     originalValueMinor: toIntegerString(contract.originalValueMinor),
     currentValueMinor: toIntegerString(contract.currentValueMinor),

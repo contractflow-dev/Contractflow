@@ -112,8 +112,7 @@ export function ContractLifecycleManagement({
   const query = { companyId, contractId: contract.id };
   const permissionsQuery = useGetContractLifecyclePermissionsQuery(query);
   const permissions = permissionsQuery.data;
-  // Who sends party invitations is its own permission: on a subcontract it
-  // is the main contractor's Contractor Project Lead, not an administrator.
+  // Who sends party invitations is its own permission.
   const invitationsQuery = useGetContractPartyInvitationsQuery(query, {
     skip: !permissions?.canInviteParties,
   });
@@ -156,7 +155,6 @@ export function ContractLifecycleManagement({
   ) {
     return null;
   }
-  const subcontract = permissions.invitesSubcontractors;
 
   function requestTransition(
     event: FormEvent<HTMLFormElement>,
@@ -311,14 +309,8 @@ export function ContractLifecycleManagement({
 
       {part === "invitations" && permissions.canInviteParties ? (
         <ListCard
-          title={
-            subcontract ? "Subcontractor invitations" : "Company invitations"
-          }
-          description={
-            subcontract
-              ? "Subcontractors invited to this subcontract and where each invitation stands."
-              : "Companies invited to join this contract and where each invitation stands."
-          }
+          title="Company invitations"
+          description="Companies invited to join this contract and where each invitation stands."
           action={
             contract.deletedAt ? null : (
               <Button
@@ -327,7 +319,7 @@ export function ContractLifecycleManagement({
                 onClick={() => setInvitingCompany(true)}
               >
                 <RiMailSendLine aria-hidden="true" data-icon="inline-start" />
-                {subcontract ? "Invite Subcontractor" : "Invite Company"}
+                Invite Company
               </Button>
             )
           }
@@ -396,7 +388,6 @@ export function ContractLifecycleManagement({
         <InviteCompanyDialog
           companyId={companyId}
           contract={contract}
-          subcontract={subcontract}
           open={invitingCompany}
           onOpenChange={setInvitingCompany}
         />

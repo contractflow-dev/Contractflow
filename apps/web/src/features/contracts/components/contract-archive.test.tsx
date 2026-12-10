@@ -78,7 +78,6 @@ beforeEach(() => {
       pendingRoleInvitationCount: 2,
       pendingPartyInvitationCount: 1,
       otherPartyCount: 1,
-      subcontractCount: 2,
     },
     isFetching: false,
   });
@@ -149,7 +148,6 @@ describe("ArchiveContractDialog", () => {
         pendingRoleInvitationCount: 0,
         pendingPartyInvitationCount: 0,
         otherPartyCount: 0,
-        subcontractCount: 0,
       },
       isFetching: false,
     });

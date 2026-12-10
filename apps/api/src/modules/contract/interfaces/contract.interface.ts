@@ -6,7 +6,6 @@ export interface IContractEntity {
     description : string | null
     contractType : EContractType
     status : EContractStatus
-    parentContractId : string | null
     originalValueMinor : string
     currentValueMinor : string
     currencyCode : ECurrencyCode

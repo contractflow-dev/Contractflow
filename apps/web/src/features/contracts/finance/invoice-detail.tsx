@@ -59,7 +59,7 @@ import { InvoiceStatus, invoiceHref } from "./finance-invoices";
 import { InvoicePayments } from "./finance-payments";
 import { InvoiceSheet } from "./invoice-form";
 import {
-  financeSides,
+  FINANCE_SIDES,
   invoiceActions,
   invoiceNextStep,
   invoiceTypeLabel,
@@ -90,7 +90,7 @@ export function InvoiceDetail({
   const { companyId, contractId, contract, permissions } = finance;
   const scope = { companyId, contractId, invoiceId };
   const router = useRouter();
-  const sides = financeSides(contract);
+  const sides = FINANCE_SIDES;
   const timeZone = useUserTimeZone();
   const query = useGetInvoiceQuery(scope);
   const [download, downloadState] = useCreateDocumentDownloadUrlMutation();

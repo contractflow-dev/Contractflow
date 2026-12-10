@@ -6,11 +6,9 @@
 %% The current schema is in ContractFlow_Current_State_ERD.mmd.
 %%
 %% IMPLEMENTED since this proposal was written (see the current-state ERD):
-%% - Contract parties are awarding | awarded, one of each per contract; a
-%%   subcontract's awarding party is the main contract's awarded party and the
-%%   main contract's client is never a party to it.
-%% - Subcontracts are one level deep with a fixed parent; parent_contract_id
-%%   is on delete restrict.
+%% - Contract parties are awarding | awarded, one of each per contract.
+%% - Subcontracts were built, then retired: parent_contract_id is dropped and
+%%   each company groups related contracts in CONTRACT_GROUP instead.
 %% - DOCUMENT_LINK, COMMENT and NOTIFICATION entity_id are varchar(26) ULIDs.
 %% - CONTRACT_STATUS_HISTORY holds the four contract statuses only.
 %% - contract.actual_completion_date was removed; completion is the status
@@ -93,7 +91,6 @@ erDiagram
     %% ---------------------------------------------------------------- Contract and lifecycle
     COMPANY ||--o{ CONTRACT_PARTY : "participates as (cascade)"
     CONTRACT ||--o{ CONTRACT_PARTY : "has parties (cascade)"
-    CONTRACT |o--o{ CONTRACT : "is parent of subcontract (IMPLEMENTED: restrict)"
     LIFECYCLE_TEMPLATE_VERSION |o--o{ CONTRACT : "initialised the lifecycle of (restrict)"
     COMPANY_USER |o--o{ CONTRACT : "initialised the lifecycle (restrict)"
     CONTRACT ||--o{ CONTRACT_STATUS_HISTORY : "records contract status (cascade)"
@@ -229,7 +226,6 @@ erDiagram
         varchar(40) reference_number UK
         enum contract_type "service | supply | epc | maintenance (D-13: whether more types are needed)"
         enum status "draft | active | suspended | completed (D-12: post-completion obligations)"
-        varchar(26) parent_contract_id FK "nullable, fixed; IMPLEMENTED: restrict, one level"
         bigint current_value_minor "commercial progress denominator"
         date award_date
         date start_date

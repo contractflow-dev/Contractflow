@@ -33,7 +33,6 @@ function contract(overrides: Partial<ContractListItem> = {}): ContractListItem {
     description: "",
     contractType: EContractType.MAINTENANCE,
     status: EContractStatus.ACTIVE,
-    parentContractId: null,
     originalValueMinor: "250000000",
     currentValueMinor: "250000000",
     currencyCode: ECurrencyCode.NGN,

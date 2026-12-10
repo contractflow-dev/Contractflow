@@ -35,6 +35,7 @@ import { ContractGroups1794900000000 } from './migrations/1794900000000-contract
 import { SubcontractsToGroups1795000000000 } from './migrations/1795000000000-subcontracts-to-groups';
 import { NotificationsInbox1795100000000 } from './migrations/1795100000000-notifications-inbox';
 import { CompanyAuditLogImmutable1795200000000 } from './migrations/1795200000000-company-audit-log-immutable';
+import { DropParentContract1795300000000 } from './migrations/1795300000000-drop-parent-contract';
 
 export const registeredMigrations = [
   IdentitySchemaBootstrap1749000000000,
@@ -74,4 +75,5 @@ export const registeredMigrations = [
   SubcontractsToGroups1795000000000,
   NotificationsInbox1795100000000,
   CompanyAuditLogImmutable1795200000000,
+  DropParentContract1795300000000,
 ];

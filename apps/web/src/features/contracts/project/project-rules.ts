@@ -8,8 +8,6 @@ import {
   ELifecycleStageCode,
   EPartyType,
   EStatus,
-  contractRoleLabel,
-  type Contract,
   type ContractRole,
   type ContractStage,
   type Milestone,
@@ -375,25 +373,11 @@ export function legacyStatusLabel(legacyStatus: string | null): string | null {
     : null;
 }
 
-/**
- * The Project roles' names on this contract. On a subcontract the main
- * contractor plans and decides, and the subcontractor submits.
- */
-export function projectRoleNames(
-  contract: Pick<Contract, "parentContractId">,
-): { planner: string; lead: string } {
-  const isSubcontract = Boolean(contract.parentContractId);
-  return {
-    planner: contractRoleLabel(
-      EClientContractRole.CLIENT_PROJECT_MANAGER,
-      isSubcontract,
-    ),
-    lead: contractRoleLabel(
-      EContractorContractRole.CONTRACTOR_PROJECT_LEAD,
-      isSubcontract,
-    ),
-  };
-}
+/** The Project roles' names: who plans and decides, and who submits. */
+export const PROJECT_ROLE_NAMES = {
+  planner: EClientContractRole.CLIENT_PROJECT_MANAGER,
+  lead: EContractorContractRole.CONTRACTOR_PROJECT_LEAD,
+} as const;
 
 /**
  * Who acted, from the membership ids the API returns: "You" for the viewer,

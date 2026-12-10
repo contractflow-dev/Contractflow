@@ -111,7 +111,6 @@ const contractDetail: ContractDetailResponse = {
     description: "",
     contractType: Object.values(EContractType)[0],
     status: Object.values(EContractStatus)[0],
-    parentContractId: null,
     lifecycleTemplateVersionId: null,
     originalValueMinor: "1000",
     currentValueMinor: "1000",
@@ -135,8 +134,6 @@ const contractDetail: ContractDetailResponse = {
     partyType: Object.values(EPartyType)[0],
     signedAt: null,
   },
-  parentContract: null,
-  subcontracts: [],
 };
 
 describe("ContractDetail query states", () => {

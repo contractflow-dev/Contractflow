@@ -118,15 +118,9 @@ export class ContractTestFactory {
     return this.createMember(company, companyRole);
   }
 
-  /**
-   * A contract created by `company`. Pass `parentContractId` for a
-   * subcontract: the parent is fixed at creation (contract_parent_rules).
-   */
-  async createAdditionalContract(
-    company: Company,
-    options: { parentContractId?: string } = {},
-  ): Promise<Contract> {
-    return this.createContract(company, options.parentContractId ?? null);
+  /** A contract created by `company`. */
+  async createAdditionalContract(company: Company): Promise<Contract> {
+    return this.createContract(company);
   }
 
   async createAdditionalWorkspace(
@@ -140,10 +134,6 @@ export class ContractTestFactory {
   async cleanup(): Promise<void> {
     const contractIds = [...this.contractIds];
     if (contractIds.length > 0) {
-      // Subcontracts first: a parent can't be deleted from under them.
-      await this.dataSource
-        .getRepository(Contract)
-        .delete({ parentContractId: In(contractIds) });
       await this.dataSource
         .getRepository(Contract)
         .delete({ id: In(contractIds) });
@@ -225,10 +215,7 @@ export class ContractTestFactory {
     );
   }
 
-  private async createContract(
-    company: Company,
-    parentContractId: string | null = null,
-  ): Promise<Contract> {
+  private async createContract(company: Company): Promise<Contract> {
     const suffix = this.uniqueSuffix();
     const contract = await this.dataSource.getRepository(Contract).save(
       this.dataSource.getRepository(Contract).create({
@@ -237,7 +224,6 @@ export class ContractTestFactory {
         description: null,
         contractType: EContractType.SERVICE,
         status: EContractStatus.DRAFT,
-        parentContractId,
         originalValueMinor: '100000',
         currentValueMinor: '100000',
         currencyCode: ECurrencyCode.NGN,

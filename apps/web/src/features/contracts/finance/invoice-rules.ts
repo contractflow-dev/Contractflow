@@ -91,15 +91,8 @@ export function financePermissions({
   };
 }
 
-/** What each side is called: a subcontract's client is the main contractor. */
-export function financeSides(contract: Pick<Contract, "parentContractId">): {
-  issuer: string;
-  payer: string;
-} {
-  return contract.parentContractId
-    ? { issuer: "subcontractor", payer: "main contractor" }
-    : { issuer: "contractor", payer: "client" };
-}
+/** What each side is called in finance wording. */
+export const FINANCE_SIDES = { issuer: "contractor", payer: "client" } as const;
 
 export const INVOICE_STATUS: Record<
   EInvoiceStatus,

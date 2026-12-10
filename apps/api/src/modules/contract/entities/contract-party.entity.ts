@@ -15,8 +15,7 @@ import { EPartyType } from '@contractflow/contracts-schema';
 @Entity('contract_party')
 @Index('uq_contract_party_id_company', ['id', 'companyId'], { unique: true })
 // A contract is between two companies: at most one AWARDING and one
-// AWARDED party, each a different company. The subcontract rules that span
-// two contracts are the database trigger contract_party_rules.
+// AWARDED party, each a different company.
 @Index('uq_contract_party_one_awarding', ['contractId'], {
   unique: true,
   where: `"party_type" = 'awarding'`,

@@ -59,7 +59,7 @@ import {
   asksForDateOverride,
   isStageClosed,
   milestonesOutsideDates,
-  projectRoleNames,
+  PROJECT_ROLE_NAMES,
   stageOpen,
   stageTransitions,
   type StageTransition,
@@ -274,7 +274,7 @@ export function ProjectStages({ project }: { project: ProjectContext }) {
               description={
                 permissions.canPlan
                   ? "Add the contract's first stage, then plan its milestones."
-                  : `The ${projectRoleNames(project.contract).planner} plans the contract's stages.`
+                  : `The ${PROJECT_ROLE_NAMES.planner} plans the contract's stages.`
               }
             />
           }

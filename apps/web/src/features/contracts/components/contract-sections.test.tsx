@@ -128,7 +128,6 @@ const detail: ContractDetailResponse = {
     description: "",
     contractType: Object.values(EContractType)[0],
     status: EContractStatus.ACTIVE,
-    parentContractId: null,
     originalValueMinor: "1000",
     currentValueMinor: "1000",
     currencyCode: ECurrencyCode.NGN,

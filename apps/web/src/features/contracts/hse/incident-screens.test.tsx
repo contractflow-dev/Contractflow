@@ -84,7 +84,7 @@ function context(
   return {
     companyId: "company-1",
     contractId: "contract-1",
-    contract: { ...contract, parentContractId: null },
+    contract: { ...contract },
     workspace: who === "site" ? "project" : "hse",
     permissions: incidentPermissions({
       roles,

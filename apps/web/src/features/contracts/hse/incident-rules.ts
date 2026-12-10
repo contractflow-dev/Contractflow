@@ -93,12 +93,11 @@ export interface IncidentContext {
   viewerMembershipId?: string;
 }
 
-/** What each side is called: a subcontract's client is the main contractor. */
-export function incidentSides(contract: Pick<Contract, "parentContractId">) {
-  return contract.parentContractId
-    ? { contractor: "subcontractor", client: "main contractor" }
-    : { contractor: "contractor", client: "client" };
-}
+/** What each side is called in HSE wording. */
+export const INCIDENT_SIDES = {
+  contractor: "contractor",
+  client: "client",
+} as const;
 
 export const INCIDENT_STATUS: Record<
   EHseIncidentStatus,

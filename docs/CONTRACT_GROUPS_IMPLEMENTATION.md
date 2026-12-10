@@ -245,6 +245,8 @@ kind of company a party is, not a contract hierarchy, so it stays.
 
 Merge this only after Stage 2's web app is deployed everywhere.
 
+*Built 7 December 2026. "As built" notes record where the build differs.*
+
 - Migration `DropParentContract`:
   - drops the `contract_parent_rules` trigger and function,
     `ck_contract_not_own_parent`, the foreign key, the index and
@@ -264,6 +266,22 @@ Merge this only after Stage 2's web app is deployed everywhere.
   `contract-role-labels.tsx`'s subcontract context, `financeSides`,
   `incidentSides` and the Project role names.
 - Update the ERDs in `packages/db/docs/`.
+- As built (`DropParentContract1795300000000`):
+  - `down` restores the column and every rule on it (foreign key, CHECK,
+    index, trigger) and an empty bookkeeping table, so the earlier
+    migrations can still be reverted. The parent links are not restored.
+  - `contract.subcontract_created` stays in the activity actions, and the
+    web still names it, for older entries.
+  - The request DTO no longer has `parentContractId`. The API's global
+    whitelist strips unknown fields, so a stale client that still sends one
+    gets an ordinary contract, not an error.
+  - Web: the role and side wording helpers are now constants
+    (`FINANCE_SIDES`, `INCIDENT_SIDES`, `PROJECT_ROLE_NAMES`), and
+    `contract-role-labels.tsx` is deleted.
+  - The ERDs show contract groups and no parent column.
+    `ContractFlow_Current_State_ERD.mmd` was already behind the migrations
+    before this work; its header now says which later migrations it doesn't
+    show.
 
 ## Adding many contracts at once
 

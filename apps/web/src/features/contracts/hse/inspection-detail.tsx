@@ -147,7 +147,7 @@ export function InspectionDetail({
   incidents: IncidentContext;
   inspectionId: string;
 }) {
-  const { companyId, contractId, contract, permissions } = context;
+  const { companyId, contractId, permissions } = context;
   const scope = { companyId, contractId, inspectionId };
   const query = useGetInspectionQuery(scope);
   const [actOnInspection] = useActOnInspectionMutation();
@@ -253,7 +253,7 @@ export function InspectionDetail({
             <div className="min-w-0 space-y-1">
               <p className="text-sm text-muted-foreground">
                 {inspection.siteName} · run by the{" "}
-                {inspectionSide(inspection, contract).toLowerCase()}
+                {inspectionSide(inspection).toLowerCase()}
               </p>
               <CardTitle>
                 <h2 className="type-section-title">

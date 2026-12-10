@@ -47,7 +47,7 @@ function finance(
   return {
     companyId: "company-1",
     contractId: "contract-1",
-    contract: { ...contract, parentContractId: null, timezone: "UTC" },
+    contract: { ...contract, timezone: "UTC" },
     viewerMembershipId,
     permissions: financePermissions({
       roles: [

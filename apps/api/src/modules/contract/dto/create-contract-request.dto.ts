@@ -14,7 +14,6 @@ import {
   IsOptional,
   IsString,
   IsTimeZone,
-  Matches,
   Max,
   Length,
   Min,
@@ -23,7 +22,6 @@ import {
   EContractType,
   ECurrencyCode,
   EPartyType,
-  ULID_PATTERN,
 } from '@contractflow/contracts-schema';
 import { IsMinorAmount } from '../../../common/dto/minor-amount.validation';
 
@@ -57,14 +55,6 @@ export class CreateContractRequestDto implements CreateContractRequest {
   @ArrayUnique()
   @IsIn(workspaces, { each: true })
   workspaces!: AssignableContractWorkspace[];
-
-  /**
-   * Retired with subcontracts. Older web apps still send `null`, which is
-   * accepted; any contract id is refused by the service.
-   */
-  @IsOptional()
-  @Matches(ULID_PATTERN)
-  parentContractId?: string | null;
 
   @IsMinorAmount('non-negative')
   originalValueMinor!: MinorAmount;

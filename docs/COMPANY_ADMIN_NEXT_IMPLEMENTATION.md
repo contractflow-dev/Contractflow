@@ -28,7 +28,7 @@ The Company Administrator role is mostly built. **12 of the 18 stories are compl
 | 7 | Delete a contract, with confirmation | `DELETE contract` | `ConfirmDialog` in lifecycle management | ✅ Done |
 | 8 | Recover a deleted contract with one button | `POST contract/restore` | "Show archived contracts only" and restore in the list | ✅ Done |
 | 9 | Read-only navigation through every past and current contract | `GET contracts`, `GET contract`, parties, status history | Contract list and detail tabs | ✅ Done, as explicit **Company Administrator read-only oversight** (11 Nov 2026; see §8). Workspace and protected data are withheld without a role |
-| 10 | Create a contract as a subcontract (`parent_contract_id`) | `parentContractId` in the create DTO | Parent contract picker in the wizard | ✅ Done |
+| 10 | Create a contract as a subcontract (`parent_contract_id`) | `parentContractId` in the create DTO | Parent contract picker in the wizard | Retired: replaced by contract groups (CONTRACT_GROUPS_IMPLEMENTATION.md) |
 | 11 | Create and manage contract sites | `contract/site-management`, `POST/PATCH contract/sites` | Sites tab | ✅ Done |
 | 12 | Record my company's signatory | `GET/PATCH contract/parties/signatory` | Signatories tab | ✅ Done |
 | 13 | Invite another company to a contract | `POST contract/party-invitations` (+ list, revoke) | Parties tab | ✅ Done |

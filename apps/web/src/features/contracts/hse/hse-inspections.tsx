@@ -32,7 +32,7 @@ import {
   type HseInspection,
 } from "@/services/inspectionsApi";
 import { ProjectStatusNotice } from "../project/project-ui";
-import { incidentSides, type IncidentContext } from "./incident-rules";
+import { INCIDENT_SIDES, type IncidentContext } from "./incident-rules";
 import { ScheduleInspectionSheet } from "./inspection-forms";
 import {
   INSPECTION_STATUS,
@@ -74,9 +74,9 @@ export function HseInspections({
 }: {
   incidents: IncidentContext;
 }) {
-  const { companyId, contractId, contract, permissions } = context;
+  const { companyId, contractId, permissions } = context;
   const router = useRouter();
-  const sides = incidentSides(contract);
+  const sides = INCIDENT_SIDES;
   const pagination = usePagination(20);
   const [status, setStatus] = useState<EHseInspectionStatus | "">("");
   const [type, setType] = useState<EHseInspectionType | "">("");
@@ -132,7 +132,7 @@ export function HseInspections({
       id: "side",
       header: "Run by",
       hideBelow: "md",
-      cell: (inspection) => inspectionSide(inspection, contract),
+      cell: (inspection) => inspectionSide(inspection),
     },
     {
       id: "findings",

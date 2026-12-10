@@ -183,8 +183,6 @@ export class ContractRoleAssignmentService {
       contractReference: row.contractReference,
       contractTitle: row.contractTitle,
       contractStatus: row.contractStatus,
-      // Subcontracts are retired; kept for older web apps.
-      isSubcontract: false,
       companyUserId: row.companyUserId,
       firstName: row.firstName,
       lastName: row.lastName,
@@ -707,8 +705,6 @@ export class ContractRoleAssignmentService {
     );
     return {
       contractTitle: contract.title,
-      // Subcontracts are retired; kept for older web apps.
-      isSubcontract: false,
       companyName,
       email: invitation.email,
       role: invitation.role,

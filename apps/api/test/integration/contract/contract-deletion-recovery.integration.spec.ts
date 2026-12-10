@@ -158,7 +158,7 @@ describe('Contract deletion and recovery (PostgreSQL)', () => {
     );
   }
 
-  /** A contract with two companies, roles on both sides and a subcontract. */
+  /** A contract with two companies and roles on both sides. */
   async function populatedContract() {
     const { company, actor, target, contract, party } =
       await factory.createRoleAssignmentFixture();
@@ -197,9 +197,6 @@ describe('Contract deletion and recovery (PostgreSQL)', () => {
         revokedAt: null,
       }),
     );
-    const subcontract = await factory.createAdditionalContract(company, {
-      parentContractId: contract.id,
-    });
     return {
       company,
       actor,
@@ -209,12 +206,11 @@ describe('Contract deletion and recovery (PostgreSQL)', () => {
       other,
       roles,
       invitation,
-      subcontract,
     };
   }
 
   it('keeps every record when a contract is archived, and restores the same contract without restoring access', async () => {
-    const { company, actor, contract, other, roles, invitation, subcontract } =
+    const { company, actor, contract, other, roles, invitation } =
       await populatedContract();
     const before = await rowsReferencing(contract.id);
     const original = await dataSource
@@ -229,8 +225,6 @@ describe('Contract deletion and recovery (PostgreSQL)', () => {
       pendingRoleInvitationCount: 1,
       pendingPartyInvitationCount: 0,
       otherPartyCount: 1,
-      // Subcontracts are retired; the former one is counted no more.
-      subcontractCount: 0,
     });
 
     await lifecycle.archive(actor.userId, company.id, contract.id);
@@ -261,12 +255,6 @@ describe('Contract deletion and recovery (PostgreSQL)', () => {
         .getRepository(ContractRoleInvitation)
         .findOneByOrFail({ id: invitation.id }),
     ).toMatchObject({ status: 'revoked' });
-    // The subcontract is not archived with it, and still points at it.
-    expect(
-      await dataSource
-        .getRepository(Contract)
-        .findOneByOrFail({ id: subcontract.id }),
-    ).toMatchObject({ deletedAt: null, parentContractId: contract.id });
 
     // Out of every active view, but in the creating company's archived list.
     const active = await contracts.list(actor.userId, company.id, {
