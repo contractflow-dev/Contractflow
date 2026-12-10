@@ -15,6 +15,13 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@workspace/ui/components/dropdown-menu";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@workspace/ui/components/empty";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
   Table,
@@ -220,15 +227,17 @@ export function DataTableEmpty({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-10 text-center">
-      <p className="font-medium">{title}</p>
-      {description ? (
-        <p className="max-w-md text-sm leading-6 text-muted-foreground">
-          {description}
-        </p>
-      ) : null}
-      {action ? <div className="mt-2">{action}</div> : null}
-    </div>
+    <Empty className="gap-4 rounded-xl border px-6 py-10">
+      <EmptyHeader className="max-w-md">
+        <EmptyTitle className="text-base">{title}</EmptyTitle>
+        {description ? (
+          <EmptyDescription className="leading-6">
+            {description}
+          </EmptyDescription>
+        ) : null}
+      </EmptyHeader>
+      {action ? <EmptyContent>{action}</EmptyContent> : null}
+    </Empty>
   );
 }
 
