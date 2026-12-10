@@ -35,13 +35,11 @@ export function ContractGroupDialog({
   group,
   open,
   onOpenChange,
-  onCreated,
 }: {
   companyId: string;
   group?: Pick<ContractGroup, "id" | "name" | "description">;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreated?: (group: ContractGroup) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -51,7 +49,6 @@ export function ContractGroupDialog({
           <ContractGroupForm
             companyId={companyId}
             group={group}
-            onCreated={onCreated}
             onDone={() => onOpenChange(false)}
           />
         ) : null}
@@ -63,12 +60,10 @@ export function ContractGroupDialog({
 function ContractGroupForm({
   companyId,
   group,
-  onCreated,
   onDone,
 }: {
   companyId: string;
   group?: Pick<ContractGroup, "id" | "name" | "description">;
-  onCreated?: (group: ContractGroup) => void;
   onDone: () => void;
 }) {
   const editing = Boolean(group);
@@ -95,9 +90,8 @@ function ContractGroupForm({
         await updateGroup({ companyId, groupId: group.id, body }).unwrap();
         notifySuccess("Group updated", `${trimmed} is saved.`);
       } else {
-        const created = await createGroup({ companyId, body }).unwrap();
+        await createGroup({ companyId, body }).unwrap();
         notifySuccess("Group created", `${trimmed} is ready for contracts.`);
-        onCreated?.(created);
       }
       onDone();
     } catch (error) {

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { DEFAULT_PAGE_LIMIT } from "@contractflow/contracts-schema";
 import { Button } from "@workspace/ui/components/button";
 import { DropdownMenuItem } from "@workspace/ui/components/dropdown-menu";
@@ -40,7 +39,6 @@ export function ContractGroupsList({
   companyId: string;
   canManage: boolean;
 }) {
-  const router = useRouter();
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(DEFAULT_PAGE_LIMIT);
   const [creating, setCreating] = useState(false);
@@ -201,7 +199,6 @@ export function ContractGroupsList({
         companyId={companyId}
         open={creating}
         onOpenChange={setCreating}
-        onCreated={(group) => router.push(contractGroupHref(group.id))}
       />
       <ContractGroupDialog
         companyId={companyId}

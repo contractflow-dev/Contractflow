@@ -206,11 +206,13 @@ describe("contract groups list", () => {
         body: { name: "Abuja", description: null },
       }),
     );
+    // The dialog closes and the list stays open; the new group isn't opened.
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith(
-        "/dashboards/contract-groups/new-group",
-      ),
+      expect(
+        screen.queryByRole("form", { name: "New contract group" }),
+      ).toBeNull(),
     );
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 
   it("shows members the groups, without opening or changing them", () => {
