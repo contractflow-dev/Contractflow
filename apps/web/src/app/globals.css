@@ -11,16 +11,14 @@
  * `bg-field` etc. and never raw hex, so light/dark is one class swap.
  * Hex values in the comments are the design source of truth.
  *
- * Fonts: app/layout.tsx loads them and exposes
- *   --font-ibm-plex-sans  (body)   and   --font-outfit  (headings)
+ * Fonts: shadcn/ui's Geist (body and headings) and Geist Mono. app/layout.tsx
+ * loads them and exposes --font-geist-sans and --font-geist-mono.
  * ─────────────────────────────────────────────────────────────── */
 
 @theme inline {
   /* Typography */
-  --font-sans: var(--font-ibm-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-heading:
-    var(--font-outfit), var(--font-ibm-plex-sans), ui-sans-serif, system-ui,
-    sans-serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
   --font-mono: var(--font-geist-mono);
 
   /* Background images */

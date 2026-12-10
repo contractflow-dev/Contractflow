@@ -57,7 +57,10 @@ describe('ContractGroupService', () => {
   let context: {
     groups: Record<keyof IContractGroupContext['groups'], Mock>;
     members: Record<keyof IContractGroupContext['members'], Mock>;
+    audit: { append: Mock };
   };
+  /** The audit entries written, by action. */
+  const audited = () => context.audit.append.mock.calls.map(([entry]) => entry);
   let reader: Record<keyof IContractGroupReader, Mock>;
   let companyScope: { contextForUser: Mock };
   let contractAccess: { authorizeContractOversight: Mock };
@@ -84,7 +87,9 @@ describe('ContractGroupService', () => {
         create: vi.fn().mockResolvedValue(undefined),
         move: vi.fn().mockResolvedValue(undefined),
         delete: vi.fn().mockResolvedValue(undefined),
+        countInGroup: vi.fn().mockResolvedValue(3),
       },
+      audit: { append: vi.fn().mockResolvedValue(undefined) },
     };
     const unitOfWork: IContractGroupUnitOfWork = {
       execute: (operation) =>
@@ -106,6 +111,7 @@ describe('ContractGroupService', () => {
         scope: { companyId, contractId: 'c-1' },
         isCompanyAdmin: true,
         companyUserId: 'member-1',
+        contract: { id: 'c-1', referenceNumber: 'CF-001', title: 'Jetty' },
       }),
     };
     portfolio = {
@@ -181,6 +187,18 @@ describe('ContractGroupService', () => {
         'c-1',
         'c-hidden',
       ]);
+    });
+
+    it('opens the overview and contracts to Company Administrators only', async () => {
+      asRole(ECompanyRole.MEMBER);
+      await expect(service.overview(caller, 'group-1')).rejects.toThrow(
+        'Only a Company Administrator can view a group’s overview and contracts.',
+      );
+      await expect(service.contracts(caller, 'group-1', query)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(reader.find).not.toHaveBeenCalled();
+      expect(financialTotals.totalsForParties).not.toHaveBeenCalled();
     });
 
     it('answers 404 for a group of another company', async () => {
@@ -288,6 +306,113 @@ describe('ContractGroupService', () => {
       await service.assign(caller, 'c-1', 'group-1');
       expect(context.members.move).not.toHaveBeenCalled();
       expect(context.members.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the company audit trail', () => {
+    it('records a new group, with who made it', async () => {
+      await service.create(caller, { name: 'Lagos site' });
+      expect(audited()).toEqual([
+        expect.objectContaining({
+          companyId,
+          actorUserId: 'user-1',
+          actorCompanyUserId: 'member-1',
+          action: 'contract_group.created',
+          entityType: 'contract_group',
+          entityId: 'group-1',
+          summary: 'Created contract group “Lagos site”.',
+        }),
+      ]);
+    });
+
+    it('records a rename with before and after, and nothing for no change', async () => {
+      context.groups.update.mockResolvedValue(group());
+      await service.update(caller, 'group-1', { name: 'Lagos site' });
+      expect(audited()).toEqual([]);
+
+      context.groups.update.mockResolvedValue(group({ name: 'Renamed' }));
+      await service.update(caller, 'group-1', { name: 'Renamed' });
+      expect(audited()).toEqual([
+        expect.objectContaining({
+          action: 'contract_group.updated',
+          summary: 'Renamed contract group “Lagos site” to “Renamed”.',
+          changes: expect.objectContaining({
+            name: { from: 'Lagos site', to: 'Renamed' },
+          }),
+        }),
+      ]);
+    });
+
+    it('records a deleted group by name, with how many contracts it held', async () => {
+      await service.remove(caller, 'group-1');
+      expect(audited()).toEqual([
+        expect.objectContaining({
+          action: 'contract_group.deleted',
+          summary:
+            'Deleted contract group “Lagos site”. 3 contracts ungrouped.',
+          changes: { groupName: 'Lagos site', contractCount: 3 },
+        }),
+      ]);
+    });
+
+    it('records adding, moving and removing a contract by its reference', async () => {
+      await service.assign(caller, 'c-1', 'group-1');
+      expect(audited()[0]).toMatchObject({
+        action: 'contract_group.contract_added',
+        summary: 'Added CF-001 to contract group “Lagos site”.',
+        changes: expect.objectContaining({
+          contractId: 'c-1',
+          contractReference: 'CF-001',
+        }),
+      });
+
+      context.members.findForUpdate.mockResolvedValue({
+        id: 'm-1',
+        groupId: 'group-old',
+      });
+      context.groups.findForUpdate.mockImplementation(async (_scope, id) =>
+        group(id === 'group-old' ? { id, name: 'Abuja' } : {}),
+      );
+      await service.assign(caller, 'c-1', 'group-1');
+      expect(audited()[1]).toMatchObject({
+        action: 'contract_group.contract_moved',
+        summary: 'Moved CF-001 from contract group “Abuja” to “Lagos site”.',
+        changes: expect.objectContaining({
+          fromGroupId: 'group-old',
+          fromGroupName: 'Abuja',
+        }),
+      });
+
+      await service.unassign(caller, 'c-1');
+      expect(audited()[2]).toMatchObject({
+        action: 'contract_group.contract_removed',
+        summary: 'Removed CF-001 from contract group “Abuja”.',
+      });
+    });
+
+    it('records nothing when nothing changes', async () => {
+      context.members.findForUpdate.mockResolvedValue({
+        id: 'm-1',
+        groupId: 'group-1',
+      });
+      await service.assign(caller, 'c-1', 'group-1');
+      context.members.findForUpdate.mockResolvedValue(null);
+      await service.unassign(caller, 'c-1');
+      expect(audited()).toEqual([]);
+      expect(context.members.delete).not.toHaveBeenCalled();
+    });
+
+    it('records nothing when the change is refused', async () => {
+      asRole(ECompanyRole.MEMBER);
+      await expect(service.create(caller, { name: 'X' })).rejects.toThrow(
+        ForbiddenException,
+      );
+      context.groups.nameTaken.mockResolvedValue(true);
+      asRole(ECompanyRole.COMPANY_ADMIN);
+      await expect(service.create(caller, { name: 'X' })).rejects.toThrow(
+        ConflictException,
+      );
+      expect(audited()).toEqual([]);
     });
   });
 });

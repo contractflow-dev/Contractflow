@@ -13,7 +13,7 @@ import {
   EContractStatus,
   EPartyType,
   type ContractGroup,
-  type ContractGroupMoney,
+  type ContractGroupFinancials,
   type ContractGroupOverview as Overview,
 } from "@contractflow/contracts-schema";
 import { loaded, mutation, page } from "../contracts/project/project-fixtures";
@@ -50,6 +50,39 @@ vi.mock("@/services/contractGroupsApi", () => ({
   useAssignContractGroupMutation: () => mutation(mocks.assign),
   useUnassignContractGroupMutation: () => mutation(mocks.unassign),
 }));
+// Covered by their own tests.
+vi.mock("./components/add-contracts-dialog", () => ({
+  AddContractsDialog: ({
+    open,
+    onChoose,
+  }: {
+    open: boolean;
+    onChoose: (contracts: Array<{ id: string }>) => void;
+  }) =>
+    open ? (
+      <div role="dialog" aria-label="Pick contracts">
+        <button type="button" onClick={() => onChoose([{ id: "c-9" }])}>
+          Pick one
+        </button>
+      </div>
+    ) : null,
+}));
+vi.mock("./components/add-to-group-dialog", () => ({
+  AddToGroupDialog: ({
+    open,
+    group,
+    contracts,
+  }: {
+    open: boolean;
+    group?: { name: string };
+    contracts: Array<{ id: string }>;
+  }) =>
+    open ? (
+      <div role="dialog" aria-label="Confirm adding">
+        {group?.name}: {contracts.map(({ id }) => id).join(", ")}
+      </div>
+    ) : null,
+}));
 vi.mock("@/lib/notify", () => ({
   notifySuccess: vi.fn(),
   notifyError: vi.fn(),
@@ -70,9 +103,9 @@ const group = (overrides: Partial<ContractGroup> = {}): ContractGroup => ({
   ...overrides,
 });
 
-const money = (
-  overrides: Partial<ContractGroupMoney> = {},
-): ContractGroupMoney => ({
+const financials = (
+  overrides: Partial<ContractGroupFinancials> = {},
+): ContractGroupFinancials => ({
   contractCount: 0,
   contractValueMinor: "0",
   invoicedMinor: "0",
@@ -88,12 +121,12 @@ const overview: Overview = {
   totals: [
     {
       currencyCode: ECurrencyCode.NGN,
-      awarding: money({
+      awarding: financials({
         contractCount: 1,
         contractValueMinor: "5000000",
         paidMinor: "1250000",
       }),
-      awarded: money({
+      awarded: financials({
         contractCount: 1,
         contractValueMinor: "9000000",
         paidMinor: "3000000",
@@ -180,9 +213,11 @@ describe("contract groups list", () => {
     );
   });
 
-  it("shows members the groups without the ways to change them", () => {
+  it("shows members the groups, without opening or changing them", () => {
     render(<ContractGroupsList companyId="company-1" canManage={false} />);
 
+    expect(screen.getAllByText("Lagos programme").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: "Lagos programme" })).toBeNull();
     expect(screen.queryByRole("button", { name: "New Group" })).toBeNull();
     expect(
       screen.queryByRole("button", { name: "Actions for Lagos programme" }),
@@ -203,12 +238,33 @@ describe("contract groups list", () => {
 });
 
 describe("contract group overview", () => {
-  it("keeps money paid out apart from money received", () => {
+  it("is for Company Administrators only, fetching nothing for others", () => {
     render(
       <ContractGroupOverview
         companyId="company-1"
         groupId={group().id}
         canManage={false}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        /Only Company Administrators can view a group’s overview/,
+      ),
+    ).toBeTruthy();
+    expect(mocks.overview).toHaveBeenCalledWith(
+      { companyId: "company-1", groupId: group().id },
+      { skip: true },
+    );
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  });
+
+  it("keeps amounts paid out apart from amounts received", () => {
+    render(
+      <ContractGroupOverview
+        companyId="company-1"
+        groupId={group().id}
+        canManage
       />,
     );
 
@@ -223,7 +279,29 @@ describe("contract group overview", () => {
     );
     expect(within(received).getByText(/4,000\.00/)).toBeTruthy();
     expect(screen.getByText(/2 active/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+  });
+
+  it("adds contracts from the group page, to this group", async () => {
+    const user = userEvent.setup({ delay: null });
+    render(
+      <ContractGroupOverview
+        companyId="company-1"
+        groupId={group().id}
+        canManage
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Add Contracts" }));
+    await user.click(
+      within(screen.getByRole("dialog", { name: "Pick contracts" })).getByRole(
+        "button",
+        { name: "Pick one" },
+      ),
+    );
+    expect(screen.queryByRole("dialog", { name: "Pick contracts" })).toBeNull();
+    expect(
+      screen.getByRole("dialog", { name: "Confirm adding" }).textContent,
+    ).toBe("Lagos programme: c-9");
   });
 
   it("lists the group's contracts with the company's side", () => {
@@ -319,6 +397,20 @@ describe("a contract's group", () => {
         contractId: "contract-1",
       }),
     );
+  });
+
+  it("names the group to members without linking to its overview", () => {
+    render(
+      <ContractGroupField
+        companyId="company-1"
+        contractId="contract-1"
+        canManage={false}
+      />,
+    );
+
+    expect(screen.getByText("Lagos programme")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Lagos programme" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change group" })).toBeNull();
   });
 
   it("shows members the group without the way to change it", () => {

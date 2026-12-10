@@ -9,7 +9,6 @@ import { Button } from "@workspace/ui/components/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card";
@@ -32,10 +31,13 @@ import {
   useGetContractGroupOverviewQuery,
   type ContractGroupContract,
   type ContractGroupCurrencyTotals,
-  type ContractGroupMoney,
+  type ContractGroupFinancials,
 } from "@/services/contractGroupsApi";
 import { contractSectionHref } from "@/features/contracts/contract-sections";
 import { CONTRACT_GROUPS_PATH } from "../contract-group-paths";
+import type { BatchContract } from "../assign-in-batches";
+import { AddContractsDialog } from "./add-contracts-dialog";
+import { AddToGroupDialog } from "./add-to-group-dialog";
 import { ContractGroupDialog } from "./contract-group-dialog";
 
 /** How the company's side of a contract reads. */
@@ -45,7 +47,7 @@ export const SIDE_LABEL: Record<EPartyType, string> = {
 };
 
 /**
- * One group: its money per currency, with what the company pays out kept
+ * One group: its financial totals per currency, with what the company pays out kept
  * apart from what it receives, then its contracts. Everything covers only
  * the contracts the reader may see; the API decides which.
  */
@@ -59,7 +61,12 @@ export function ContractGroupOverview({
   canManage: boolean;
 }) {
   const router = useRouter();
-  const overview = useGetContractGroupOverviewQuery({ companyId, groupId });
+  // Only Company Administrators may open a group's overview; nothing is
+  // fetched for anyone else.
+  const overview = useGetContractGroupOverviewQuery(
+    { companyId, groupId },
+    { skip: !canManage },
+  );
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -74,6 +81,21 @@ export function ContractGroupOverview({
       Back to groups
     </Link>
   );
+
+  if (!canManage) {
+    return (
+      <div className="space-y-6">
+        {back}
+        <Alert>
+          <AlertDescription>
+            Only Company Administrators can view a group’s overview and
+            contracts. You can open each contract you hold a role on from the
+            contract register.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 
   if (overview.isLoading || (overview.isFetching && !data)) {
     return (
@@ -167,10 +189,10 @@ export function ContractGroupOverview({
         />
       </div>
 
-      <section aria-labelledby="group-money-heading" className="space-y-4">
+      <section aria-labelledby="group-financials-heading" className="space-y-4">
         <div>
-          <h2 id="group-money-heading" className="type-section-title">
-            Money
+          <h2 id="group-financials-heading" className="type-section-title">
+            Financial summary
           </h2>
           <p className="type-lead">
             {group.contractCount === 0
@@ -190,7 +212,10 @@ export function ContractGroupOverview({
         )}
       </section>
 
-      <GroupContracts companyId={companyId} groupId={groupId} />
+      <GroupContracts
+        companyId={companyId}
+        group={{ id: group.id, name: group.name }}
+      />
 
       <ContractGroupDialog
         companyId={companyId}
@@ -226,7 +251,7 @@ function statusSummary(
     .join(", ")}`;
 }
 
-const hasMoney = (side: ContractGroupMoney) =>
+const hasFinancials = (side: ContractGroupFinancials) =>
   side.contractCount > 0 ||
   [
     side.invoicedMinor,
@@ -237,13 +262,13 @@ const hasMoney = (side: ContractGroupMoney) =>
 
 /** One currency: paid out and received side by side. */
 function CurrencyTotals({ row }: { row: ContractGroupCurrencyTotals }) {
-  const money = (amount: string) => formatMoneyMinor(amount, row.currencyCode);
+  const format = (value: string) => formatMoneyMinor(value, row.currencyCode);
   const sides: Array<{
     key: string;
     title: string;
     paidLabel: string;
     description: string;
-    side: ContractGroupMoney;
+    side: ContractGroupFinancials;
   }> = [
     {
       key: "awarding",
@@ -278,28 +303,28 @@ function CurrencyTotals({ row }: { row: ContractGroupCurrencyTotals }) {
               <h4 className="font-medium">{title}</h4>
               <p className="text-xs text-muted-foreground">{description}</p>
             </div>
-            {hasMoney(side) ? (
+            {hasFinancials(side) ? (
               <>
                 <div>
                   <p className="text-sm text-muted-foreground">
                     {paidLabel} to date
                   </p>
                   <p className="font-heading text-2xl font-semibold tabular-nums">
-                    {money(side.paidMinor)}
+                    {format(side.paidMinor)}
                   </p>
                 </div>
                 <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-sm">
                   <Figure label="Approved, not yet received">
-                    {money(side.approvedMinor)}
+                    {format(side.approvedMinor)}
                   </Figure>
                   <Figure label="Outstanding on certified invoices">
-                    {money(side.outstandingMinor)}
+                    {format(side.outstandingMinor)}
                   </Figure>
-                  <Figure label="Invoiced">{money(side.invoicedMinor)}</Figure>
+                  <Figure label="Invoiced">{format(side.invoicedMinor)}</Figure>
                   <Figure
                     label={`Contract value (${side.contractCount} contract${side.contractCount === 1 ? "" : "s"})`}
                   >
-                    {money(side.contractValueMinor)}
+                    {format(side.contractValueMinor)}
                   </Figure>
                 </dl>
               </>
@@ -326,11 +351,14 @@ function Figure({ label, children }: { label: string; children: ReactNode }) {
 
 function GroupContracts({
   companyId,
-  groupId,
+  group,
 }: {
   companyId: string;
-  groupId: string;
+  group: { id: string; name: string };
 }) {
+  const groupId = group.id;
+  const [picking, setPicking] = useState(false);
+  const [toAdd, setToAdd] = useState<BatchContract[]>([]);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(DEFAULT_PAGE_LIMIT);
   const { currentData, error, isFetching, isLoading, refetch } =
@@ -375,6 +403,11 @@ function GroupContracts({
     <ListCard
       title="Contracts in this group"
       description="Paid out on contracts you award; received on contracts awarded to you."
+      action={
+        <Button type="button" onClick={() => setPicking(true)}>
+          Add Contracts
+        </Button>
+      }
     >
       <DataTable
         label="Contracts in this group"
@@ -420,7 +453,7 @@ function GroupContracts({
         empty={
           <DataTableEmpty
             title="No contracts in this group"
-            description="Open a contract and choose this group on its overview. Contracts you hold no role on don’t appear here."
+            description="Use Add Contracts to choose them, or choose this group on a contract’s overview."
           />
         }
         pagination={
@@ -437,6 +470,26 @@ function GroupContracts({
               }
             : undefined
         }
+      />
+
+      <AddContractsDialog
+        companyId={companyId}
+        group={group}
+        open={picking}
+        onOpenChange={setPicking}
+        onChoose={(contracts) => {
+          setPicking(false);
+          setToAdd(contracts);
+        }}
+      />
+      <AddToGroupDialog
+        companyId={companyId}
+        contracts={toAdd}
+        group={group}
+        open={toAdd.length > 0}
+        onOpenChange={(open) => {
+          if (!open) setToAdd([]);
+        }}
       />
     </ListCard>
   );

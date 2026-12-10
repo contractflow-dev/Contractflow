@@ -4,13 +4,13 @@ import type { ECurrencyCode } from '@contractflow/contracts-schema';
 export const FINANCIAL_TOTALS_READER = Symbol('FINANCIAL_TOTALS_READER');
 
 /**
- * Which way the money goes for the party: `issued` invoices it sent (money
- * coming in), `billed` invoices sent to it (money going out).
+ * Which way the payment goes for the party: `issued` invoices it sent (payments
+ * coming in), `billed` invoices sent to it (payments going out).
  */
-export type MoneyDirection = 'issued' | 'billed';
+export type InvoiceDirection = 'issued' | 'billed';
 
 /**
- * One party's invoice money in one direction and currency. Amounts are minor
+ * One party's invoice totals in one direction and currency. Amounts are minor
  * units as decimal integer strings.
  *
  * - `invoicedMinor`: net payable of invoices submitted or later.
@@ -19,9 +19,9 @@ export type MoneyDirection = 'issued' | 'billed';
  * - `outstandingMinor`: net payable less amount paid, on certified invoices
  *   not yet paid in full.
  */
-export interface IPartyMoneyRecord {
+export interface IPartyFinancialTotals {
   partyId: string;
-  direction: MoneyDirection;
+  direction: InvoiceDirection;
   currencyCode: ECurrencyCode;
   invoicedMinor: string;
   approvedMinor: string;
@@ -30,5 +30,5 @@ export interface IPartyMoneyRecord {
 }
 
 export interface IFinancialTotalsReader {
-  totalsForParties(partyIds: string[]): Promise<IPartyMoneyRecord[]>;
+  totalsForParties(partyIds: string[]): Promise<IPartyFinancialTotals[]>;
 }

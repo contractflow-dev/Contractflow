@@ -5,7 +5,7 @@ import {
 } from '@contractflow/contracts-schema';
 import { describe, expect, it } from 'vitest';
 import type { IPortfolioContractRecord } from '../../contract/services/contract-portfolio.service';
-import type { IPartyMoneyRecord } from '../../financial/services/financial-totals.service';
+import type { IPartyFinancialTotals } from '../../financial/services/financial-totals.service';
 import { groupTotals, paidByParty, statusCounts } from './contract-group.rules';
 
 const contract = (
@@ -22,7 +22,9 @@ const contract = (
   ...overrides,
 });
 
-const money = (overrides: Partial<IPartyMoneyRecord>): IPartyMoneyRecord => ({
+const invoiceTotals = (
+  overrides: Partial<IPartyFinancialTotals>,
+): IPartyFinancialTotals => ({
   partyId: 'p-1',
   direction: 'issued',
   currencyCode: ECurrencyCode.NGN,
@@ -35,7 +37,7 @@ const money = (overrides: Partial<IPartyMoneyRecord>): IPartyMoneyRecord => ({
 
 describe('contract group rules', () => {
   describe('groupTotals', () => {
-    it('keeps money paid out and money received apart', () => {
+    it('keeps amounts paid out and amounts received apart', () => {
       const totals = groupTotals(
         [
           contract({
@@ -51,7 +53,7 @@ describe('contract group rules', () => {
           }),
         ],
         [
-          money({
+          invoiceTotals({
             partyId: 'p-1',
             direction: 'issued',
             invoicedMinor: '600',
@@ -59,7 +61,7 @@ describe('contract group rules', () => {
             paidMinor: '300',
             outstandingMinor: '250',
           }),
-          money({
+          invoiceTotals({
             partyId: 'p-2',
             direction: 'billed',
             invoicedMinor: '200',
@@ -169,11 +171,23 @@ describe('contract group rules', () => {
           }),
         ],
         [
-          money({ partyId: 'p-1', direction: 'issued', paidMinor: '70' }),
-          money({ partyId: 'p-2', direction: 'billed', paidMinor: '30' }),
-          // The other direction or currency is not this contract's money.
-          money({ partyId: 'p-1', direction: 'billed', paidMinor: '999' }),
-          money({
+          invoiceTotals({
+            partyId: 'p-1',
+            direction: 'issued',
+            paidMinor: '70',
+          }),
+          invoiceTotals({
+            partyId: 'p-2',
+            direction: 'billed',
+            paidMinor: '30',
+          }),
+          // The other direction or currency is not this contract's totals.
+          invoiceTotals({
+            partyId: 'p-1',
+            direction: 'billed',
+            paidMinor: '999',
+          }),
+          invoiceTotals({
             partyId: 'p-2',
             direction: 'billed',
             currencyCode: ECurrencyCode.USD,

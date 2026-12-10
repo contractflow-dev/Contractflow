@@ -290,6 +290,15 @@ service method.
     accessing another module's private repositories; expose the
     necessary operation through an intentional application-level
     contract.
+-   When another module's write must share a transaction (for example
+    an audit entry that has to succeed or fail with the change it
+    records), the owning module exports a transaction-context factory
+    for just that operation (an `ITransactionContextFactory<IPort>`
+    behind an injection token), and the consuming module's context
+    factory adds what it returns. The owning module keeps its table and
+    its write rules. Example: `COMPANY_AUDIT_LOG_WRITER_FACTORY` from
+    `identity`, used by `contract-group` to record group changes in
+    `company_audit_log`.
 
 ### Data access and scope
 

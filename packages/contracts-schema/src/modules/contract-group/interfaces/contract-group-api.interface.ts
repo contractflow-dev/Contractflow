@@ -46,7 +46,7 @@ export interface ContractGroupMembership {
 }
 
 /**
- * Money on one side of the company's contracts, in one currency.
+ * Financial totals on one side of the company's contracts, in one currency.
  *
  * - `contractValueMinor`: the contracts' current value.
  * - `invoicedMinor`: net payable of invoices submitted or later.
@@ -54,7 +54,7 @@ export interface ContractGroupMembership {
  * - `paidMinor`: payments confirmed received.
  * - `outstandingMinor`: what certified invoices still owe.
  */
-export interface ContractGroupMoney {
+export interface ContractGroupFinancials {
   contractCount: number;
   contractValueMinor: MinorAmount;
   invoicedMinor: MinorAmount;
@@ -64,14 +64,14 @@ export interface ContractGroupMoney {
 }
 
 /**
- * A group's money in one currency, split by the company's side:
- * `awarding` is work the company awarded (money it pays out), `awarded` is
- * work awarded to it (money it receives). Currencies are never added together.
+ * A group's financial totals in one currency, split by the company's side:
+ * `awarding` is work the company awarded (amounts it pays out), `awarded` is
+ * work awarded to it (amounts it receives). Currencies are never added together.
  */
 export interface ContractGroupCurrencyTotals {
   currencyCode: ECurrencyCode;
-  awarding: ContractGroupMoney;
-  awarded: ContractGroupMoney;
+  awarding: ContractGroupFinancials;
+  awarded: ContractGroupFinancials;
 }
 
 export interface ContractGroupStatusCount {
@@ -86,7 +86,7 @@ export interface ContractGroupOverview {
   totals: ContractGroupCurrencyTotals[];
 }
 
-/** One contract in a group's table. Money is in `currencyCode`. */
+/** One contract in a group's table. Amounts are in `currencyCode`. */
 export interface ContractGroupContract {
   id: string;
   referenceNumber: string;

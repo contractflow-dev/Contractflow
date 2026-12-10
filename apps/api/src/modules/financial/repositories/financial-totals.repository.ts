@@ -7,11 +7,11 @@ import {
 } from '@contractflow/contracts-schema';
 import type {
   IFinancialTotalsReader,
-  IPartyMoneyRecord,
-  MoneyDirection,
+  IPartyFinancialTotals,
+  InvoiceDirection,
 } from '../interface/financial-totals-persistence.interface';
 
-/** Certified invoices that still owe money. */
+/** Certified invoices with an amount still due. */
 const OWING_STATUSES: readonly EInvoiceStatus[] = [
   EInvoiceStatus.CERTIFIED,
   EInvoiceStatus.PARTIALLY_PAID,
@@ -20,7 +20,7 @@ const OWING_STATUSES: readonly EInvoiceStatus[] = [
 /**
  * Totals per party, direction and currency. `$1` is the party ids; an
  * invoice counts for the party that issued it or the party it is billed to.
- * Money is summed as `bigint` and returned as text, never as a number.
+ * Amounts are summed as `bigint` and returned as text, never as a number.
  */
 const TOTALS_SQL = `
   WITH inv AS (
@@ -61,7 +61,7 @@ const TOTALS_SQL = `
 
 interface TotalsRow {
   partyId: string;
-  direction: MoneyDirection;
+  direction: InvoiceDirection;
   currencyCode: string;
   invoicedMinor: string;
   approvedMinor: string;
@@ -72,7 +72,7 @@ interface TotalsRow {
 export class TypeOrmFinancialTotalsReader implements IFinancialTotalsReader {
   constructor(private readonly manager: EntityManager) {}
 
-  async totalsForParties(partyIds: string[]): Promise<IPartyMoneyRecord[]> {
+  async totalsForParties(partyIds: string[]): Promise<IPartyFinancialTotals[]> {
     if (partyIds.length === 0) return [];
     const rows = (await this.manager.query(TOTALS_SQL, [
       partyIds,

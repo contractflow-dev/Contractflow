@@ -240,6 +240,62 @@ describe('CompanyAdminService', () => {
     );
   });
 
+  it('records a company role change in the audit trail, and only a real change', async () => {
+    const member = {
+      ...actorMembership,
+      id: 'member-2',
+      userId: 'user-2',
+      companyRole: ECompanyRole.MEMBER,
+    };
+    members.lockActiveById.mockResolvedValue({ ...member });
+    members.countActiveAdmins.mockResolvedValue(2);
+
+    await service.updateMemberRole(actorId, companyId, 'member-2', {
+      companyRole: ECompanyRole.COMPANY_ADMIN,
+    });
+    expect(auditLogs.append).toHaveBeenCalledWith(
+      expect.objectContaining({
+        companyId,
+        actorUserId: actorId,
+        actorCompanyUserId: actorMembership.id,
+        action: 'company.member_role_changed',
+        entityType: 'company_user',
+        entityId: 'member-2',
+        summary: `Changed New Admin’s company role from ${ECompanyRole.MEMBER} to ${ECompanyRole.COMPANY_ADMIN}.`,
+      }),
+    );
+
+    auditLogs.append.mockClear();
+    members.lockActiveById.mockResolvedValue({ ...member });
+    await service.updateMemberRole(actorId, companyId, 'member-2', {
+      companyRole: ECompanyRole.MEMBER,
+    });
+    expect(auditLogs.append).not.toHaveBeenCalled();
+  });
+
+  it('records a removed member in the audit trail', async () => {
+    members.lockActiveById.mockResolvedValue({
+      ...actorMembership,
+      id: 'member-2',
+      userId: 'user-2',
+      companyRole: ECompanyRole.MEMBER,
+    });
+
+    await service.removeMember(actorId, companyId, 'member-2');
+    expect(auditLogs.append).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'company.member_removed',
+        entityId: 'member-2',
+        summary: 'Removed New Admin from the company.',
+        changes: {
+          memberName: 'New Admin',
+          email: 'new@example.com',
+          companyRole: ECompanyRole.MEMBER,
+        },
+      }),
+    );
+  });
+
   it('constrains member mutation lookups to the route company', async () => {
     await expect(
       service.removeMember(
