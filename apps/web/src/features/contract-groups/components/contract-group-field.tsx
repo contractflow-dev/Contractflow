@@ -58,13 +58,16 @@ export function ContractGroupField({
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
       <span className="text-muted-foreground">Group:</span>
-      {group ? (
+      {group && canManage ? (
         <Link
           href={contractGroupHref(group.id)}
           className="font-medium text-primary underline-offset-4 hover:underline"
         >
           {group.name}
         </Link>
+      ) : group ? (
+        // Only Company Administrators may open a group's overview.
+        <span className="font-medium">{group.name}</span>
       ) : (
         <span>Not in a group</span>
       )}

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { useSearchParams } from "next/navigation";
 import { ContractLifecycleManagement } from "./contract-lifecycle-management";
 import {
@@ -75,6 +76,7 @@ import {
 import { ContractActivity } from "./contract-activity";
 import { ContractWorkspacesCard } from "./contract-workspace-screens";
 import { ContractGroupField } from "@/features/contract-groups/components/contract-group-field";
+import { AddToGroupDialog } from "@/features/contract-groups/components/add-to-group-dialog";
 import { VariationApprovalsCard } from "./variation-approvals";
 import { ContractWorkspaceManagement } from "./contract-workspace-management";
 import {
@@ -162,6 +164,64 @@ function parseActivityTarget(
   return target;
 }
 
+const NO_SELECTION: ReadonlySet<string> = new Set();
+
+/**
+ * Above the register for Company Administrators. The bar keeps the same
+ * shape whether or not anything is ticked, so the table doesn't jump: a hint
+ * and a disabled "Add to group" until contracts are ticked, then how many.
+ */
+function SelectionBar({
+  count,
+  onAddToGroup,
+  onClear,
+}: {
+  count: number;
+  onAddToGroup: () => void;
+  onClear: () => void;
+}) {
+  const hasSelection = count > 0;
+  return (
+    <div
+      role="region"
+      aria-label="Selected contracts"
+      className="flex flex-wrap items-center gap-2 rounded-xl border bg-muted/40 px-3 py-2"
+    >
+      <p
+        className={cn(
+          "me-auto text-sm",
+          hasSelection ? "font-medium" : "text-muted-foreground",
+        )}
+        aria-live="polite"
+      >
+        {hasSelection
+          ? `${count} selected`
+          : "Tick contracts to add them to a group together."}
+      </p>
+      {/* Hidden rather than removed, so it keeps its space. */}
+      <Button
+        type="button"
+        size="sm"
+        variant="ghost"
+        onClick={onClear}
+        className={hasSelection ? undefined : "invisible"}
+        aria-hidden={hasSelection ? undefined : true}
+        tabIndex={hasSelection ? undefined : -1}
+      >
+        Clear selection
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        onClick={onAddToGroup}
+        disabled={!hasSelection}
+      >
+        Add to group
+      </Button>
+    </div>
+  );
+}
+
 export function ContractsList({
   companyId,
   canViewArchived,
@@ -204,6 +264,27 @@ export function ContractsList({
   });
   const initialLoading = isLoading || (isFetching && !currentData);
   const contracts = currentData?.data ?? [];
+  // Company Administrators tick contracts to add them to a group. Archived
+  // contracts can't be grouped. The selection belongs to what is on screen:
+  // another page, search, filter or sort starts it afresh.
+  const canSelect = canCreateContracts && !includeDeleted;
+  const viewKey = [
+    companyId,
+    search,
+    status,
+    includeDeleted,
+    sort,
+    currentData?.meta.currentPage,
+    currentData?.meta.itemsPerPage,
+  ].join("|");
+  const [picked, setPicked] = useState<{
+    viewKey: string;
+    ids: ReadonlySet<string>;
+  }>({ viewKey: "", ids: new Set() });
+  const selected = picked.viewKey === viewKey ? picked.ids : NO_SELECTION;
+  const selectedContracts = contracts.filter(({ id }) => selected.has(id));
+  const setSelected = (ids: ReadonlySet<string>) => setPicked({ viewKey, ids });
+  const [addingToGroup, setAddingToGroup] = useState(false);
   const newContractLink = (
     // For company administrators; the API makes the same check when the
     // contract is created.
@@ -283,11 +364,27 @@ export function ContractsList({
               }}
             />
           </DataTableToolbar>
+          {canSelect && contracts.length ? (
+            <SelectionBar
+              count={selectedContracts.length}
+              onAddToGroup={() => setAddingToGroup(true)}
+              onClear={() => setSelected(NO_SELECTION)}
+            />
+          ) : null}
         </div>
 
         <DataTable
           label="Contracts"
           columns={REGISTER_COLUMNS}
+          selection={
+            canSelect
+              ? {
+                  selected,
+                  onChange: setSelected,
+                  rowLabel: (contract) => `Select ${contract.referenceNumber}`,
+                }
+              : undefined
+          }
           rows={contracts}
           getRowKey={(contract) => contract.id}
           sort={{
@@ -380,6 +477,21 @@ export function ContractsList({
           }
         />
       </ListCard>
+
+      {canSelect ? (
+        <AddToGroupDialog
+          companyId={companyId}
+          contracts={selectedContracts}
+          open={addingToGroup}
+          onOpenChange={setAddingToGroup}
+          onAdded={(added) => {
+            // Keep ticked only what still needs attention.
+            const next = new Set(selected);
+            for (const { id } of added) next.delete(id);
+            setSelected(next);
+          }}
+        />
+      ) : null}
     </div>
   );
 

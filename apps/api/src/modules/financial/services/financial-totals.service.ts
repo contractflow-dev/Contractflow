@@ -2,10 +2,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   FINANCIAL_TOTALS_READER,
   type IFinancialTotalsReader,
-  type IPartyMoneyRecord,
+  type IPartyFinancialTotals,
 } from '../interface/financial-totals-persistence.interface';
 
-export type { IPartyMoneyRecord };
+export type { IPartyFinancialTotals };
 
 /**
  * Invoice and payment totals for other modules, by contract party, so they
@@ -21,7 +21,7 @@ export class FinancialTotalsService {
     private readonly totals: IFinancialTotalsReader,
   ) {}
 
-  totalsForParties(partyIds: string[]): Promise<IPartyMoneyRecord[]> {
+  totalsForParties(partyIds: string[]): Promise<IPartyFinancialTotals[]> {
     if (partyIds.length === 0) return Promise.resolve([]);
     return this.totals.totalsForParties([...new Set(partyIds)]);
   }
