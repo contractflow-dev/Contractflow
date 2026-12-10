@@ -21,6 +21,11 @@ import {
 import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Badge } from "@workspace/ui/components/badge";
 import { Button } from "@workspace/ui/components/button";
+import {
+  DataTable,
+  DataTableSkeleton,
+  type DataTableColumn,
+} from "@/components/data-table/data-table";
 import { DataTableFilters } from "@/components/data-table/data-table-filters";
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import {
@@ -37,8 +42,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@workspace/ui/components/empty";
-import { Skeleton } from "@workspace/ui/components/skeleton";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   CONTRACT_ACTIVITY_ACTIONS,
   type ContractActivityAction,
@@ -69,6 +73,7 @@ import {
   type ContractSection,
   type RestrictedContractSection,
 } from "../contract-sections";
+import { CONTRACT_WORKSPACES } from "../contract-workspaces";
 
 /**
  * Status changes are written to both the status history and the activity
@@ -583,6 +588,33 @@ export function ContractActivity({
   );
   const hiddenStatusChanges = (data?.data.length ?? 0) - entries.length;
   const companyLabel = viewer?.companyName ?? "your company";
+  const table: ActivityTableContext = {
+    viewer,
+    timeZone,
+    what: (entry) => {
+      const label = activityLabel(entry.action);
+      const destination = activityDestination(entry.action, sectionAccess);
+      return (
+        <ActivityWhat
+          entry={entry}
+          link={
+            destination
+              ? {
+                  href: contractSectionHref(
+                    contractId,
+                    destination,
+                    entry.target,
+                  ),
+                  text: `Open ${sectionLabel(destination)}`,
+                  // The name starts with the visible text, then says which entry.
+                  name: `Open ${sectionLabel(destination)}: ${label}`,
+                }
+              : null
+          }
+        />
+      );
+    },
+  };
 
   return (
     <Card>
@@ -699,40 +731,25 @@ export function ContractActivity({
             </Alert>
           )
         ) : loading ? (
-          <div role="status" aria-label="Loading contract activity">
-            <ul className="space-y-5" aria-hidden="true">
-              {[0, 1, 2].map((row) => (
-                <li key={row} className="flex items-start gap-3">
-                  <Skeleton className="size-7 shrink-0 rounded-full" />
-                  <div className="w-full space-y-2">
-                    <Skeleton className="h-4 w-1/3" />
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-3 w-1/4" />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <DataTableSkeleton
+            label="Loading contract activity"
+            columns={ACTIVITY_COLUMN_HEADERS}
+            rows={3}
+          />
         ) : data && data.meta.totalItems > 0 ? (
           <div className="space-y-5">
             {entries.length ? (
-              <ol aria-label="Contract activity" className="space-y-0">
-                {entries.map((entry, index) => (
-                  <ActivityEntry
-                    key={entry.id}
-                    entry={entry}
-                    last={index === entries.length - 1}
-                    actor={activityActor(entry, viewer)}
-                    timeZone={timeZone}
-                    contractId={contractId}
-                    destination={activityDestination(
-                      entry.action,
-                      sectionAccess,
-                    )}
-                    target={entry.target}
-                  />
-                ))}
-              </ol>
+              <DataTable
+                label="Contract activity"
+                columns={activityTableColumns(table)}
+                rows={entries}
+                getRowKey={(entry) => entry.id}
+                renderCard={(entry) => (
+                  <ActivityTableCard entry={entry} {...table} />
+                )}
+                loadingLabel="Loading contract activity"
+                empty={null}
+              />
             ) : null}
             {hiddenStatusChanges > 0 ? (
               <p className="text-xs text-muted-foreground">
@@ -791,73 +808,160 @@ export function ContractActivity({
   );
 }
 
-function ActivityEntry({
+/** The workspace an entry changed, or the whole contract. */
+export function activityWhere(
+  workspace: ContractActivityItem["workspace"],
+): string {
+  if (!workspace) return "Whole contract";
+  return (
+    CONTRACT_WORKSPACES.find(({ id }) => id === workspace)?.label ??
+    humanizeEnumValue(workspace)
+  );
+}
+
+/** The log's columns, in reading order: when, what happened, who, where, kind. */
+export const ACTIVITY_COLUMN_HEADERS = [
+  "When",
+  "What happened",
+  "Who",
+  "Where",
+  "Kind",
+] as const;
+
+/** What every activity table needs to show an entry. */
+export interface ActivityTableContext {
+  viewer: { membershipId: string; companyName: string } | undefined;
+  timeZone: string | undefined;
+  /** The "What happened" cell: each page adds its own links and notes. */
+  what: (entry: ContractActivityItem) => ReactNode;
+}
+
+function ActivityWhen({
   entry,
-  last,
-  actor,
   timeZone,
-  contractId,
-  destination,
-  target,
 }: {
   entry: ContractActivityItem;
-  last: boolean;
-  actor: string;
   timeZone: string | undefined;
-  contractId: string;
-  /** The section listing this entry's record, or null for no link. */
-  destination: ContractSection | null;
-  target: ContractActivityItem["target"];
 }) {
-  const category = CATEGORY[activityCategory(entry.action)];
-  const Icon = category.icon;
-  const label = activityLabel(entry.action);
   return (
-    <li className="relative flex min-w-0 gap-3 pb-5 last:pb-0">
-      {/* The line joining this entry's marker to the next one. */}
-      {last ? null : (
-        <span
-          aria-hidden="true"
-          className="absolute start-3.5 top-8 bottom-0 w-px -translate-x-1/2 bg-border rtl:translate-x-1/2"
-        />
-      )}
-      <span
-        aria-hidden="true"
-        className="relative grid size-7 shrink-0 place-items-center rounded-full border bg-muted text-muted-foreground"
-      >
-        <Icon className="size-3.5" />
-      </span>
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <p className="text-sm font-medium break-words">{label}</p>
-          <Badge variant="outline" className="font-normal">
-            {category.label}
-          </Badge>
-        </div>
-        {entry.summary ? (
-          <p className="text-sm break-words text-muted-foreground">
-            {entry.summary}
-          </p>
-        ) : null}
-        <p className="text-xs text-muted-foreground">
-          <span>{actor}</span>
-          <span aria-hidden="true"> · </span>
-          <time dateTime={entry.occurredAt}>
-            {formatDateTime(entry.occurredAt, { timeZone })}
-          </time>
-        </p>
-        {destination ? (
-          <Link
-            href={contractSectionHref(contractId, destination, target)}
-            // The name starts with the visible text, then says which entry.
-            aria-label={`Open ${sectionLabel(destination)}: ${label}`}
-            className="inline-flex items-center gap-1 rounded-sm text-sm text-primary underline-offset-4 hover:underline"
-          >
-            Open {sectionLabel(destination)}
-            <RiArrowRightLine className="size-3.5" aria-hidden="true" />
-          </Link>
-        ) : null}
-      </div>
-    </li>
+    <time dateTime={entry.occurredAt}>
+      {formatDateTime(entry.occurredAt, { timeZone })}
+    </time>
+  );
+}
+
+/**
+ * The action, the API's sentence about it, anything the page adds (such as a
+ * reason), and a link to the entry's record.
+ */
+export function ActivityWhat({
+  entry,
+  link,
+  children,
+}: {
+  entry: ContractActivityItem;
+  /** Where the record is; `name` is the link's accessible name. */
+  link?: { href: string; text: string; name: string } | null;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="min-w-0 space-y-1">
+      <p className="font-medium break-words">{activityLabel(entry.action)}</p>
+      {entry.summary ? (
+        <p className="break-words text-muted-foreground">{entry.summary}</p>
+      ) : null}
+      {children}
+      {link ? (
+        <Link
+          href={link.href}
+          aria-label={link.name}
+          className="inline-flex items-center gap-1 rounded-sm text-primary underline-offset-4 hover:underline"
+        >
+          {link.text}
+          <RiArrowRightLine className="size-3.5" aria-hidden="true" />
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
+function ActivityKind({ action }: { action: string }) {
+  const category = CATEGORY[activityCategory(action)];
+  const Icon = category.icon;
+  return (
+    <Badge variant="outline" className="gap-1 font-normal">
+      <Icon aria-hidden="true" className="size-3.5" />
+      {category.label}
+    </Badge>
+  );
+}
+
+/** The activity table's columns: when, what happened, who, where, kind. */
+export function activityTableColumns(
+  context: ActivityTableContext,
+): DataTableColumn<ContractActivityItem>[] {
+  const [when, what, who, where, kind] = ACTIVITY_COLUMN_HEADERS;
+  return [
+    {
+      id: "when",
+      header: when,
+      cell: (entry) => (
+        <ActivityWhen entry={entry} timeZone={context.timeZone} />
+      ),
+      className: "align-top",
+    },
+    {
+      id: "what",
+      header: what,
+      cell: context.what,
+      wrap: true,
+      className: "min-w-64 align-top",
+    },
+    {
+      id: "who",
+      header: who,
+      cell: (entry) => <span>{activityActor(entry, context.viewer)}</span>,
+      wrap: true,
+      className: "align-top",
+    },
+    {
+      id: "where",
+      header: where,
+      cell: (entry) => activityWhere(entry.workspace),
+      className: "align-top",
+    },
+    {
+      id: "kind",
+      header: kind,
+      cell: (entry) => <ActivityKind action={entry.action} />,
+      className: "align-top",
+    },
+  ];
+}
+
+/** An entry on phones: the same fields, in the same order, as the table. */
+export function ActivityTableCard({
+  entry,
+  viewer,
+  timeZone,
+  what,
+}: { entry: ContractActivityItem } & ActivityTableContext) {
+  return (
+    <>
+      <p className="text-xs text-muted-foreground">
+        <ActivityWhen entry={entry} timeZone={timeZone} />
+      </p>
+      <div className="text-sm">{what(entry)}</div>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+        <dt className="text-muted-foreground">Who</dt>
+        <dd className="break-words">{activityActor(entry, viewer)}</dd>
+        <dt className="text-muted-foreground">Where</dt>
+        <dd>{activityWhere(entry.workspace)}</dd>
+        <dt className="text-muted-foreground">Kind</dt>
+        <dd>
+          <ActivityKind action={entry.action} />
+        </dd>
+      </dl>
+    </>
   );
 }

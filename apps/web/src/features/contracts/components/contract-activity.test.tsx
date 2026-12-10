@@ -296,7 +296,7 @@ describe("ContractActivity", () => {
     const markup = render();
 
     expect(markup).toContain('aria-label="Contract activity"');
-    expect(markup.match(/<li class="relative/g)).toHaveLength(3);
+    expect(tableRows(markup)).toHaveLength(3);
     expect(markup).toContain("Site added");
     expect(markup).toContain(">Sites<");
     expect(markup).toContain("Added site SITE-01 to CTR-001.");
@@ -318,6 +318,37 @@ describe("ContractActivity", () => {
       "contract.site_created",
     );
     expect(markup).not.toContain("6f1c2a4e");
+  });
+
+  it("lays each entry out as when, what happened, who, where and kind", () => {
+    respond({
+      currentData: page([
+        entry({
+          workspace: "hse",
+          actorName: "Bola Adeyemi",
+          actorUserId: "m2",
+        }),
+        entry({ id: "act-2", workspace: null }),
+      ]),
+    });
+    const markup = render();
+
+    const headers = [...markup.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map(
+      ([, text]) => text,
+    );
+    expect(headers).toEqual(["When", "What happened", "Who", "Where", "Kind"]);
+    const [hseRow, contractRow] = tableRows(markup);
+    const order = [
+      "<time",
+      "Site added",
+      "Bola Adeyemi",
+      ">HSE<",
+      ">Sites<",
+    ].map((text) => hseRow.indexOf(text));
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // A contract-wide entry has no workspace.
+    expect(contractRow).toContain(">Whole contract<");
   });
 
   it("leaves status changes to the status history instead of listing them twice", () => {
@@ -373,7 +404,7 @@ describe("ContractActivity", () => {
     respond({ currentData: page(items, 120) });
     const markup = render();
 
-    expect(markup.match(/<li class="relative/g)).toHaveLength(50);
+    expect(tableRows(markup)).toHaveLength(50);
     expect(markup).toMatch(
       /class="[^"]*break-words[^"]*"[^>]*>Updated a very long/,
     );
@@ -740,6 +771,15 @@ describe("activity filter helpers", () => {
   });
 });
 
+/** The table's body rows; the phone card list repeats the same entries. */
+function tableRows(markup: string): string[] {
+  const body = markup.slice(
+    markup.indexOf("<tbody"),
+    markup.indexOf("</tbody>"),
+  );
+  return body.split("<tr").slice(1);
+}
+
 describe("related-record navigation", () => {
   const allAccess = { roles: true, sites: true, signatories: true };
   const LINKED: Record<string, string> = {
@@ -863,7 +903,9 @@ describe("related-record navigation", () => {
 
     // Each link: its href, an accessible name starting with the visible
     // text, and that visible text.
-    const links = [...markup.matchAll(/<a ([^>]*)>([^<]*)/g)].map(
+    // The table only: phones get the same links in a card list.
+    const table = markup.slice(markup.indexOf("<table"));
+    const links = [...table.matchAll(/<a ([^>]*)>([^<]*)/g)].map(
       ([, attributes, text]) => ({
         href: /href="([^"]*)"/.exec(attributes)?.[1],
         name: /aria-label="([^"]*)"/.exec(attributes)?.[1],
@@ -901,7 +943,7 @@ describe("related-record navigation", () => {
 
     expect(markup).not.toMatch(/<a[^>]*href=/);
     expect(markup).not.toContain("Open ");
-    expect(markup.match(/<li class="relative/g)).toHaveLength(4);
+    expect(tableRows(markup)).toHaveLength(4);
   });
 
   it("keeps the summary, actor, time and badge beside the link", () => {
