@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ComponentProps, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import {
   RiArrowDownLine,
   RiArrowUpDownLine,
@@ -370,7 +370,7 @@ export function DataTable<TRow>({
   pagination?: ComponentProps<typeof DataPagination>;
 }) {
   // The last row ticked or unticked, from which shift-click ticks a range.
-  const anchor = useRef<string | null>(null);
+  const [anchor, setAnchor] = useState<string | null>(null);
   if (error) {
     return <DataTableError message={error} onRetry={() => onRetry?.()} />;
   }
@@ -389,7 +389,9 @@ export function DataTable<TRow>({
   }
   if (!rows.length) return <>{empty}</>;
 
-  const pick = selection ? rowPicker(selection, rows, getRowKey, anchor) : null;
+  const pick = selection
+    ? rowPicker(selection, rows, getRowKey, { anchor, setAnchor })
+    : null;
 
   return (
     <div className="space-y-4">
@@ -521,7 +523,10 @@ function rowPicker<TRow>(
   selection: DataTableSelection<TRow>,
   rows: readonly TRow[],
   getRowKey: (row: TRow) => string,
-  anchor: { current: string | null },
+  {
+    anchor,
+    setAnchor,
+  }: { anchor: string | null; setAnchor: (key: string) => void },
 ) {
   const { selected, onChange, rowLabel, isLocked } = selection;
   const open = rows.filter((row) => !isLocked?.(row)).map(getRowKey);
@@ -536,7 +541,7 @@ function rowPicker<TRow>(
    */
   const toggle = (key: string, checked: boolean) => {
     const next = new Set(selected);
-    const from = anchor.current ? keys.indexOf(anchor.current) : -1;
+    const from = anchor ? keys.indexOf(anchor) : -1;
     const to = keys.indexOf(key);
     const range =
       shift && from >= 0
@@ -547,7 +552,7 @@ function rowPicker<TRow>(
       if (checked) next.add(rangeKey);
       else next.delete(rangeKey);
     }
-    anchor.current = key;
+    setAnchor(key);
     onChange(next);
   };
   const onShift = (held: boolean) => {
