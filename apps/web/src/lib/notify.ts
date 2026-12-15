@@ -12,6 +12,8 @@ import { getApiErrorMessage } from "@/lib/apiError";
 export const toastManager = createToastManager();
 
 const SUCCESS_TIMEOUT_MS = 5_000;
+/** Long enough to reach an Undo. */
+const ACTION_TIMEOUT_MS = 10_000;
 const ERROR_TIMEOUT_MS = 8_000;
 
 /**
@@ -22,11 +24,46 @@ function toastId(type: string, title: string): string {
   return `${type}:${title}`;
 }
 
-/** Confirms an action the server has already completed. */
-export function notifySuccess(title: string, description?: string): string {
+/** A button on a toast, such as Undo. Pressing it also closes the toast. */
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
+/**
+ * Confirms an action the server has already completed. With `action`, the
+ * toast offers it (such as Undo) and stays a little longer.
+ */
+export function notifySuccess(
+  title: string,
+  description?: string,
+  options: { action?: ToastAction } = {},
+): string {
+  const id = toastId("success", title);
+  const { action } = options;
   return toastManager.add({
-    id: toastId("success", title),
+    id,
     type: "success",
+    title,
+    description,
+    timeout: action ? ACTION_TIMEOUT_MS : SUCCESS_TIMEOUT_MS,
+    actionProps: action
+      ? {
+          children: action.label,
+          onClick: () => {
+            toastManager.close(id);
+            action.onClick();
+          },
+        }
+      : undefined,
+  });
+}
+
+/** Tells the user about something that happened without their asking. */
+export function notifyInfo(title: string, description?: string): string {
+  return toastManager.add({
+    id: toastId("info", title),
+    type: "info",
     title,
     description,
     timeout: SUCCESS_TIMEOUT_MS,

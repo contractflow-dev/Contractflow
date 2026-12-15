@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { MAX_PAGE_LIMIT } from "@contractflow/contracts-schema";
 import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
@@ -32,8 +32,39 @@ import {
   type BatchResult,
 } from "../assign-in-batches";
 import { CONTRACT_GROUPS_PATH } from "../contract-group-paths";
+import {
+  pluralContracts as plural,
+  useLookUpGroups,
+  useUndoGroupChanges,
+  type GroupsBefore,
+} from "../group-changes";
 
-const plural = (count: number) => `${count} contract${count === 1 ? "" : "s"}`;
+/**
+ * What adding to `target` does to each contract: those already in it are
+ * left alone, and those in another group move, which is said before it
+ * happens, group by group.
+ */
+export function describeMove(
+  contracts: readonly BatchContract[],
+  before: GroupsBefore,
+  target: { id: string },
+) {
+  const already = contracts.filter(
+    (contract) => before.get(contract.id)?.id === target.id,
+  );
+  const moving = new Map<string, number>();
+  for (const contract of contracts) {
+    const group = before.get(contract.id);
+    if (group && group.id !== target.id) {
+      moving.set(group.name, (moving.get(group.name) ?? 0) + 1);
+    }
+  }
+  return {
+    toAdd: contracts.filter((contract) => !already.includes(contract)),
+    already: already.length,
+    moving: [...moving].map(([name, count]) => ({ name, count })),
+  };
+}
 
 /**
  * Adds the chosen contracts to one of the company's groups, one request per
@@ -104,6 +135,22 @@ function AddToGroupForm({
     { skip: Boolean(group) },
   );
   const [assign] = useAssignContractGroupInBatchMutation();
+  const lookUp = useLookUpGroups(companyId);
+  const undo = useUndoGroupChanges(companyId);
+  // Each contract's group now, for the move warning and for Undo.
+  const [before, setBefore] = useState<GroupsBefore | null>(null);
+  // The contracts as the dialog opened (it remounts on every opening), so a
+  // parent's re-render doesn't read the groups again.
+  const [opened] = useState(contracts);
+  useEffect(() => {
+    let current = true;
+    void lookUp(opened).then((groupsBefore) => {
+      if (current) setBefore(groupsBefore);
+    });
+    return () => {
+      current = false;
+    };
+  }, [lookUp, opened]);
   const [groupId, setGroupId] = useState(group?.id ?? "");
   const [groupError, setGroupError] = useState<string>();
   const [progress, setProgress] = useState<number | null>(null);
@@ -111,6 +158,8 @@ function AddToGroupForm({
   const options = groups.currentData?.data ?? [];
   const target = group ?? options.find(({ id }) => id === groupId);
   const running = progress !== null && !result;
+  const move =
+    target && before ? describeMove(contracts, before, target) : null;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -119,10 +168,22 @@ function AddToGroupForm({
       setGroupError("Choose a group.");
       return;
     }
+    if (!before || !move) return;
+    if (!move.toAdd.length) {
+      notifySuccess(
+        "Already in the group",
+        contracts.length === 1
+          ? `It’s already in ${target.name}.`
+          : `They’re all already in ${target.name}.`,
+      );
+      onAdded?.([...contracts]);
+      onDone();
+      return;
+    }
     onRunningChange(true);
     setProgress(0);
     const outcome = await assignInBatches(
-      contracts,
+      move.toAdd,
       (contract) =>
         assign({
           companyId,
@@ -140,14 +201,14 @@ function AddToGroupForm({
     onRunningChange(false);
     setResult(outcome);
     if (outcome.succeeded.length) {
-      onAdded?.(outcome.succeeded);
-      if (!outcome.failed.length) {
-        notifySuccess(
-          "Contracts added",
-          `${plural(outcome.succeeded.length)} added to ${target.name}.`,
-        );
-        onDone();
-      }
+      const added = outcome.succeeded;
+      onAdded?.(added);
+      notifySuccess(
+        "Contracts added",
+        `${plural(added.length)} added to ${target.name}.`,
+        { action: { label: "Undo", onClick: () => void undo(added, before) } },
+      );
+      if (!outcome.failed.length) onDone();
     }
   }
 
@@ -200,6 +261,30 @@ function AddToGroupForm({
         </DialogDescription>
       </DialogHeader>
 
+      {move && (move.moving.length || move.already) ? (
+        <Alert>
+          <AlertDescription className="space-y-1">
+            {move.moving.length ? (
+              <p>
+                {plural(move.moving.reduce((sum, { count }) => sum + count, 0))}{" "}
+                will move here from{" "}
+                {move.moving
+                  .map(({ name, count }) => `${name} (${count})`)
+                  .join(", ")}
+                .
+              </p>
+            ) : null}
+            {move.already ? (
+              <p>
+                {plural(move.already)} {move.already === 1 ? "is" : "are"}{" "}
+                already in {target?.name} and stay
+                {move.already === 1 ? "s" : ""}.
+              </p>
+            ) : null}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
       {group ? null : groups.error ? (
         <Alert variant="destructive">
           <AlertDescription>
@@ -249,7 +334,11 @@ function AddToGroupForm({
 
       {running ? (
         <p role="status" className="text-sm text-muted-foreground">
-          {progress} of {contracts.length} done…
+          {progress} of {move?.toAdd.length ?? contracts.length} done…
+        </p>
+      ) : !before ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          Checking which groups they’re in…
         </p>
       ) : null}
 
@@ -264,10 +353,13 @@ function AddToGroupForm({
         </Button>
         <Button
           type="submit"
-          disabled={running}
-          aria-busy={running || undefined}
+          // Undo needs each contract's group from before.
+          disabled={running || !before}
+          aria-busy={running || !before || undefined}
         >
-          {running ? "Adding…" : `Add ${plural(contracts.length)}`}
+          {running
+            ? "Adding…"
+            : `Add ${plural(move ? move.toAdd.length || contracts.length : contracts.length)}`}
         </Button>
       </DialogFooter>
     </form>

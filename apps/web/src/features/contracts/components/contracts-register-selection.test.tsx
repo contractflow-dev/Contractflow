@@ -19,6 +19,16 @@ window.PointerEvent ??= MouseEvent as unknown as typeof PointerEvent;
 const mocks = vi.hoisted(() => ({
   state: {} as Record<string, unknown>,
   counts: {} as Record<string, number | undefined>,
+  remove: vi.fn(),
+  notifyInfo: vi.fn(),
+}));
+
+vi.mock("@/features/contract-groups/group-changes", () => ({
+  useRemoveFromGroups: () => mocks.remove,
+}));
+vi.mock("@/lib/notify", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/notify")>()),
+  notifyInfo: mocks.notifyInfo,
 }));
 
 vi.mock("../_hooks/use-contracts-list", async (importOriginal) => ({
@@ -137,7 +147,13 @@ const rows = () => [
   contract({ id: "c-2", referenceNumber: "CTR-002", title: "Jetty works" }),
 ];
 const page = (currentPage: number) => ({
-  data: rows(),
+  data:
+    currentPage === 1
+      ? rows()
+      : [
+          contract({ id: "c-3", referenceNumber: "CTR-003", title: "Camp" }),
+          contract({ id: "c-4", referenceNumber: "CTR-004", title: "Road" }),
+        ],
   meta: {
     totalItems: 40,
     itemCount: 2,
@@ -156,25 +172,37 @@ const box = (name: string) =>
 beforeEach(() => {
   setState({ currentData: page(1) });
   mocks.counts = {};
+  mocks.remove.mockReset().mockResolvedValue([]);
+  mocks.notifyInfo.mockReset();
 });
+
+/** The register again, as after the hook's state changed. */
+function rerenderWith(
+  rerender: (ui: React.ReactElement) => void,
+  state: Record<string, unknown>,
+) {
+  setState(state);
+  rerender(
+    <ContractsList companyId="company-1" canViewArchived canCreateContracts />,
+  );
+}
+const bar = () => screen.queryByRole("region", { name: "Selected contracts" });
 afterEach(cleanup);
 
 describe("contract register selection", () => {
-  it("lets an administrator tick contracts and add them to a group", async () => {
+  it("shows the actions only once a contract is ticked, then adds the ticked ones to a group", async () => {
     const user = setup();
-    expect(
-      screen.getByText("Tick contracts to add them to a group together."),
-    ).toBeTruthy();
-    // Shown from the start, so ticking doesn't move the table.
-    const addButton = screen.getByRole("button", { name: "Add to group" });
-    expect(addButton.hasAttribute("disabled")).toBe(true);
+    // Nothing ticked: no bar, no hint, nothing reserved.
+    expect(bar()).toBeNull();
 
     await user.click(box("Select CTR-001"));
     await user.click(box("Select CTR-002"));
-    const bar = screen.getByRole("region", { name: "Selected contracts" });
-    expect(within(bar).getByText("2 selected")).toBeTruthy();
+    const actions = bar()!;
+    expect(within(actions).getByText("2 selected")).toBeTruthy();
 
-    await user.click(within(bar).getByRole("button", { name: "Add to group" }));
+    await user.click(
+      within(actions).getByRole("button", { name: "Add to group" }),
+    );
     const dialog = screen.getByRole("dialog", { name: "Add to group" });
     expect(dialog.textContent).toContain("CTR-001, CTR-002");
 
@@ -182,36 +210,99 @@ describe("contract register selection", () => {
     await user.click(within(dialog).getByRole("button", { name: "Finish" }));
     expect(box("Select CTR-001").getAttribute("aria-checked")).toBe("false");
     expect(box("Select CTR-002").getAttribute("aria-checked")).toBe("true");
+    expect(within(bar()!).getByText("1 selected")).toBeTruthy();
   });
 
-  it("clears the selection on another page", async () => {
+  it("keeps ticks from earlier pages, and acts on all of them", async () => {
     const user = userEvent.setup({ delay: null });
-    const register = (
-      <ContractsList companyId="company-1" canViewArchived canCreateContracts />
-    );
-    const { rerender } = render(register);
-    await user.click(box("Select CTR-001"));
-    expect(screen.getByText("1 selected")).toBeTruthy();
-
-    // Same register, next page: nothing ticked.
-    setState({ currentData: page(2) });
-    rerender(
+    const { rerender } = render(
       <ContractsList
         companyId="company-1"
         canViewArchived
         canCreateContracts
       />,
     );
-    expect(screen.queryByText("1 selected")).toBeNull();
+    await user.click(box("Select CTR-001"));
+
+    // The next page, then a new sort: CTR-001 is still ticked.
+    rerenderWith(rerender, { currentData: page(2) });
+    expect(within(bar()!).getByText("1 selected")).toBeTruthy();
+    expect(box("Select CTR-003").getAttribute("aria-checked")).toBe("false");
+    await user.click(box("Select CTR-003"));
+    rerenderWith(rerender, { currentData: page(2), sort: "oldest" });
+    expect(within(bar()!).getByText("2 selected")).toBeTruthy();
+
+    await user.click(
+      within(bar()!).getByRole("button", { name: "Add to group" }),
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Add to group" }).textContent,
+    ).toContain("CTR-001, CTR-003");
+  });
+
+  it("lets go of the ticks when the search changes, and says so", async () => {
+    const user = userEvent.setup({ delay: null });
+    const { rerender } = render(
+      <ContractsList
+        companyId="company-1"
+        canViewArchived
+        canCreateContracts
+      />,
+    );
+    await user.click(box("Select CTR-001"));
+    await user.click(box("Select CTR-002"));
+
+    rerenderWith(rerender, { currentData: page(1), search: "jetty" });
+    expect(bar()).toBeNull();
     expect(box("Select CTR-001").getAttribute("aria-checked")).toBe("false");
+    expect(mocks.notifyInfo).toHaveBeenCalledTimes(1);
+    expect(mocks.notifyInfo).toHaveBeenCalledWith(
+      "Selection cleared",
+      "The search or filters changed, so 2 ticked contracts were let go.",
+    );
+  });
+
+  it("clears the selection with Esc or the close button", async () => {
+    const user = setup();
+    await user.click(box("Select CTR-001"));
+    await user.keyboard("{Escape}");
+    expect(bar()).toBeNull();
+
+    await user.click(box("Select CTR-002"));
+    await user.click(
+      within(bar()!).getByRole("button", { name: "Clear selection" }),
+    );
+    expect(bar()).toBeNull();
+    expect(mocks.notifyInfo).not.toHaveBeenCalled();
+  });
+
+  it("removes the ticked contracts from their groups, keeping any that stayed", async () => {
+    mocks.remove.mockImplementation(async (chosen: Array<{ id: string }>) => [
+      chosen[0],
+    ]);
+    const user = setup();
+    await user.click(box("Select CTR-001"));
+    await user.click(box("Select CTR-002"));
+
+    await user.click(
+      within(bar()!).getByRole("button", { name: "Remove from group" }),
+    );
+    expect(
+      mocks.remove.mock.calls[0][0].map(
+        ({ referenceNumber }: { referenceNumber: string }) => referenceNumber,
+      ),
+    ).toEqual(["CTR-001", "CTR-002"]);
+    // CTR-001 came out; CTR-002 (not removed) stays ticked.
+    await vi.waitFor(() =>
+      expect(within(bar()!).getByText("1 selected")).toBeTruthy(),
+    );
+    expect(box("Select CTR-002").getAttribute("aria-checked")).toBe("true");
   });
 
   it("offers members no selection", () => {
     setup(false);
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(
-      screen.queryByText("Tick contracts to add them to a group together."),
-    ).toBeNull();
+    expect(bar()).toBeNull();
   });
 
   it("offers no selection among archived contracts", () => {

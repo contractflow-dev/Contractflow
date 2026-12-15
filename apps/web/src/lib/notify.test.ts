@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const add = vi.hoisted(() =>
-  vi.fn((options?: { id?: string }) => options?.id),
-);
+const add = vi.hoisted(() => vi.fn((options?: { id?: string }) => options?.id));
+const close = vi.hoisted(() => vi.fn());
 
 vi.mock("@workspace/ui/components/toast", () => ({
-  createToastManager: () => ({ add }),
+  createToastManager: () => ({ add, close }),
 }));
 
-import { notifyError, notifySuccess } from "./notify";
+import { notifyError, notifyInfo, notifySuccess } from "./notify";
 
 describe("notifySuccess", () => {
   beforeEach(() => add.mockClear());
@@ -24,6 +23,29 @@ describe("notifySuccess", () => {
         timeout: 5000,
       }),
     );
+  });
+
+  it("offers an action such as Undo, closing the toast when pressed", () => {
+    const undo = vi.fn();
+    const id = notifySuccess("Contracts added", "3 added to Lagos.", {
+      action: { label: "Undo", onClick: undo },
+    });
+
+    const options = add.mock.lastCall![0] as {
+      timeout: number;
+      actionProps: { children: string; onClick: () => void };
+    };
+    // Longer than a plain success, so there's time to reach the button.
+    expect(options.timeout).toBe(10_000);
+    expect(options.actionProps.children).toBe("Undo");
+    options.actionProps.onClick();
+    expect(close).toHaveBeenCalledWith(id);
+    expect(undo).toHaveBeenCalledOnce();
+  });
+
+  it("adds no action button without one", () => {
+    notifySuccess("Member removed");
+    expect(add.mock.lastCall![0]).toMatchObject({ actionProps: undefined });
   });
 
   it("reuses one id for the same message so repeats don't stack", () => {
@@ -68,5 +90,20 @@ describe("notifyError", () => {
     ];
     expect(description).not.toContain("deadlock");
     expect(description).toContain("Unable to restore contract.");
+  });
+});
+
+describe("notifyInfo", () => {
+  beforeEach(() => add.mockClear());
+
+  it("adds a neutral information toast", () => {
+    notifyInfo("Selection cleared", "The filters changed.");
+    expect(add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "info",
+        title: "Selection cleared",
+        description: "The filters changed.",
+      }),
+    );
   });
 });

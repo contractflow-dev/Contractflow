@@ -142,6 +142,14 @@ export const contractGroupsApi = api
         }),
       }),
 
+      /** Takes a contract out of its group without refreshing; see above. */
+      unassignContractGroupInBatch: builder.mutation<void, OneContract>({
+        query: ({ companyId, contractId }) => ({
+          ...contractRoute(companyId, contractId, "/group"),
+          method: "DELETE",
+        }),
+      }),
+
       unassignContractGroup: builder.mutation<void, OneContract>({
         query: ({ companyId, contractId }) => ({
           ...contractRoute(companyId, contractId, "/group"),
@@ -160,9 +168,11 @@ export const {
   useUpdateContractGroupMutation,
   useDeleteContractGroupMutation,
   useGetContractGroupMembershipQuery,
+  useLazyGetContractGroupMembershipQuery,
   useAssignContractGroupMutation,
   useAssignContractGroupInBatchMutation,
   useUnassignContractGroupMutation,
+  useUnassignContractGroupInBatchMutation,
 } = contractGroupsApi;
 
 /** Refreshes every group read, after a batch of changes. */

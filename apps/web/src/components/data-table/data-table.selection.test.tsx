@@ -104,6 +104,37 @@ describe("DataTable selection", () => {
     expect(onChange).toHaveBeenLastCalledWith(new Set(["b", "c"]));
   });
 
+  it("ticks a whole range with shift, skipping locked rows", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup({ delay: null });
+    render(<Harness locked={["b"]} onChange={onChange} />);
+
+    await user.click(box("Select Alpha"));
+    await user.keyboard("{Shift>}");
+    await user.click(box("Select Charlie"));
+    await user.keyboard("{/Shift}");
+    // Alpha to Charlie; Bravo is locked, so it is never part of it.
+    expect(onChange).toHaveBeenLastCalledWith(new Set(["a", "c"]));
+
+    // Shift again unticks the range from the last row pressed.
+    await user.keyboard("{Shift>}");
+    await user.click(box("Select Alpha"));
+    await user.keyboard("{/Shift}");
+    expect(onChange).toHaveBeenLastCalledWith(new Set());
+  });
+
+  it("ticks a row from anywhere in its 44px target, once", async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup({ delay: null });
+    render(<Harness onChange={onChange} />);
+
+    const target = box("Select Bravo").closest("label")!;
+    expect(target.className).toContain("size-11");
+    await user.click(target);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith(new Set(["b"]));
+  });
+
   it("puts a checkbox on each phone card too", () => {
     render(<Harness withCards />);
     const cards = screen.getByRole("list", { name: "Things" });
