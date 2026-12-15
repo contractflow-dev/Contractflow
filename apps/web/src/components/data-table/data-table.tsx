@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps, ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import {
   RiArrowDownLine,
   RiArrowUpDownLine,
@@ -369,6 +369,8 @@ export function DataTable<TRow>({
   empty: ReactNode;
   pagination?: ComponentProps<typeof DataPagination>;
 }) {
+  // The last row ticked or unticked, from which shift-click ticks a range.
+  const [anchor, setAnchor] = useState<string | null>(null);
   if (error) {
     return <DataTableError message={error} onRetry={() => onRetry?.()} />;
   }
@@ -387,7 +389,9 @@ export function DataTable<TRow>({
   }
   if (!rows.length) return <>{empty}</>;
 
-  const pick = selection ? rowPicker(selection, rows, getRowKey) : null;
+  const pick = selection
+    ? rowPicker(selection, rows, getRowKey, { anchor, setAnchor })
+    : null;
 
   return (
     <div className="space-y-4">
@@ -491,22 +495,68 @@ export function DataTable<TRow>({
   );
 }
 
+/**
+ * A checkbox with a 44px target: the whole cell around it ticks it. Holding
+ * shift while pressing it is passed on, for ticking a range.
+ */
+function CheckboxTarget({
+  children,
+  onShift,
+}: {
+  children: ReactNode;
+  onShift: (shift: boolean) => void;
+}) {
+  return (
+    // The label forwards a press anywhere in it to the checkbox inside.
+    <label
+      className="-m-2 grid size-11 cursor-pointer place-items-center select-none"
+      // Before the checkbox reacts, so it knows whether shift was held.
+      onClickCapture={(event) => onShift(event.shiftKey)}
+    >
+      {children}
+    </label>
+  );
+}
+
 /** The checkboxes for one page of rows. */
 function rowPicker<TRow>(
   selection: DataTableSelection<TRow>,
   rows: readonly TRow[],
   getRowKey: (row: TRow) => string,
+  {
+    anchor,
+    setAnchor,
+  }: { anchor: string | null; setAnchor: (key: string) => void },
 ) {
   const { selected, onChange, rowLabel, isLocked } = selection;
   const open = rows.filter((row) => !isLocked?.(row)).map(getRowKey);
   const tickedOnPage = open.filter((key) => selected.has(key)).length;
   const allTicked = open.length > 0 && tickedOnPage === open.length;
 
+  let shift = false;
+  const keys = rows.map(getRowKey);
+  /**
+   * Ticks or unticks one row. With shift held, every row between it and the
+   * last row pressed on this page follows it, locked rows apart.
+   */
   const toggle = (key: string, checked: boolean) => {
     const next = new Set(selected);
-    if (checked) next.add(key);
-    else next.delete(key);
+    const from = anchor ? keys.indexOf(anchor) : -1;
+    const to = keys.indexOf(key);
+    const range =
+      shift && from >= 0
+        ? keys.slice(Math.min(from, to), Math.max(from, to) + 1)
+        : [key];
+    for (const rangeKey of range) {
+      if (!open.includes(rangeKey)) continue;
+      if (checked) next.add(rangeKey);
+      else next.delete(rangeKey);
+    }
+    setAnchor(key);
     onChange(next);
+  };
+  const onShift = (held: boolean) => {
+    shift = held;
   };
   const togglePage = (checked: boolean) => {
     const next = new Set(selected);
@@ -521,24 +571,28 @@ function rowPicker<TRow>(
     isTicked: (row: TRow) =>
       Boolean(isLocked?.(row)) || selected.has(getRowKey(row)),
     pageCheckbox: (
-      <Checkbox
-        aria-label="Select every row on this page"
-        checked={allTicked}
-        indeterminate={tickedOnPage > 0 && !allTicked}
-        disabled={open.length === 0}
-        onCheckedChange={(checked) => togglePage(checked === true)}
-      />
+      <CheckboxTarget onShift={onShift}>
+        <Checkbox
+          aria-label="Select every row on this page"
+          checked={allTicked}
+          indeterminate={tickedOnPage > 0 && !allTicked}
+          disabled={open.length === 0}
+          onCheckedChange={(checked) => togglePage(checked === true)}
+        />
+      </CheckboxTarget>
     ),
     checkbox: (row: TRow) => {
       const locked = Boolean(isLocked?.(row));
       const key = getRowKey(row);
       return (
-        <Checkbox
-          aria-label={rowLabel(row)}
-          checked={locked || selected.has(key)}
-          disabled={locked}
-          onCheckedChange={(checked) => toggle(key, checked === true)}
-        />
+        <CheckboxTarget onShift={onShift}>
+          <Checkbox
+            aria-label={rowLabel(row)}
+            checked={locked || selected.has(key)}
+            disabled={locked}
+            onCheckedChange={(checked) => toggle(key, checked === true)}
+          />
+        </CheckboxTarget>
       );
     },
   };

@@ -403,6 +403,13 @@ Row actions:
 - **Destructive items open the existing confirmation** (`ConfirmDialog`). End their label with "…".
 - **Rows are not clickable as a whole.** The record's name is the link, so an action menu never triggers navigation.
 
+Acting on several rows at once:
+
+- **Tick rows with `DataTable`'s `selection`.** Each checkbox has a 44px target, and shift-click ticks a range.
+- **Keep ticks with `useCarriedSelection`.** They survive another page or sort. A new search or filter clears them, and says so with an information toast.
+- **Show the actions in `SelectionBar`**, placed straight after the list card. It appears with the first tick, stays at the bottom of the screen while the list scrolls, and clears on Esc.
+- **Apply reversible changes at once and offer Undo** (`notifySuccess(…, { action })`). Keep a confirmation for changes that can't be undone. Say beforehand what a change will move, for example contracts leaving another group.
+
 Narrow screens: either show cards below `md` and the table from `md`, or keep one table and hide lower-priority columns (`hidden md:table-cell`), moving their text under the first cell. Use the single table when rows are deep-link targets (`id="activity-target-…"`), so each record has one element.
 
 Searching, filtering and sorting:

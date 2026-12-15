@@ -52,7 +52,8 @@ function Toaster({ className }: { className?: string }) {
       <Toast.Viewport
         data-slot="toast-viewport"
         className={cn(
-          "fixed inset-x-4 bottom-4 z-100 flex flex-col-reverse gap-2 outline-none sm:start-auto sm:end-4 sm:w-96",
+          // Above a page's selection bar while one is open.
+          "fixed inset-x-4 bottom-4 z-100 flex flex-col-reverse gap-2 outline-none sm:start-auto sm:end-4 sm:w-96 in-data-selection-bar:bottom-24",
           className
         )}
       >
@@ -79,6 +80,12 @@ function Toaster({ className }: { className?: string }) {
                 className="leading-snug break-words text-muted-foreground"
               />
             </Toast.Content>
+            {toast.actionProps ? (
+              <Toast.Action
+                data-slot="toast-action"
+                className="-my-0.5 shrink-0 rounded-xl px-2 py-1 text-sm font-medium text-primary outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30"
+              />
+            ) : null}
             <Toast.Close
               data-slot="toast-close"
               aria-label="Dismiss notification"
