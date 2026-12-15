@@ -75,7 +75,7 @@ export function ForgotPasswordView() {
                   >
                     Check your email
                   </h1>
-                  <p role="status" className="text-sm leading-6 text-muted-foreground">
+                  <p role="status" className="type-page-lead">
                     {RESET_REQUESTED_MESSAGE} The link works once and expires
                     in 30 minutes. If you don’t see the email, check your spam
                     folder.
@@ -92,7 +92,7 @@ export function ForgotPasswordView() {
               <>
                 <header className="space-y-2">
                   <h1 className="type-page-title">Forgot your password?</h1>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="type-page-lead">
                     Enter the email address you sign in with and we’ll send
                     you a link to choose a new password.
                   </p>

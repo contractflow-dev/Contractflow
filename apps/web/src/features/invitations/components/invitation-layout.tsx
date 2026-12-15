@@ -75,7 +75,7 @@ export function InvitationLayout({
               <h1 className="type-page-title">{title}</h1>
             </CardTitle>
             {description && (
-              <CardDescription className="text-sm leading-6">
+              <CardDescription className="text-base leading-6">
                 {description}
               </CardDescription>
             )}

@@ -194,7 +194,7 @@ export function ContractGroupOverview({
           <h2 id="group-financials-heading" className="type-section-title">
             Financial summary
           </h2>
-          <p className="type-lead">
+          <p className="mt-1 type-lead">
             {group.contractCount === 0
               ? "No contracts you can see are in this group yet."
               : `Across ${group.contractCount} contract${group.contractCount === 1 ? "" : "s"}${statusSummary(statusCounts)}. Each currency is totalled on its own.`}
@@ -309,7 +309,7 @@ function CurrencyTotals({ row }: { row: ContractGroupCurrencyTotals }) {
                   <p className="text-sm text-muted-foreground">
                     {paidLabel} to date
                   </p>
-                  <p className="font-heading text-2xl font-semibold tabular-nums">
+                  <p className="type-figure">
                     {format(side.paidMinor)}
                   </p>
                 </div>

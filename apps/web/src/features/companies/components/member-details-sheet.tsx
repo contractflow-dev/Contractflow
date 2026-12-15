@@ -79,7 +79,7 @@ export function MemberDetails({
   return (
     <>
       <SheetHeader className="border-b p-5">
-        <SheetTitle className="type-section-title">{name}</SheetTitle>
+        <SheetTitle className="text-xl leading-snug font-semibold tracking-tight">{name}</SheetTitle>
         <SheetDescription className="break-words">
           {member.email}
         </SheetDescription>

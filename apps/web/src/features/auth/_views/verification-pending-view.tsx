@@ -81,7 +81,7 @@ export function VerificationPendingView({
             </div>
             <div className="space-y-2">
               <h1 className="type-page-title">Check your inbox</h1>
-              <p className="text-sm leading-6 text-muted-foreground">
+              <p className="type-page-lead">
                 {pendingEmail ? (
                   <>
                     We sent a verification link to{" "}

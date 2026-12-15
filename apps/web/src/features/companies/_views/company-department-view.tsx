@@ -353,7 +353,7 @@ export function DepartmentContracts({
                   >
                     <Card highlight className="h-full">
                       <CardContent className="space-y-1">
-                        <p className="font-heading text-3xl font-semibold tabular-nums">
+                        <p className="type-figure">
                           {formatNumber(tile.value)}
                         </p>
                         <p className="text-sm font-medium">{tile.label}</p>
