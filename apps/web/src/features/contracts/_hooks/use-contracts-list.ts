@@ -7,7 +7,6 @@ import {
   EContractStatus,
   ESortOrder,
 } from "@contractflow/contracts-schema";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useKeepPageInRange, usePagination } from "@/hooks/use-pagination";
 import { useGetContractsQuery } from "@/services/contractApi";
 
@@ -118,20 +117,9 @@ export function useContractsList(
   const includeDeleted = canViewArchived && includeDeletedValue;
   const [sort, setSortValue] = useState<ContractSortValue>("newest");
   const { page, limit, setPage, setLimit, resetPage } = usePagination();
-  // Search applies once typing pauses, like the team list, or at once on
-  // Enter or "Clear filters". A new term restarts at page 1 in the same
-  // render, so the old page is never fetched for it.
+  // The search applies with the Search button or Enter, never while typing,
+  // so each search is one request. A new term restarts at page 1.
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebouncedValue(searchInput.trim());
-  const [lastDebounced, setLastDebounced] = useState(debouncedSearch);
-  if (lastDebounced !== debouncedSearch) {
-    // Only a new pause applies; a stale value never undoes Enter or Clear.
-    setLastDebounced(debouncedSearch);
-    if (debouncedSearch !== search) {
-      setSearch(debouncedSearch);
-      resetPage();
-    }
-  }
   const sortOption =
     contractSortOptions.find((option) => option.value === sort) ??
     contractSortOptions[0];
@@ -148,7 +136,7 @@ export function useContractsList(
   });
   useKeepPageInRange(query.currentData?.meta, setPage);
 
-  // Enter applies the search straight away instead of waiting for the pause.
+  // The Search button and Enter apply what is typed.
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const term = searchInput.trim();
@@ -230,7 +218,7 @@ export function useContractsList(
     setLimit,
     submitSearch,
     clearSearch,
-    /** The search the current results are for (after the typing pause). */
+    /** The search the current results are for (applied, not just typed). */
     search,
     hasFilters,
     clearFilters,

@@ -19,7 +19,7 @@ import {
   DataTableSearch,
   DataTableToolbar,
 } from "@/components/data-table/data-table-toolbar";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useSearchTerm } from "@/hooks/use-search-term";
 import { useKeepPageInRange, usePagination } from "@/hooks/use-pagination";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { formatCalendarDate, formatMoneyMinor } from "@/lib/format";
@@ -63,9 +63,9 @@ export function FinanceInvoices({ finance }: { finance: FinanceContext }) {
   const sides = FINANCE_SIDES;
   const pagination = usePagination(20);
   const [status, setStatus] = useState<EInvoiceStatus | "">("");
-  const [search, setSearch] = useState("");
+  const search = useSearchTerm(pagination.resetPage);
   const [adding, setAdding] = useState(false);
-  const term = useDebouncedValue(search.trim(), 300);
+  const term = search.term;
   const invoices = useGetInvoicesQuery({
     companyId,
     contractId,
@@ -156,13 +156,10 @@ export function FinanceInvoices({ finance }: { finance: FinanceContext }) {
             label="Search invoices"
             formLabel="Invoices"
             placeholder="Invoice number"
-            value={search}
-            onChange={(value) => {
-              setSearch(value);
-              pagination.resetPage();
-            }}
-            onSubmit={(event) => event.preventDefault()}
-            onClear={() => setSearch("")}
+            value={search.input}
+            onChange={search.setInput}
+            onSubmit={search.submit}
+            onClear={search.clear}
           />
           <DataTableFilters
             label="invoices"
@@ -213,7 +210,7 @@ export function FinanceInvoices({ finance }: { finance: FinanceContext }) {
                     type="button"
                     variant="outline"
                     onClick={() => {
-                      setSearch("");
+                      search.clear();
                       setStatus("");
                       pagination.resetPage();
                     }}

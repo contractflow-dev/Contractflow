@@ -98,21 +98,28 @@ export function MyContracts({
                 role="search"
                 aria-label="My contracts"
                 onSubmit={submitSearch}
-                className="w-full sm:max-w-sm"
+                className="w-full sm:max-w-md"
               >
+                {/* Applies with the button or Enter, never while typing. */}
                 <Field>
                   <FieldLabel htmlFor="my-contract-search">
                     Search my contracts
                   </FieldLabel>
-                  <Input
-                    id="my-contract-search"
-                    type="search"
-                    value={searchInput}
-                    maxLength={100}
-                    placeholder="Title or reference"
-                    autoComplete="off"
-                    onChange={(event) => setSearchInput(event.target.value)}
-                  />
+                  <div className="flex gap-2">
+                    <Input
+                      id="my-contract-search"
+                      type="search"
+                      value={searchInput}
+                      maxLength={100}
+                      placeholder="Title or reference"
+                      autoComplete="off"
+                      onChange={(event) => setSearchInput(event.target.value)}
+                      className="min-w-0 flex-1"
+                    />
+                    <Button type="submit" variant="outline">
+                      Search
+                    </Button>
+                  </div>
                 </Field>
               </form>
               <DataTableFilters

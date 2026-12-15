@@ -329,7 +329,7 @@ describe("ContractsList", () => {
     expect(render()).toMatch(/of 45/);
   });
 
-  it("labels search as a search region with live, button-free filtering", () => {
+  it("labels search as a search region, applied with its Search button", () => {
     const markup = render();
 
     expect(markup).toContain('role="search"');
@@ -337,7 +337,8 @@ describe("ContractsList", () => {
       /<label[^>]*for="contract-search"[^>]*>Search contracts</,
     );
     expect(markup).toContain('type="search"');
-    expect(markup).not.toMatch(/<button[^>]*type="submit"[^>]*>Search</);
+    // Searching waits for the button (or Enter), never just typing.
+    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*>Search</);
   });
 });
 

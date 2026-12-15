@@ -23,7 +23,7 @@ import {
   DataTableToolbar,
 } from "@/components/data-table/data-table-toolbar";
 import { TONE_VARIANT } from "@/components/status-badge/status-badge";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useSearchTerm } from "@/hooks/use-search-term";
 import { useKeepPageInRange, usePagination } from "@/hooks/use-pagination";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { formatCalendarDate } from "@/lib/format";
@@ -81,9 +81,9 @@ export function HseInspections({
   const [status, setStatus] = useState<EHseInspectionStatus | "">("");
   const [type, setType] = useState<EHseInspectionType | "">("");
   const [result, setResult] = useState<EHseOverallResult | "">("");
-  const [search, setSearch] = useState("");
+  const search = useSearchTerm(pagination.resetPage);
   const [scheduling, setScheduling] = useState(false);
-  const term = useDebouncedValue(search.trim(), 300);
+  const term = search.term;
   const list = useGetInspectionsQuery({
     companyId,
     contractId,
@@ -165,13 +165,10 @@ export function HseInspections({
             label="Search inspections"
             formLabel="Inspections"
             placeholder="Reference"
-            value={search}
-            onChange={(value) => {
-              setSearch(value);
-              pagination.resetPage();
-            }}
-            onSubmit={(event) => event.preventDefault()}
-            onClear={() => setSearch("")}
+            value={search.input}
+            onChange={search.setInput}
+            onSubmit={search.submit}
+            onClear={search.clear}
           />
           <DataTableFilters
             label="inspections"
@@ -252,7 +249,7 @@ export function HseInspections({
                     type="button"
                     variant="outline"
                     onClick={() => {
-                      setSearch("");
+                      search.clear();
                       setStatus("");
                       setType("");
                       setResult("");

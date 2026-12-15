@@ -2,6 +2,7 @@
 
 import type { FormEvent, ReactNode } from "react";
 import { RiCloseLine, RiSearchLine } from "@remixicon/react";
+import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 
 /**
@@ -55,39 +56,45 @@ export function DataTableSearch({
   onClear: () => void;
 }) {
   return (
+    // The search applies with the button or Enter, never while typing.
     <form
       role="search"
       aria-label={formLabel}
       onSubmit={onSubmit}
-      className="relative w-full sm:max-w-sm"
+      className="flex w-full gap-2 sm:max-w-md"
     >
-      <label htmlFor={id} className="sr-only">
-        {label}
-      </label>
-      <RiSearchLine
-        aria-hidden="true"
-        className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-      />
-      <Input
-        id={id}
-        type="search"
-        value={value}
-        maxLength={maxLength}
-        placeholder={placeholder}
-        autoComplete="off"
-        onChange={(event) => onChange(event.target.value)}
-        className="ps-9 pe-10 [&::-webkit-search-cancel-button]:appearance-none"
-      />
-      {value ? (
-        <button
-          type="button"
-          aria-label="Clear search"
-          onClick={onClear}
-          className="absolute end-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
-        >
-          <RiCloseLine aria-hidden="true" className="size-4" />
-        </button>
-      ) : null}
+      <div className="relative min-w-0 flex-1">
+        <label htmlFor={id} className="sr-only">
+          {label}
+        </label>
+        <RiSearchLine
+          aria-hidden="true"
+          className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
+          id={id}
+          type="search"
+          value={value}
+          maxLength={maxLength}
+          placeholder={placeholder}
+          autoComplete="off"
+          onChange={(event) => onChange(event.target.value)}
+          className="ps-9 pe-10 [&::-webkit-search-cancel-button]:appearance-none"
+        />
+        {value ? (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={onClear}
+            className="absolute end-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/30"
+          >
+            <RiCloseLine aria-hidden="true" className="size-4" />
+          </button>
+        ) : null}
+      </div>
+      <Button type="submit" variant="outline">
+        Search
+      </Button>
     </form>
   );
 }

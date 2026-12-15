@@ -398,7 +398,7 @@ Narrow screens: either show cards below `md` and the table from `md`, or keep on
 
 Searching, filtering and sorting:
 
-- **Search** is server-side and runs as the user types, debounced by 300ms with `useDebouncedValue`. Pressing Enter in the box submits straight away.
+- **Search** is server-side and runs only when asked: the box's **Search** button or Enter applies it, and its clear button shows everything again. Typing alone sends nothing, so each search is one request. Use `useSearchTerm` with `DataTableSearch`.
 - **Wrap the filters in `<form role="search" aria-label="…">`.**
 - **Changing a search or filter resets to page 1.**
 - **Label each filter by what it does.** For example, "Show archived contracts only", because the API returns archived contracts only.
