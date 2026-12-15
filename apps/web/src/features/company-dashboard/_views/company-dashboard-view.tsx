@@ -1,12 +1,12 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   RiArrowRightLine,
   RiFileList3Line,
   RiFileTextLine,
   RiRefreshLine,
-  RiSettings3Line,
   RiUserAddLine,
 } from "@remixicon/react";
 import { type ICompanyDashboardResponse } from "@contractflow/contracts-schema";
@@ -15,7 +15,6 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@workspace/ui/components/alert";
-import { Badge } from "@workspace/ui/components/badge";
 import { Button, buttonVariants } from "@workspace/ui/components/button";
 import {
   Card,
@@ -25,6 +24,7 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import { PageHeader } from "@/components/page-header/page-header";
 import { StatusBadge } from "@/components/status-badge/status-badge";
 import { useUserTimeZone } from "@/hooks/use-user-time-zone";
 import { getApiErrorMessage } from "@/lib/apiError";
@@ -76,46 +76,41 @@ function DashboardContent({ companyId }: { companyId: string }) {
   const firstTime = data?.summary.totalContractCount === 0;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="type-page-title">
-            {greeting(timeZone)}
-            {user?.firstName ? `, ${user.firstName}` : ""}
-          </h1>
-          <p className="mt-1 max-w-2xl type-lead">
-            {firstTime
-              ? "Welcome to your ContractFlow workspace. Let’s get your contract operations up and running."
-              : "Here’s where your contracts stand today."}
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => void refetch()}
-          disabled={isFetching}
-          className="self-start gap-2 sm:self-auto"
-        >
-          <RiRefreshLine
-            className={cn("size-4", isFetching && "animate-spin")}
-            aria-hidden="true"
-          />
-          Refresh
-        </Button>
-      </div>
+    // Three clear steps: 8px from a section's heading to its cards, 16px
+    // between cards, 32px between sections.
+    <div className="space-y-8">
+      {/* The line sets the page's own controls apart from its content. */}
+      <PageHeader
+        className="border-b pb-6"
+        title={`${greeting(timeZone)}${user?.firstName ? `, ${user.firstName}` : ""}`}
+        description={
+          firstTime
+            ? "Welcome to your ContractFlow workspace. Let’s get your contract operations up and running."
+            : "Here’s where your contracts stand today."
+        }
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void refetch()}
+            disabled={isFetching}
+            className="gap-2"
+          >
+            <RiRefreshLine
+              className={cn("size-4", isFetching && "animate-spin")}
+              aria-hidden="true"
+            />
+            Refresh
+          </Button>
+        }
+      />
 
       {/* After the page heading, so the outline stays <h1> then <h2>. */}
       <IncomingContractInvitations companyId={companyId} />
 
       {isLoading ? (
-        <div
-          role="status"
-          aria-label="Loading company dashboard"
-          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
-        >
-          {[0, 1, 2, 3].map((index) => (
-            <Skeleton key={index} className="h-32 rounded-xl" />
-          ))}
+        <div role="status" aria-label="Loading company dashboard">
+          <Skeleton className="h-32 rounded-3xl" />
         </div>
       ) : error ? (
         <Alert
@@ -140,30 +135,54 @@ function DashboardContent({ companyId }: { companyId: string }) {
         <>
           <PortfolioHealth data={data} />
           <QuickActions data={data} />
-          <RecentActivity data={data} timeZone={timeZone} />
-          <EndingSoon data={data} />
+          {/* Side by side on wide screens: activity, the longer list, takes
+              two thirds. Each card keeps its own height, so a short list
+              doesn't leave an empty box. Without contracts only the
+              getting-started steps show, at full width. */}
+          <DashboardSection
+            id="contract-updates-heading"
+            title="Contract updates"
+          >
+            <div
+              className={cn(
+                "grid gap-4",
+                data.summary.totalContractCount > 0 &&
+                  "xl:grid-cols-[2fr_1fr] xl:items-start",
+              )}
+            >
+              <RecentActivity data={data} timeZone={timeZone} />
+              <EndingSoon data={data} />
+            </div>
+          </DashboardSection>
         </>
       ) : null}
     </div>
   );
 }
 
-function SectionHeading({
+/** A section of the dashboard: its heading on the page, then its cards. */
+function DashboardSection({
   id,
   title,
   description,
+  children,
 }: {
   id: string;
   title: string;
-  description: string;
+  /** Only when it adds to the title. */
+  description?: string;
+  children: ReactNode;
 }) {
   return (
-    <div className="mb-3">
-      <h2 id={id} className="type-section-title">
-        {title}
-      </h2>
-      <p className="type-lead">{description}</p>
-    </div>
+    <section aria-labelledby={id}>
+      <div className="mb-2">
+        <h2 id={id} className="type-section-title">
+          {title}
+        </h2>
+        {description ? <p className="mt-1 type-lead">{description}</p> : null}
+      </div>
+      {children}
+    </section>
   );
 }
 
@@ -196,20 +215,20 @@ function PortfolioHealth({ data }: { data: ICompanyDashboardResponse }) {
     },
   ];
   return (
-    <section aria-labelledby="portfolio-heading">
-      <SectionHeading
-        id="portfolio-heading"
-        title="Portfolio health"
-        description="What’s holding up progress across your contracts, plus payment and compliance risk."
-      />
+    <DashboardSection
+      id="portfolio-heading"
+      title="Portfolio health"
+      description="What’s holding up progress, plus payment and compliance risk."
+    >
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {tiles.map((tile) => (
           <li key={tile.label}>
-            <Card highlight className="h-full">
+            {/* Flat: these only report. The quick actions are raised. */}
+            <Card highlight className="h-full shadow-none">
               <CardContent className="space-y-1">
                 <p
                   className={cn(
-                    "font-heading text-3xl font-semibold tabular-nums",
+                    "type-figure",
                     tile.risk && tile.value > 0
                       ? // Red reads poorly on the flipped card; the label says what it is.
                         "text-destructive-soft-foreground group-hover/card:text-card-foreground"
@@ -227,28 +246,31 @@ function PortfolioHealth({ data }: { data: ICompanyDashboardResponse }) {
           </li>
         ))}
       </ul>
-    </section>
+    </DashboardSection>
   );
 }
+
+/**
+ * Raised, with a hint of the brand colour in its outline (which still shows in
+ * dark mode, where shadows don't), so it stands out from the flat figures.
+ */
+const ACTION_CARD = "shadow-md ring-primary/25 dark:ring-primary/35";
 
 function QuickActions({ data }: { data: ICompanyDashboardResponse }) {
   const { activeMembershipCount, pendingInvitationCount } = data.summary;
   return (
-    <section aria-labelledby="quick-actions-heading">
-      <SectionHeading
-        id="quick-actions-heading"
-        title="Quick actions"
-        description="Common next steps for your company."
-      />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card highlight>
+    <DashboardSection id="quick-actions-heading" title="Quick actions">
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card highlight className={ACTION_CARD}>
           <CardContent className="flex h-full flex-col gap-3">
-            <span className="grid size-9 place-items-center rounded-xl bg-accent text-accent-foreground">
-              <RiFileList3Line className="size-5" aria-hidden="true" />
-            </span>
-            <h3 className="font-heading text-base font-semibold">
-              Create a contract
-            </h3>
+            <div className="flex items-center gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
+                <RiFileList3Line className="size-5" aria-hidden="true" />
+              </span>
+              <CardTitle>
+                <h3>Create a contract</h3>
+              </CardTitle>
+            </div>
             <p className="text-sm leading-6 text-muted-foreground">
               Set up a contract with its parties, commercial terms and
               department workspaces. Each workspace sees it as soon as it’s
@@ -263,14 +285,16 @@ function QuickActions({ data }: { data: ICompanyDashboardResponse }) {
           </CardContent>
         </Card>
 
-        <Card highlight>
+        <Card highlight className={ACTION_CARD}>
           <CardContent className="flex h-full flex-col gap-3">
-            <span className="grid size-9 place-items-center rounded-xl bg-accent text-accent-foreground">
-              <RiUserAddLine className="size-5" aria-hidden="true" />
-            </span>
-            <h3 className="font-heading text-base font-semibold">
-              Invite your team
-            </h3>
+            <div className="flex items-center gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
+                <RiUserAddLine className="size-5" aria-hidden="true" />
+              </span>
+              <CardTitle>
+                <h3>Invite your team</h3>
+              </CardTitle>
+            </div>
             <p className="text-sm leading-6 text-muted-foreground">
               Add people, then give each one a role on the contracts and
               workspaces they need. {formatNumber(activeMembershipCount)} member
@@ -280,33 +304,19 @@ function QuickActions({ data }: { data: ICompanyDashboardResponse }) {
             </p>
             <Link
               href={TEAM_INVITE_HREF}
-              className="mt-auto inline-flex items-center gap-1.5 self-start text-sm font-medium text-primary underline-offset-4 group-hover/card:text-card-foreground group-hover/card:underline hover:underline"
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                // Its own text colour at the card's speed. Inherited, it would
+                // fade only after the card's text had.
+                "mt-auto self-start text-foreground duration-200",
+              )}
             >
               Invite members
-              <RiArrowRightLine className="size-4" aria-hidden="true" />
             </Link>
           </CardContent>
         </Card>
-
-        <Card highlight>
-          <CardContent className="flex h-full flex-col gap-3">
-            <span className="grid size-9 place-items-center rounded-xl bg-muted text-muted-foreground group-hover/card:bg-card-foreground/10 group-hover/card:text-card-foreground">
-              <RiSettings3Line className="size-5" aria-hidden="true" />
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-heading text-base font-semibold">
-                Configure contract stages
-              </h3>
-              <Badge variant="secondary">Planned</Badge>
-            </div>
-            <p className="text-sm leading-6 text-muted-foreground">
-              Choosing the stages your contracts move through, from bid to
-              commissioning, isn’t available yet.
-            </p>
-          </CardContent>
-        </Card>
       </div>
-    </section>
+    </DashboardSection>
   );
 }
 
@@ -317,26 +327,19 @@ function RecentActivity({
   data: ICompanyDashboardResponse;
   timeZone?: string;
 }) {
-  const noContracts = data.summary.totalContractCount === 0;
-  return (
-    <Card>
-      <CardHeader className="border-b">
-        <CardTitle>
-          <h2>Recent activity</h2>
-        </CardTitle>
-        {noContracts ? null : (
-          <CardDescription>
-            Contracts updated in the last 30 days, newest first.
-          </CardDescription>
-        )}
-      </CardHeader>
-      <CardContent>
-        {noContracts ? (
+  // Nothing to list yet: the card holds the getting-started steps, whose own
+  // title is its heading.
+  if (data.summary.totalContractCount === 0)
+    return (
+      <Card>
+        <CardContent>
           <div className="flex flex-col items-center gap-3 py-8 text-center">
             <span className="grid size-11 place-items-center rounded-2xl bg-muted text-muted-foreground">
               <RiFileTextLine className="size-5" aria-hidden="true" />
             </span>
-            <h3 className="font-semibold">No contracts yet</h3>
+            <CardTitle>
+              <h3>No contracts yet</h3>
+            </CardTitle>
             <p className="max-w-md text-sm leading-6 text-muted-foreground">
               Once you create a contract, its status, parties and updates show
               here and in every department workspace.
@@ -353,7 +356,21 @@ function RecentActivity({
               </Link>
             </div>
           </div>
-        ) : data.recentlyUpdatedContracts.length ? (
+        </CardContent>
+      </Card>
+    );
+  return (
+    <Card>
+      <CardHeader className="border-b">
+        <CardTitle>
+          <h3>Recent activity</h3>
+        </CardTitle>
+        <CardDescription>
+          Contracts updated in the last 30 days, newest first.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {data.recentlyUpdatedContracts.length ? (
           <ul className="divide-y">
             {data.recentlyUpdatedContracts.map((contract) => (
               <li
@@ -393,15 +410,13 @@ function RecentActivity({
             No contracts have been updated in the last 30 days.
           </p>
         )}
-        {noContracts ? null : (
-          <Link
-            href="/dashboards/contracts"
-            className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
-          >
-            View all contracts
-            <RiArrowRightLine className="size-4" aria-hidden="true" />
-          </Link>
-        )}
+        <Link
+          href="/dashboards/contracts"
+          className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          View all contracts
+          <RiArrowRightLine className="size-4" aria-hidden="true" />
+        </Link>
       </CardContent>
     </Card>
   );
@@ -411,13 +426,15 @@ function EndingSoon({ data }: { data: ICompanyDashboardResponse }) {
   if (data.summary.totalContractCount === 0) return null;
   return (
     <Card>
-      <CardHeader>
+      {/* A rule under the heading, like Recent activity beside it. */}
+      <CardHeader className="border-b">
         <CardTitle>
-          <h2>Contracts ending soon</h2>
+          <h3>Contracts ending soon</h3>
         </CardTitle>
         <CardDescription>
-          Active contracts ending in the next {data.expiryWindowDays} days.
-          Showing up to five, soonest first.
+          {/* One line in the narrow column, so its rule lines up with
+              Recent activity's. */}
+          Active contracts ending within {data.expiryWindowDays} days.
         </CardDescription>
       </CardHeader>
       <CardContent>

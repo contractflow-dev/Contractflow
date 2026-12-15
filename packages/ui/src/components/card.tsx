@@ -18,7 +18,7 @@ function Card({
       data-highlight={highlight || undefined}
       className={cn(
         "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-[min(var(--radius-4xl),24px)] bg-card py-(--card-spacing) text-sm text-card-foreground shadow-sm ring-1 ring-foreground/5 [--card-spacing:--spacing(5)] has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(4)] dark:ring-foreground/10 *:[img:first-child]:rounded-t-[min(var(--radius-4xl),24px)] *:[img:last-child]:rounded-b-[min(var(--radius-4xl),24px)]",
-        "data-highlight:transition-colors data-highlight:duration-200 data-highlight:hover:[--card:var(--navy)] data-highlight:hover:[--card-foreground:var(--navy-foreground)] data-highlight:hover:[--foreground:var(--navy-foreground)] data-highlight:hover:[--muted-foreground:color-mix(in_oklch,var(--navy-foreground)_70%,transparent)]",
+        "data-highlight:transition-colors data-highlight:duration-200 data-highlight:hover:[--card:var(--navy)] data-highlight:hover:[--card-foreground:var(--navy-foreground)] data-highlight:hover:[--foreground:var(--navy-foreground)] data-highlight:hover:[--background:var(--navy)] data-highlight:hover:[--muted:color-mix(in_oklch,var(--navy-foreground)_14%,var(--navy))] data-highlight:hover:[--border:color-mix(in_oklch,var(--navy-foreground)_30%,transparent)] data-highlight:hover:[--muted-foreground:color-mix(in_oklch,var(--navy-foreground)_70%,transparent)]",
         className
       )}
       {...props}

@@ -64,7 +64,7 @@ function VerifyEmailContent() {
                   <h1 className="type-page-title">
                     Verifying your email
                   </h1>
-                  <p role="status" className="text-sm text-muted-foreground">
+                  <p role="status" className="type-page-lead">
                     Please wait while we confirm the link with the server.
                   </p>
                 </>
@@ -90,7 +90,7 @@ function VerifyEmailContent() {
                   <h1 className="type-page-title">
                     Email verified
                   </h1>
-                  <p role="status" className="text-sm text-muted-foreground">
+                  <p role="status" className="type-page-lead">
                     {message}
                   </p>
                   <Link

@@ -10,6 +10,10 @@ import {
   EContractStatus,
 } from "@contractflow/contracts-schema";
 import type { ICompanyDashboardResponse } from "@contractflow/contracts-schema";
+import {
+  headingOutline,
+  headingProblems,
+} from "@/components/page-header/heading-outline";
 import { CompanyDashboardView, greeting } from "./company-dashboard-view";
 
 const mocks = vi.hoisted(() => ({
@@ -181,6 +185,23 @@ describe("CompanyDashboardView", () => {
     expect(markup).toContain("Here’s where your contracts stand today.");
   });
 
+  it("heads the page, then each section, then the cards inside it", () => {
+    const markup = render();
+
+    expect(headingProblems(markup)).toEqual([]);
+    expect(headingOutline(markup).slice(1)).toEqual([
+      { level: 2, text: "Portfolio health" },
+      { level: 2, text: "Quick actions" },
+      { level: 3, text: "Create a contract" },
+      { level: 3, text: "Invite your team" },
+      { level: 2, text: "Contract updates" },
+      { level: 3, text: "Recent activity" },
+      { level: 3, text: "Contracts ending soon" },
+    ]);
+    // Every section heading uses the one section style.
+    expect(markup.match(/<h2[^>]*class="type-section-title"/g)).toHaveLength(3);
+  });
+
   it("shows portfolio health from the API, and no department listing", () => {
     const markup = render();
 
@@ -200,36 +221,75 @@ describe("CompanyDashboardView", () => {
     expect(markup).not.toContain("Manage HSE staffing");
   });
 
-  it("offers real quick actions and marks stage configuration as planned", () => {
+  it("offers two real quick actions, with matching buttons and no planned features", () => {
     const markup = render();
 
     expect(markup).toMatch(
       /href="\/dashboards\/contracts\/new"[^>]*>Create a contract<\/a>/,
     );
-    expect(markup).toContain('href="/dashboards/team?dialog=invite"');
+    // Both are buttons, so their edges line up.
+    const invite = /<a ([^>]*)>Invite members<\/a>/.exec(markup)?.[1] ?? "";
+    expect(invite).toContain('href="/dashboards/team?dialog=invite"');
+    expect(invite).toContain("group/button");
+    // Its text has its own colour, at the speed the card flips on hover.
+    expect(invite).toMatch(/text-foreground duration-200/);
     expect(markup).toContain("1 member, 0 pending invitations.");
-    expect(markup).toContain("Configure contract stages");
-    expect(markup).toMatch(/>Planned<\/span>/);
+    // Each title sits beside its icon.
+    for (const title of ["Create a contract", "Invite your team"]) {
+      expect(markup).toMatch(
+        new RegExp(
+          `<div class="flex items-center gap-3"><span[^>]*><svg(?:(?!</svg>).)*</svg></span><div[^>]*><h3>${title}</h3>`,
+        ),
+      );
+    }
+    expect(markup).not.toContain("Configure contract stages");
+    expect(markup).not.toContain(">Planned<");
   });
 
-  it("flips the KPI and quick-action cards to the other theme on hover", () => {
+  it("groups each section by spacing alone, its heading above its cards", () => {
     const markup = render();
-    // 4 portfolio KPIs and all 3 quick actions, which
-    // now look alike: none of them is dark at rest.
-    expect(markup.match(/data-highlight="true"/g)).toHaveLength(7);
-    expect(markup).not.toContain("bg-navy");
+    const sections = markup.split("<section ").slice(1);
+
+    expect(sections).toHaveLength(3);
+    for (const [index, title, cards] of [
+      [0, "Portfolio health", 4],
+      [1, "Quick actions", 2],
+      [2, "Contract updates", 2],
+    ] as const) {
+      const section = sections[index];
+      expect(section.match(/data-slot="card"/g)).toHaveLength(cards);
+      expect(section.indexOf(`>${title}</h2>`)).toBeGreaterThan(-1);
+      expect(section.indexOf(`>${title}</h2>`)).toBeLessThan(
+        section.indexOf('data-slot="card"'),
+      );
+    }
+    // Only the page header has a line under it.
+    expect(markup).toMatch(/<header class="[^"]*border-b pb-6/);
+    expect(markup).not.toMatch(/<section[^>]*border/);
+    // Each of the four figures is its own card: flat, as it only reports.
+    expect(sections[0].match(/<li><div data-slot="card"/g)).toHaveLength(4);
+    expect(sections[0].match(/shadow-none/g)).toHaveLength(4);
+    // The quick actions are raised.
+    expect(sections[1].match(/shadow-md ring-primary/g)).toHaveLength(2);
+    // The four figures and two quick actions flip to the other theme on hover.
+    expect(markup.match(/data-highlight="true"/g)).toHaveLength(6);
   });
 
   it("lists recent activity and contracts ending soon from real data", () => {
     const markup = render();
 
-    expect(markup).toContain(">Recent activity</h2>");
+    expect(markup).toContain(">Recent activity</h3>");
     expect(markup).toContain("Equipment supply");
     expect(markup).toContain("CTR-002 · End date: Date not available");
-    expect(markup).toContain(">Contracts ending soon</h2>");
+    expect(markup).toContain(">Contracts ending soon</h3>");
     expect(markup).toContain("Site services agreement");
     expect(markup).toContain('href="/dashboards/contracts/contract-1"');
-    expect(markup).toContain("ending in the next 30 days");
+    expect(markup).toContain("ending within 30 days");
+    // Side by side on wide screens, activity first and wider; each card
+    // keeps its own height.
+    expect(markup).toMatch(
+      /class="grid gap-4 xl:grid-cols-\[2fr_1fr\] xl:items-start"><div[^>]*>[\s\S]*?>Recent activity<\/h3>[\s\S]*?>Contracts ending soon<\/h3>/,
+    );
   });
 
   it("welcomes a first-time owner with a no-contracts state", () => {
@@ -249,7 +309,11 @@ describe("CompanyDashboardView", () => {
     expect(markup).toContain("Welcome to your ContractFlow workspace.");
     expect(markup).toContain(">No contracts yet</h3>");
     expect(markup).toContain(">Invite your team</a>");
-    expect(markup).not.toContain(">Contracts ending soon</h2>");
+    expect(markup).not.toContain(">Contracts ending soon</h3>");
+    expect(markup).not.toContain(">Recent activity</h3>");
+    expect(headingProblems(markup)).toEqual([]);
+    // The getting-started card alone takes the full width.
+    expect(markup).not.toContain("xl:grid-cols-[2fr_1fr]");
   });
 
   it("shows explicit empty states instead of invented contract rows", () => {
@@ -307,7 +371,7 @@ describe("CompanyDashboardView", () => {
 
     const markup = render();
 
-    expect(markup).toContain("ending in the next 45 days");
+    expect(markup).toContain("ending within 45 days");
     expect(markup).toContain(
       "No active contracts end within the next 45 days.",
     );

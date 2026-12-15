@@ -35,7 +35,7 @@ export function OverviewKpiGrid({ data }: OverviewKpiGridProps) {
         </div>
         <div className="mt-4">
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-bold tracking-tight text-foreground">
+            <span className="type-figure text-foreground">
               {formatNumber(companies.total)}
             </span>
             {companies.newThisMonth > 0 && (
@@ -67,7 +67,7 @@ export function OverviewKpiGrid({ data }: OverviewKpiGridProps) {
         </div>
         <div className="mt-4">
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-bold tracking-tight text-foreground">
+            <span className="type-figure text-foreground">
               {formatNumber(users.total)}
             </span>
             <Badge variant="outline" className="gap-1 text-xs">
@@ -100,7 +100,7 @@ export function OverviewKpiGrid({ data }: OverviewKpiGridProps) {
         </div>
         <div className="mt-4">
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-bold tracking-tight text-foreground">
+            <span className="type-figure text-foreground">
               {formatNumber(contracts.total)}
             </span>
             {contracts.expiringSoon > 0 ? (
@@ -139,7 +139,7 @@ export function OverviewKpiGrid({ data }: OverviewKpiGridProps) {
         </div>
         <div className="mt-4">
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-bold tracking-tight text-foreground">
+            <span className="type-figure text-foreground">
               {formatNumber(invitations.total)}
             </span>
             {invitations.pending > 0 && (

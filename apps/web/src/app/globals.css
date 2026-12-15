@@ -119,6 +119,8 @@
   color-scheme: light;
   --radius: 0.25rem;
   --background: oklch(0.976 0.003 264.5); /* #f6f7f9 */
+  /* The dots over it in the app's main area (page-dots). Decoration only. */
+  --page-dot: oklch(0.937 0.007 264.5);
   --foreground: oklch(0.21 0.034 263.4); /* #101828 */
   --card: oklch(1 0 0); /* #ffffff */
   --card-foreground: oklch(0.21 0.034 263.4); /* #101828 */
@@ -196,6 +198,7 @@
 .dark {
   color-scheme: dark;
   --background: oklch(0.171 0.028 267.4); /* #0a0f1c */
+  --page-dot: oklch(0.25 0.034 265);
   --foreground: oklch(0.96 0.008 253.9); /* #eef2f7 */
   --card: oklch(0.219 0.038 263.3); /* #111a2c */
   --card-foreground: oklch(0.96 0.008 253.9); /* #eef2f7 */
@@ -310,14 +313,20 @@
  * helper text <FieldDescription>, and table text the <Table> primitives.
  * ─────────────────────────────────────────────────────────────── */
 
-/* The h1/h2 at the top of a screen or auth form. Same size on every viewport. */
+/* The h1 at the top of a screen or auth form: 24px on phones, 28px from sm. */
 @utility type-page-title {
-  @apply font-heading text-2xl leading-tight font-semibold tracking-tight text-balance;
+  @apply font-heading text-2xl sm:text-[1.75rem] leading-tight font-semibold tracking-tight text-balance;
 }
 
-/* A heading that groups several cards or a table within a screen. */
+/* The paragraph under a page title: 16px, a step above every other one. */
+@utility type-page-lead {
+  @apply max-w-[65ch] text-base leading-6 text-pretty text-muted-foreground;
+}
+
+/* A heading that groups several cards or a table within a screen, or names
+   the record a detail screen shows. */
 @utility type-section-title {
-  @apply font-heading text-lg leading-snug font-semibold tracking-tight;
+  @apply font-heading text-xl leading-snug font-semibold tracking-tight;
 }
 
 /* A heading inside a card or form section, below the card title. */
@@ -325,14 +334,32 @@
   @apply font-heading text-sm leading-snug font-semibold;
 }
 
+/* A headline number in a tile: 24px, so it never outranks the page title. */
+@utility type-figure {
+  @apply font-heading text-2xl leading-tight font-semibold tabular-nums;
+}
+
 /* The small label above a page title, such as "Company administration". */
 @utility type-eyebrow {
   @apply text-sm font-medium text-primary;
 }
 
-/* The paragraph under a page or section title. */
+/* The paragraph under a section title. */
 @utility type-lead {
-  @apply text-sm leading-6 text-muted-foreground;
+  @apply max-w-[65ch] text-sm leading-6 text-pretty text-muted-foreground;
+}
+
+/* The main area's background: small dots on a staggered 40px grid over the
+   page colour. Faint enough that text set straight on it stays readable. */
+@utility page-dots {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(circle, var(--page-dot) 1.25px, transparent 1.75px),
+    radial-gradient(circle, var(--page-dot) 1.25px, transparent 1.75px);
+  background-position:
+    0 0,
+    20px 20px;
+  background-size: 40px 40px;
 }
 
 /* Respect reduced-motion preferences for the app's own transitions. */

@@ -44,7 +44,7 @@ export function AdminOverviewView() {
                 Live Telemetry
               </Badge>
             </div>
-            <p className="mt-1 type-lead">
+            <p className="mt-1 type-page-lead">
               Aggregated metrics, tenancy operations, and system-wide contract
               oversight.
             </p>

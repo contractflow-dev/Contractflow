@@ -312,7 +312,7 @@ export function OnboardingView() {
       <OnboardingShell>
         <div className="space-y-5">
           <h1 className="type-page-title">{createdCompany.name} is ready</h1>
-          <p role="status" className="text-sm leading-6 text-muted-foreground">
+          <p role="status" className="type-page-lead">
             Your company has been created.
             {createdCompany.isAdmin
               ? " You're its administrator, so you can invite your team and set up contracts."
@@ -394,7 +394,7 @@ export function OnboardingView() {
           Company setup
         </p>
         <h1 className="type-page-title">Create your company</h1>
-        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+        <p className="type-page-lead">
           Set up your organization&apos;s ContractFlow workspace. You&apos;ll be
           the administrator of the company you create.
         </p>

@@ -51,6 +51,7 @@ Every colour comes from a token in `globals.css`, which defines both the light (
 | Use | Token classes |
 |---|---|
 | Page and surfaces | `bg-background`, `bg-card`, `bg-popover`, `bg-muted` |
+| Main area of signed-in pages | `page-dots`: faint dots over `background`. `AppShell` sets it; pages don't |
 | Text | `text-foreground`, `text-muted-foreground` (secondary text, captions) |
 | Primary action and links | `bg-primary text-primary-foreground`, `text-primary` |
 | Brand accents (headings, highlights) | `text-brand`, `bg-brand text-brand-foreground` |
@@ -92,13 +93,19 @@ Use one utility per text role instead of choosing sizes per screen:
 
 | Role | Utility | Notes |
 |---|---|---|
-| Screen title (`<h1>`) | `type-page-title` | 2xl, semibold, same size on every viewport. Rendered by `PageHeader` |
-| Section title (`<h2>` grouping cards or a table) | `type-section-title` | lg, semibold |
+| Screen title (`<h1>`) | `type-page-title` | 28px semibold, 24px on phones. Rendered by `PageHeader` |
+| Paragraph under a screen title | `type-page-lead` | 16px, muted. Rendered by `PageHeader` |
+| Section title (`<h2>` grouping cards or a table), or the record a detail screen shows | `type-section-title` | 20px semibold |
+| Paragraph under a section title | `type-lead` | 14px, muted |
+| Card title | `<CardTitle>` | 16px semibold |
+| Paragraph under a card title | `<CardDescription>` | 14px, muted |
 | Heading inside a card or form section | `type-subsection-title` | sm, semibold |
 | Small label above a title | `type-eyebrow` | e.g. "Company administration" |
-| Paragraph under a title | `type-lead` | sm, muted |
+| Headline number in a tile | `type-figure` | 24px semibold, tabular, so it never outranks the screen title |
 
-For card titles use `<CardTitle>`, for labels `<FieldLabel>`, for helper text `<FieldDescription>`, and for table text the `<Table>` primitives. Use `tabular-nums` for money, counts and dates in columns.
+Size and position separate the levels, not colour. A section heading sits on the page above its cards; a card title sits inside its card. Leave `mt-1` (4px) between a title and its paragraph, and write a paragraph only when it adds to the title.
+
+For labels use `<FieldLabel>`, for helper text `<FieldDescription>`, and for table text the `<Table>` primitives. Use `tabular-nums` for money, counts and dates in columns.
 
 ### 3.3 Radius
 
@@ -198,6 +205,8 @@ Heading rules (A11Y-02):
 `headingProblems(markup)` in `components/page-header/heading-outline.ts` checks these rules in a test. Use it in every new view's test.
 
 Spacing: `space-y-4` between the header and top-level sections (the app shell already pads the page: 16px on phones, 20px from `sm`, 24px from `lg`), `space-y-5` or `gap-4` inside a section, `gap-3` between controls in a toolbar. Name `<section>`s with `aria-labelledby` pointing at their heading.
+
+Where a screen stacks several headed sections, like the company dashboard, use `space-y-8` (32px) between sections, `gap-4` (16px) between cards and `mb-2` (8px) between a section heading and its cards, so spacing alone shows what each heading belongs to. Put one line under the page header (`border-b pb-6`) and none between sections. Keep cards that only report figures flat (`shadow-none`), and raise the cards that start something (`shadow-md`).
 
 Put the heading before the action it relates to. On the contract list, the "New contract" action follows the title, not the other way round.
 
@@ -393,6 +402,13 @@ Row actions:
 - **Offer only what the user's permissions allow.** The API still decides.
 - **Destructive items open the existing confirmation** (`ConfirmDialog`). End their label with "…".
 - **Rows are not clickable as a whole.** The record's name is the link, so an action menu never triggers navigation.
+
+Acting on several rows at once:
+
+- **Tick rows with `DataTable`'s `selection`.** Each checkbox has a 44px target, and shift-click ticks a range.
+- **Keep ticks with `useCarriedSelection`.** They survive another page or sort. A new search or filter clears them, and says so with an information toast.
+- **Show the actions in `SelectionBar`**, placed straight after the list card. It appears with the first tick, stays at the bottom of the screen while the list scrolls, and clears on Esc.
+- **Apply reversible changes at once and offer Undo** (`notifySuccess(…, { action })`). Keep a confirmation for changes that can't be undone. Say beforehand what a change will move, for example contracts leaving another group.
 
 Narrow screens: either show cards below `md` and the table from `md`, or keep one table and hide lower-priority columns (`hidden md:table-cell`), moving their text under the first cell. Use the single table when rows are deep-link targets (`id="activity-target-…"`), so each record has one element.
 
