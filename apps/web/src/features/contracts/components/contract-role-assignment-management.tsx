@@ -487,7 +487,7 @@ function ContractWorkspaceTeams({
           >
             Roles and workspaces
           </h2>
-          <p className="type-lead">
+          <p className="mt-1 type-lead">
             Your company&apos;s people in each workspace of this contract. Each
             role opens one workspace only.
           </p>

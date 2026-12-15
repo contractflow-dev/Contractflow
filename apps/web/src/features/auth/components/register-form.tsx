@@ -190,7 +190,7 @@ export function RegisterForm({
             <h1 className="type-page-title">
               Join {invitation.companyName} on ContractFlow
             </h1>
-            <p className="text-xs leading-5 text-muted-foreground">
+            <p className="type-page-lead">
               {invitation.inviterName
                 ? `${invitation.inviterName} invited you as ${invitation.companyRole}. `
                 : `You've been invited as ${invitation.companyRole}. `}
@@ -203,7 +203,7 @@ export function RegisterForm({
             <h1 className="type-page-title">
               Create your ContractFlow account
             </h1>
-            <p className="text-xs text-muted-foreground">
+            <p className="type-page-lead">
               Set up your account and start managing contracts, teams, and
               workflows in one place.
             </p>

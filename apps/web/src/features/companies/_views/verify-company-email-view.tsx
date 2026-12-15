@@ -60,7 +60,7 @@ function VerifyCompanyEmailContent() {
               <h1 className="type-page-title">
                 Verifying your company email
               </h1>
-              <p role="status" className="text-sm text-muted-foreground">
+              <p role="status" className="type-page-lead">
                 This only takes a moment.
               </p>
             </>
@@ -69,7 +69,7 @@ function VerifyCompanyEmailContent() {
               <h1 className="type-page-title">
                 Company email verified
               </h1>
-              <p role="status" className="text-sm text-muted-foreground">
+              <p role="status" className="type-page-lead">
                 {message}
               </p>
               <Link

@@ -20,8 +20,8 @@ describe("PageHeader", () => {
     expect(markup).toContain(
       '<p class="type-eyebrow">Company administration</p>',
     );
-    expect(markup).toContain(
-      "Update the registered company and contact details.",
+    expect(markup).toMatch(
+      /<p class="[^"]*type-page-lead[^"]*">Update the registered company and contact details\.<\/p>/,
     );
   });
 
@@ -29,7 +29,7 @@ describe("PageHeader", () => {
     const markup = renderToStaticMarkup(<PageHeader title="Contracts" />);
 
     expect(markup).not.toContain("type-eyebrow");
-    expect(markup).not.toContain("type-lead");
+    expect(markup).not.toContain("type-page-lead");
   });
 });
 

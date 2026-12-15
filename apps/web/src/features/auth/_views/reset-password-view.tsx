@@ -90,7 +90,7 @@ function ResetPasswordContent() {
               <div className="space-y-5">
                 <header className="space-y-2">
                   <h1 className="type-page-title">Reset link is incomplete</h1>
-                  <p className="text-sm leading-6 text-muted-foreground">
+                  <p className="type-page-lead">
                     Open the complete link from your password reset email, or
                     ask for a new one.
                   </p>
@@ -138,7 +138,7 @@ function ResetPasswordContent() {
                   >
                     Password reset
                   </h1>
-                  <p role="status" className="text-sm leading-6 text-muted-foreground">
+                  <p role="status" className="type-page-lead">
                     Your password has been changed and you’ve been signed out
                     on every device. Sign in with your new password.
                   </p>
@@ -154,7 +154,7 @@ function ResetPasswordContent() {
               <>
                 <header className="space-y-2">
                   <h1 className="type-page-title">Choose a new password</h1>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="type-page-lead">
                     After you reset it, you’ll be signed out everywhere and
                     can sign in with the new password.
                   </p>

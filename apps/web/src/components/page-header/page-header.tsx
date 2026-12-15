@@ -30,7 +30,9 @@ export function PageHeader({
       <h1 className={cn("type-page-title break-words", eyebrow && "mt-1")}>
         {title}
       </h1>
-      {description ? <p className="mt-1 type-lead">{description}</p> : null}
+      {description ? (
+        <p className="mt-1 type-page-lead">{description}</p>
+      ) : null}
     </>
   );
   if (!actions) return <header className={className}>{heading}</header>;

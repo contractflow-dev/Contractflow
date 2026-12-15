@@ -170,7 +170,7 @@ export function AppShell({
         />
       ) : null}
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="page-dots flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex min-h-16 items-center gap-3 border-b bg-card/90 px-4 py-2 backdrop-blur sm:px-6">
           <MobileMenuButton label={navigationLabel} />
           <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">
