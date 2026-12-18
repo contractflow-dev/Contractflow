@@ -58,7 +58,9 @@ vi.mock("./contract-archive", () => ({
 }));
 // Covered by its own tests.
 vi.mock("./contract-workspace-management", () => ({
-  ContractWorkspaceManagement: () => <div>Contract workspace management</div>,
+  ContractWorkspaceManagement: ({ embedded }: { embedded?: boolean }) => (
+    <div>Contract workspace management{embedded ? " (embedded)" : ""}</div>
+  ),
 }));
 
 vi.mock("./create-contract-form", () => ({
@@ -90,7 +92,9 @@ vi.mock("@/hooks/use-user-time-zone", () => ({
 
 // The timeline has its own tests; here only its placement matters.
 vi.mock("./contract-workspace-screens", () => ({
-  ContractWorkspacesCard: () => <div>Your workspaces</div>,
+  ContractWorkspacesCard: ({ embedded }: { embedded?: boolean }) => (
+    <div>Your workspaces{embedded ? " (embedded)" : ""}</div>
+  ),
 }));
 // Covered by its own tests.
 vi.mock("@/features/contract-groups/components/contract-group-field", () => ({
@@ -162,6 +166,19 @@ describe("ContractDetail query states", () => {
       refetchParties: vi.fn(),
       refetchHistory: vi.fn(),
     });
+  });
+
+  it("spaces the overview's header apart from its cards, and holds the workspaces in one card", () => {
+    const markup = renderSection("overview");
+    // 24px from the header to the content; the cards 16px apart.
+    expect(markup).toMatch(
+      /^<div class="space-y-6"><div class="flex flex-col items-start gap-2">/,
+    );
+    expect(markup).toContain('<div class="space-y-4">');
+    // Both workspace parts sit in one card headed "Workspaces".
+    expect(markup).toMatch(
+      />Workspaces<\/h2>[\s\S]*?Your workspaces \(embedded\)[\s\S]*?Contract workspace management \(embedded\)/,
+    );
   });
 
   it("offers the status history's filters, and says when nothing matches them", () => {

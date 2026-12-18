@@ -2,16 +2,10 @@
 
 import { useId, useState } from "react";
 import { WorkspaceIcon } from "./workspace-icon";
+import { WorkspacePart } from "./workspace-part";
 import type { AssignableContractWorkspace } from "@contractflow/contracts-schema";
 import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -44,10 +38,13 @@ export function ContractWorkspaceManagement({
   companyId,
   contractId,
   contractReference,
+  embedded = false,
 }: {
   companyId: string;
   contractId: string;
   contractReference: string;
+  /** A part of the overview's Workspaces card rather than a card. */
+  embedded?: boolean;
 }) {
   const fieldId = useId();
   const query = { companyId, contractId };
@@ -84,153 +81,145 @@ export function ContractWorkspaceManagement({
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>Contract workspaces</h2>
-        </CardTitle>
-        <CardDescription>
-          The workspaces this contract uses. People enter a workspace only with
-          a contract role in it, assigned separately.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        {workspaces.isLoading ? (
-          <div
-            role="status"
-            aria-label="Loading contract workspaces"
-            className="space-y-2"
-          >
-            <Skeleton className="h-14 w-full" />
-            <Skeleton className="h-14 w-full" />
-          </div>
-        ) : workspaces.error ? (
-          <Alert variant="destructive">
-            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-              <span>
-                {getApiErrorMessage(
-                  workspaces.error,
-                  "Unable to load contract workspaces.",
-                )}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => void workspaces.refetch()}
-              >
-                Retry
-              </Button>
-            </AlertDescription>
-          </Alert>
-        ) : enabled.length === 0 ? (
-          <p className="rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">
-            This contract has no workspaces yet.
-            {canManage ? " Add one below to start using it." : ""}
-          </p>
-        ) : (
-          <ListFrame>
-            {enabled.map((workspace) => (
-              <ListItem
-                key={workspace.id}
-                icon={<WorkspaceIcon workspace={workspace.id} tile />}
-                title={`${workspace.label} workspace`}
-                description={workspace.purpose}
-                actions={
-                  canManage ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      aria-label={`Remove the ${workspace.label} workspace`}
-                      onClick={() => setToRemove(workspace.id)}
-                    >
-                      Remove
-                    </Button>
-                  ) : null
-                }
-              />
-            ))}
-          </ListFrame>
-        )}
-
-        {canManage && !workspaces.isLoading && !workspaces.error ? (
-          addable.length ? (
-            <form
-              aria-label="Add a workspace"
-              className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-end"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void add();
-              }}
-            >
-              <FormField
-                id={`${fieldId}-add`}
-                label="Add a workspace"
-                className="sm:max-w-xs sm:flex-1"
-              >
-                {(control) => (
-                  <NativeSelect
-                    {...control}
-                    className="w-full"
-                    value={selected}
-                    onChange={(event) => {
-                      addState.reset();
-                      setToAdd(
-                        addable.find(({ id }) => id === event.target.value)
-                          ?.id ?? "",
-                      );
-                    }}
-                  >
-                    <NativeSelectOption value="">
-                      Choose a workspace
-                    </NativeSelectOption>
-                    {addable.map((workspace) => (
-                      <NativeSelectOption
-                        key={workspace.id}
-                        value={workspace.id}
-                      >
-                        {workspace.label}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                )}
-              </FormField>
-              <Button
-                type="submit"
-                disabled={!selected || addState.isLoading}
-                aria-busy={addState.isLoading || undefined}
-              >
-                {addState.isLoading ? "Adding…" : "Add workspace"}
-              </Button>
-            </form>
-          ) : (
-            <p className="border-t pt-4 text-sm text-muted-foreground">
-              This contract uses every available workspace.
-            </p>
-          )
-        ) : null}
-        {addState.error ? (
-          <Alert variant="destructive" role="alert">
-            <AlertDescription>
+    <WorkspacePart
+      embedded={embedded}
+      title={embedded ? "Workspaces on this contract" : "Contract workspaces"}
+      description="The workspaces this contract uses. People enter a workspace only with a contract role in it, assigned separately."
+      contentClassName="space-y-5"
+      after={
+        toRemove ? (
+          <RemoveWorkspaceDialog
+            companyId={companyId}
+            contractId={contractId}
+            contractReference={contractReference}
+            workspace={toRemove}
+            onClose={() => setToRemove(null)}
+          />
+        ) : null
+      }
+    >
+      {workspaces.isLoading ? (
+        <div
+          role="status"
+          aria-label="Loading contract workspaces"
+          className="space-y-2"
+        >
+          <Skeleton className="h-14 w-full" />
+          <Skeleton className="h-14 w-full" />
+        </div>
+      ) : workspaces.error ? (
+        <Alert variant="destructive">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            <span>
               {getApiErrorMessage(
-                addState.error,
-                "The workspace couldn't be added.",
+                workspaces.error,
+                "Unable to load contract workspaces.",
               )}
-            </AlertDescription>
-          </Alert>
-        ) : null}
-      </CardContent>
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void workspaces.refetch()}
+            >
+              Retry
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : enabled.length === 0 ? (
+        <p className="rounded-2xl border border-dashed p-4 text-sm text-muted-foreground">
+          This contract has no workspaces yet.
+          {canManage ? " Add one below to start using it." : ""}
+        </p>
+      ) : (
+        <ListFrame>
+          {enabled.map((workspace) => (
+            <ListItem
+              key={workspace.id}
+              icon={<WorkspaceIcon workspace={workspace.id} tile />}
+              title={`${workspace.label} workspace`}
+              description={workspace.purpose}
+              actions={
+                canManage ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label={`Remove the ${workspace.label} workspace`}
+                    onClick={() => setToRemove(workspace.id)}
+                  >
+                    Remove
+                  </Button>
+                ) : null
+              }
+            />
+          ))}
+        </ListFrame>
+      )}
 
-      {toRemove ? (
-        <RemoveWorkspaceDialog
-          companyId={companyId}
-          contractId={contractId}
-          contractReference={contractReference}
-          workspace={toRemove}
-          onClose={() => setToRemove(null)}
-        />
+      {canManage && !workspaces.isLoading && !workspaces.error ? (
+        addable.length ? (
+          <form
+            aria-label="Add a workspace"
+            className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-end"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void add();
+            }}
+          >
+            <FormField
+              id={`${fieldId}-add`}
+              label="Add a workspace"
+              className="sm:max-w-xs sm:flex-1"
+            >
+              {(control) => (
+                <NativeSelect
+                  {...control}
+                  className="w-full"
+                  value={selected}
+                  onChange={(event) => {
+                    addState.reset();
+                    setToAdd(
+                      addable.find(({ id }) => id === event.target.value)?.id ??
+                        "",
+                    );
+                  }}
+                >
+                  <NativeSelectOption value="">
+                    Choose a workspace
+                  </NativeSelectOption>
+                  {addable.map((workspace) => (
+                    <NativeSelectOption key={workspace.id} value={workspace.id}>
+                      {workspace.label}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              )}
+            </FormField>
+            <Button
+              type="submit"
+              disabled={!selected || addState.isLoading}
+              aria-busy={addState.isLoading || undefined}
+            >
+              {addState.isLoading ? "Adding…" : "Add workspace"}
+            </Button>
+          </form>
+        ) : (
+          <p className="border-t pt-4 text-sm text-muted-foreground">
+            This contract uses every available workspace.
+          </p>
+        )
       ) : null}
-    </Card>
+      {addState.error ? (
+        <Alert variant="destructive" role="alert">
+          <AlertDescription>
+            {getApiErrorMessage(
+              addState.error,
+              "The workspace couldn't be added.",
+            )}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+    </WorkspacePart>
   );
 }
 

@@ -916,24 +916,25 @@ export function ContractDetail({
 
   const contract = detail.contract;
   return (
-    <div className="space-y-4">
-      <div>
+    // The header sits 24px above the content; the cards are 16px apart, so
+    // the header reads as the page's, not as one more card.
+    <div className="space-y-6">
+      {/* One 8px gap between the header's lines, none set by the lines. */}
+      <div className="flex flex-col items-start gap-2">
         {/* From md up the breadcrumb and the contract menu lead back. */}
         <Link
-          className="mb-3 inline-block text-sm text-primary underline-offset-4 hover:underline md:hidden"
+          className="text-sm text-primary underline-offset-4 hover:underline md:hidden"
           href="/dashboards/contracts"
         >
           Back to contracts
         </Link>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
+        <div className="flex w-full flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-1">
             <p className="text-sm text-muted-foreground">
               {contract.referenceNumber} ·{" "}
               {humanizeEnumValue(contract.contractType)}
             </p>
-            <h1 className="mt-1 type-page-title break-words">
-              {contract.title}
-            </h1>
+            <h1 className="type-page-title break-words">{contract.title}</h1>
           </div>
           <div className="flex flex-wrap gap-2">
             {contract.deletedAt ? (
@@ -943,7 +944,7 @@ export function ContractDetail({
           </div>
         </div>
         {contract.description ? (
-          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+          <p className="max-w-[65ch] text-sm leading-6 text-muted-foreground">
             {contract.description}
           </p>
         ) : null}
@@ -956,258 +957,279 @@ export function ContractDetail({
         )}
       </div>
 
-      <ArchivedContractNotice companyId={companyId} contract={contract} />
+      <div className="space-y-4">
+        <ArchivedContractNotice companyId={companyId} contract={contract} />
 
-      {section === "overview" ? (
-        <>
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <h2>Contract details</h2>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-3 xl:grid-cols-4">
-              <DetailValue
-                label="Your party"
-                value={humanizeEnumValue(detail.membership.partyType)}
+        {section === "overview" ? (
+          <>
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  <h2>Contract details</h2>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-3 xl:grid-cols-4">
+                <DetailValue
+                  label="Your party"
+                  value={humanizeEnumValue(detail.membership.partyType)}
+                />
+                <DetailValue
+                  label="Original value"
+                  wide
+                  value={formatMoneyMinor(
+                    contract.originalValueMinor,
+                    contract.currencyCode,
+                  )}
+                />
+                <DetailValue
+                  label="Current value"
+                  wide
+                  value={formatMoneyMinor(
+                    contract.currentValueMinor,
+                    contract.currencyCode,
+                  )}
+                />
+                <DetailValue
+                  label="Award date"
+                  value={formatCalendarDate(contract.awardDate)}
+                />
+                <DetailValue
+                  label="Start date"
+                  value={formatCalendarDate(contract.startDate)}
+                />
+                <DetailValue
+                  label="Original end date"
+                  value={formatCalendarDate(contract.endDate)}
+                />
+                {/* Set by approved variations only (decision D-05). */}
+                <DetailValue
+                  label="Revised end date"
+                  value={
+                    contract.revisedEndDate
+                      ? formatCalendarDate(contract.revisedEndDate)
+                      : "No approved time change"
+                  }
+                />
+              </CardContent>
+            </Card>
+            {viewer?.canManageCompany &&
+            detail.membership.partyType === EPartyType.AWARDING &&
+            !contract.deletedAt ? (
+              <VariationApprovalsCard
+                companyId={companyId}
+                contractId={contractId}
               />
-              <DetailValue
-                label="Original value"
-                wide
-                value={formatMoneyMinor(
-                  contract.originalValueMinor,
-                  contract.currencyCode,
+            ) : null}
+            {/* One card for the workspaces: the ones you can open, then the
+              ones the contract uses. */}
+            <Card>
+              <CardHeader>
+                <CardTitle>
+                  <h2>Workspaces</h2>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Archiving revoked every role: nobody can enter a workspace. */}
+                {contract.deletedAt ? null : (
+                  <ContractWorkspacesCard
+                    companyId={companyId}
+                    contractId={contractId}
+                    canAssignRoles={access.roles === true}
+                    embedded
+                  />
                 )}
-              />
-              <DetailValue
-                label="Current value"
-                wide
-                value={formatMoneyMinor(
-                  contract.currentValueMinor,
-                  contract.currencyCode,
-                )}
-              />
-              <DetailValue
-                label="Award date"
-                value={formatCalendarDate(contract.awardDate)}
-              />
-              <DetailValue
-                label="Start date"
-                value={formatCalendarDate(contract.startDate)}
-              />
-              <DetailValue
-                label="Original end date"
-                value={formatCalendarDate(contract.endDate)}
-              />
-              {/* Set by approved variations only (decision D-05). */}
-              <DetailValue
-                label="Revised end date"
-                value={
-                  contract.revisedEndDate
-                    ? formatCalendarDate(contract.revisedEndDate)
-                    : "No approved time change"
+                <div
+                  className={contract.deletedAt ? undefined : "border-t pt-6"}
+                >
+                  <ContractWorkspaceManagement
+                    companyId={companyId}
+                    contractId={contractId}
+                    contractReference={contract.referenceNumber}
+                    embedded
+                  />
+                </div>
+              </CardContent>
+            </Card>
+            <ContractLifecycleManagement
+              companyId={companyId}
+              contract={contract}
+              part="manage"
+            />
+          </>
+        ) : null}
+
+        {section === "parties" ? (
+          <>
+            <ListCard
+              title="Contract parties"
+              description="Companies recorded as parties to this contract."
+            >
+              <DataTable
+                label="Contract parties"
+                columns={PARTY_COLUMNS}
+                rows={parties ?? []}
+                getRowKey={(party) => party.id}
+                isLoading={partiesLoading}
+                loadingLabel="Loading parties…"
+                skeletonRows={3}
+                error={
+                  partiesError
+                    ? getApiErrorMessage(
+                        partiesError,
+                        "Unable to load contract parties.",
+                      )
+                    : null
+                }
+                onRetry={() => void refetchParties()}
+                empty={
+                  <DataTableEmpty title="No party details are available." />
                 }
               />
-            </CardContent>
-          </Card>
-          {viewer?.canManageCompany &&
-          detail.membership.partyType === EPartyType.AWARDING &&
-          !contract.deletedAt ? (
-            <VariationApprovalsCard
+            </ListCard>
+            <ContractLifecycleManagement
               companyId={companyId}
-              contractId={contractId}
+              contract={contract}
+              part="invitations"
+              target={target}
             />
-          ) : null}
-          {/* Archiving revoked every role: nobody can enter a workspace. */}
-          {contract.deletedAt ? null : (
-            <ContractWorkspacesCard
-              companyId={companyId}
-              contractId={contractId}
-              canAssignRoles={access.roles === true}
-            />
-          )}
-          <ContractWorkspaceManagement
-            companyId={companyId}
-            contractId={contractId}
-            contractReference={contract.referenceNumber}
-          />
-          <ContractLifecycleManagement
+          </>
+        ) : null}
+
+        {isRestrictedContractSection(section) ? (
+          <RestrictedSection
+            allowed={access[section]}
+            overviewHref={contractSectionHref(contractId, "overview")}
+          >
+            {section === "roles" ? (
+              <ContractRoleAssignmentManagement
+                companyId={companyId}
+                contractId={contractId}
+                contractLabel={`${contract.referenceNumber} · ${contract.title}`}
+                initialWorkspace={rolesWorkspace ?? undefined}
+                target={target}
+              />
+            ) : section === "sites" ? (
+              <ContractSiteManagement
+                companyId={companyId}
+                contract={contract}
+                target={target}
+              />
+            ) : (
+              <ContractSignatoryManagement
+                companyId={companyId}
+                contract={contract}
+                target={target}
+              />
+            )}
+          </RestrictedSection>
+        ) : null}
+
+        {section === "documents" ? (
+          <ContractDocuments
             companyId={companyId}
             contract={contract}
-            part="manage"
+            target={target}
           />
-        </>
-      ) : null}
+        ) : null}
 
-      {section === "parties" ? (
-        <>
+        {section === "history" ? (
           <ListCard
-            title="Contract parties"
-            description="Companies recorded as parties to this contract."
+            title="Status history"
+            description="Recorded status changes, newest first. Filter by a status the contract moved to or from, or by when it changed."
           >
+            <DataTableToolbar>
+              <DataTableFilters
+                label="status history"
+                fields={[
+                  {
+                    kind: "select",
+                    id: "status",
+                    label: "Status",
+                    value: historyFilters.status,
+                    options: STATUS_HISTORY_FILTERS.map((value) => ({
+                      value,
+                      label: value ? humanizeEnumValue(value) : "All changes",
+                    })),
+                  },
+                  {
+                    kind: "dateRange",
+                    id: "changed",
+                    label: "Changed between",
+                    from: historyFilters.fromDay,
+                    to: historyFilters.toDay,
+                    max: todayAsCalendarDate(),
+                  },
+                ]}
+                onApply={(next) =>
+                  setHistoryFilters({
+                    status: next.status as typeof historyFilters.status,
+                    fromDay: next["changed.from"],
+                    toDay: next["changed.to"],
+                  })
+                }
+              />
+            </DataTableToolbar>
             <DataTable
-              label="Contract parties"
-              columns={PARTY_COLUMNS}
-              rows={parties ?? []}
-              getRowKey={(party) => party.id}
-              isLoading={partiesLoading}
-              loadingLabel="Loading parties…"
+              label="Status history"
+              columns={historyColumns(timeZone)}
+              rows={history?.data ?? []}
+              getRowKey={(entry) => entry.id}
+              isLoading={historyLoading}
+              loadingLabel="Loading status history…"
               skeletonRows={3}
               error={
-                partiesError
+                historyError
                   ? getApiErrorMessage(
-                      partiesError,
-                      "Unable to load contract parties.",
+                      historyError,
+                      "Unable to load status history.",
                     )
                   : null
               }
-              onRetry={() => void refetchParties()}
-              empty={<DataTableEmpty title="No party details are available." />}
-            />
-          </ListCard>
-          <ContractLifecycleManagement
-            companyId={companyId}
-            contract={contract}
-            part="invitations"
-            target={target}
-          />
-        </>
-      ) : null}
-
-      {isRestrictedContractSection(section) ? (
-        <RestrictedSection
-          allowed={access[section]}
-          overviewHref={contractSectionHref(contractId, "overview")}
-        >
-          {section === "roles" ? (
-            <ContractRoleAssignmentManagement
-              companyId={companyId}
-              contractId={contractId}
-              contractLabel={`${contract.referenceNumber} · ${contract.title}`}
-              initialWorkspace={rolesWorkspace ?? undefined}
-              target={target}
-            />
-          ) : section === "sites" ? (
-            <ContractSiteManagement
-              companyId={companyId}
-              contract={contract}
-              target={target}
-            />
-          ) : (
-            <ContractSignatoryManagement
-              companyId={companyId}
-              contract={contract}
-              target={target}
-            />
-          )}
-        </RestrictedSection>
-      ) : null}
-
-      {section === "documents" ? (
-        <ContractDocuments
-          companyId={companyId}
-          contract={contract}
-          target={target}
-        />
-      ) : null}
-
-      {section === "history" ? (
-        <ListCard
-          title="Status history"
-          description="Recorded status changes, newest first. Filter by a status the contract moved to or from, or by when it changed."
-        >
-          <DataTableToolbar>
-            <DataTableFilters
-              label="status history"
-              fields={[
-                {
-                  kind: "select",
-                  id: "status",
-                  label: "Status",
-                  value: historyFilters.status,
-                  options: STATUS_HISTORY_FILTERS.map((value) => ({
-                    value,
-                    label: value ? humanizeEnumValue(value) : "All changes",
-                  })),
-                },
-                {
-                  kind: "dateRange",
-                  id: "changed",
-                  label: "Changed between",
-                  from: historyFilters.fromDay,
-                  to: historyFilters.toDay,
-                  max: todayAsCalendarDate(),
-                },
-              ]}
-              onApply={(next) =>
-                setHistoryFilters({
-                  status: next.status as typeof historyFilters.status,
-                  fromDay: next["changed.from"],
-                  toDay: next["changed.to"],
-                })
+              onRetry={() => void refetchHistory()}
+              empty={
+                historyFiltered ? (
+                  <DataTableEmpty
+                    title="No status changes match these filters."
+                    description="Try another status or dates, or clear the filters to see every change."
+                    action={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={clearHistoryFilters}
+                      >
+                        Clear filters
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <DataTableEmpty title="No status changes have been recorded." />
+                )
+              }
+              pagination={
+                history
+                  ? {
+                      meta: history.meta,
+                      itemLabel: "status changes",
+                      isFetching: historyFetching,
+                      onPageChange: setHistoryPage,
+                      onPageSizeChange: setHistoryPageSize,
+                    }
+                  : undefined
               }
             />
-          </DataTableToolbar>
-          <DataTable
-            label="Status history"
-            columns={historyColumns(timeZone)}
-            rows={history?.data ?? []}
-            getRowKey={(entry) => entry.id}
-            isLoading={historyLoading}
-            loadingLabel="Loading status history…"
-            skeletonRows={3}
-            error={
-              historyError
-                ? getApiErrorMessage(
-                    historyError,
-                    "Unable to load status history.",
-                  )
-                : null
-            }
-            onRetry={() => void refetchHistory()}
-            empty={
-              historyFiltered ? (
-                <DataTableEmpty
-                  title="No status changes match these filters."
-                  description="Try another status or dates, or clear the filters to see every change."
-                  action={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={clearHistoryFilters}
-                    >
-                      Clear filters
-                    </Button>
-                  }
-                />
-              ) : (
-                <DataTableEmpty title="No status changes have been recorded." />
-              )
-            }
-            pagination={
-              history
-                ? {
-                    meta: history.meta,
-                    itemLabel: "status changes",
-                    isFetching: historyFetching,
-                    onPageChange: setHistoryPage,
-                    onPageSizeChange: setHistoryPageSize,
-                  }
-                : undefined
-            }
-          />
-        </ListCard>
-      ) : null}
+          </ListCard>
+        ) : null}
 
-      {/* A separate request: each section still works if the other fails. */}
-      {section === "history" ? (
-        <ContractActivity
-          companyId={companyId}
-          contractId={contractId}
-          viewer={viewer}
-          sectionAccess={access}
-        />
-      ) : null}
+        {/* A separate request: each section still works if the other fails. */}
+        {section === "history" ? (
+          <ContractActivity
+            companyId={companyId}
+            contractId={contractId}
+            viewer={viewer}
+            sectionAccess={access}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }

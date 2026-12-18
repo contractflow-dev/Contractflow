@@ -56,7 +56,8 @@ export function ContractGroupField({
   const group = currentData.group;
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+    // Spaced by its parent: no outer margin of its own.
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
       <span className="text-muted-foreground">Group:</span>
       {group && canManage ? (
         <Link
