@@ -69,8 +69,8 @@ describe("AppShell", () => {
       /<header[^>]*>[\s\S]*Header content[\s\S]*<\/header>/,
     );
     expect(markup).toMatch(/<main[^>]*>[\s\S]*Page content[\s\S]*<\/main>/);
-    // The main area, not the sidebar, has the dotted background.
-    expect(markup).toMatch(/<div class="page-dots [^"]*"><header/);
+    // The main area, not the sidebar, has the brand-mark background.
+    expect(markup).toMatch(/<div class="page-pattern [^"]*"><header/);
     expect(markup).toContain("Brand");
     expect(markup).toContain("Footer note");
   });
