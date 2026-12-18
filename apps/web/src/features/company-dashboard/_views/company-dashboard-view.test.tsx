@@ -14,7 +14,7 @@ import {
   headingOutline,
   headingProblems,
 } from "@/components/page-header/heading-outline";
-import { CompanyDashboardView, greeting } from "./company-dashboard-view";
+import { CompanyDashboardView, greetingFor } from "./company-dashboard-view";
 
 const mocks = vi.hoisted(() => ({
   getDashboard: vi.fn(),
@@ -178,8 +178,9 @@ describe("CompanyDashboardView", () => {
   it("greets the administrator by first name, under one page heading", () => {
     const markup = render();
 
+    // The greeting first; it gives way to "Overview" (see useGreeting).
     expect(markup).toMatch(
-      /<h1[^>]*>Good (morning|afternoon|evening), Ari<\/h1>/,
+      /<h1[^>]*><span[^>]*>Good (morning|afternoon|evening), Ari<\/span><\/h1>/,
     );
     expect(markup.match(/<h1/g)).toHaveLength(1);
     expect(markup).toContain("Here’s where your contracts stand today.");
@@ -378,16 +379,16 @@ describe("CompanyDashboardView", () => {
   });
 });
 
-describe("greeting", () => {
+describe("greetingFor", () => {
   it("follows the time of day in the user's time zone", () => {
-    expect(greeting("UTC", new Date("2026-11-09T09:30:00Z"))).toBe(
+    expect(greetingFor("UTC", new Date("2026-11-09T09:30:00Z"))).toBe(
       "Good morning",
     );
     // Lagos is UTC+1: 13:00 UTC is 14:00 there, and 17:30 UTC is 18:30.
-    expect(greeting("Africa/Lagos", new Date("2026-11-09T13:00:00Z"))).toBe(
+    expect(greetingFor("Africa/Lagos", new Date("2026-11-09T13:00:00Z"))).toBe(
       "Good afternoon",
     );
-    expect(greeting("Africa/Lagos", new Date("2026-11-09T17:30:00Z"))).toBe(
+    expect(greetingFor("Africa/Lagos", new Date("2026-11-09T17:30:00Z"))).toBe(
       "Good evening",
     );
   });

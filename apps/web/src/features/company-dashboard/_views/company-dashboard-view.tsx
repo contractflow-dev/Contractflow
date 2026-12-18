@@ -25,6 +25,7 @@ import {
 } from "@workspace/ui/components/card";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import { PageHeader } from "@/components/page-header/page-header";
+import { useGreeting } from "../use-greeting";
 import { StatusBadge } from "@/components/status-badge/status-badge";
 import { useUserTimeZone } from "@/hooks/use-user-time-zone";
 import { getApiErrorMessage } from "@/lib/apiError";
@@ -74,6 +75,8 @@ function DashboardContent({ companyId }: { companyId: string }) {
   const { data: user } = useGetCurrentUserQuery();
   const timeZone = useUserTimeZone();
   const firstTime = data?.summary.totalContractCount === 0;
+  // "Good morning, Ari" for a few seconds, then "Overview".
+  const greeting = useGreeting();
 
   return (
     // Three clear steps: 8px from a section's heading to its cards, 16px
@@ -82,7 +85,17 @@ function DashboardContent({ companyId }: { companyId: string }) {
       {/* The line sets the page's own controls apart from its content. */}
       <PageHeader
         className="border-b pb-6"
-        title={`${greeting(timeZone)}${user?.firstName ? `, ${user.firstName}` : ""}`}
+        title={
+          // The greeting, then the page's name; each fades in as it comes.
+          <span
+            key={greeting ? "greeting" : "title"}
+            className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500"
+          >
+            {greeting
+              ? `${greetingFor(timeZone)}${user?.firstName ? `, ${user.firstName}` : ""}`
+              : "Overview"}
+          </span>
+        }
         description={
           firstTime
             ? "Welcome to your ContractFlow workspace. Let’s get your contract operations up and running."
@@ -481,7 +494,7 @@ function EndingSoon({ data }: { data: ICompanyDashboardResponse }) {
 }
 
 /** "Good morning" / "Good afternoon" / "Good evening" in the user's time zone. */
-export function greeting(timeZone?: string, now: Date = new Date()): string {
+export function greetingFor(timeZone?: string, now: Date = new Date()): string {
   const hour = Number(
     new Intl.DateTimeFormat("en-GB", {
       hour: "numeric",
