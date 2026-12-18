@@ -25,6 +25,7 @@ import { useUserTimeZone } from "@/hooks/use-user-time-zone";
 import { getApiErrorMessage } from "@/lib/apiError";
 import { formatDate, humanizeEnumValue } from "@/lib/format";
 import { notifySuccess } from "@/lib/notify";
+import { WorkspaceIcon } from "./workspace-icon";
 import {
   useGetContractRoleAssignmentsQuery,
   useGetContractRoleManagementPermissionsQuery,
@@ -435,12 +436,6 @@ export function ContractRoleAssignmentManagement({
 
 const formatLabel = humanizeEnumValue;
 
-const WORKSPACE_DOTS: Record<AssignableContractWorkspace, string> = {
-  project: "bg-dept-client-pm",
-  hse: "bg-dept-hse",
-  finance: "bg-dept-finance",
-};
-
 /**
  * The contract's enabled workspaces side by side, each with the company's
  * people in it (prototype D5). Actions go through the parent, which owns
@@ -573,10 +568,7 @@ function WorkspaceTeamCard({
       <CardHeader className="flex flex-row items-center justify-between gap-2">
         <CardTitle>
           <h3 className="flex items-center gap-2 type-subsection-title">
-            <span
-              aria-hidden="true"
-              className={`size-2 rounded-full ${WORKSPACE_DOTS[workspace]}`}
-            />
+            <WorkspaceIcon workspace={workspace} tile className="size-7" />
             {label} workspace
           </h3>
         </CardTitle>

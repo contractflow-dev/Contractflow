@@ -178,7 +178,10 @@ describe("ContractWorkspace", () => {
     const markup = renderWorkspace("project");
 
     expect(markup).toContain("CTR-001 · Alpha pipeline integrity");
-    expect(markup).toMatch(/<h1[^>]*>Project workspace<\/h1>/);
+    // The title carries the workspace's icon, in its tile.
+    expect(markup).toMatch(
+      /<h1[^>]*><span aria-hidden="true" data-workspace="project"[^>]*>[\s\S]*?<\/span>Project workspace<\/h1>/,
+    );
     expect(markup).not.toContain('aria-label="Workspaces"');
     expect(markup).not.toContain("workspace sections");
     expect(markup).not.toContain('aria-current="page"');

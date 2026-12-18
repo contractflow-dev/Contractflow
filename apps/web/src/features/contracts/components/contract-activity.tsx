@@ -74,6 +74,7 @@ import {
   type RestrictedContractSection,
 } from "../contract-sections";
 import { CONTRACT_WORKSPACES } from "../contract-workspaces";
+import { WorkspaceIcon } from "./workspace-icon";
 
 /**
  * Status changes are written to both the status history and the activity
@@ -819,6 +820,25 @@ export function activityWhere(
   );
 }
 
+/** Where an entry happened: the workspace with its icon, or the contract. */
+function ActivityWhere({
+  workspace,
+}: {
+  workspace: ContractActivityItem["workspace"];
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {workspace ? (
+        <WorkspaceIcon
+          workspace={workspace}
+          className="size-3.5 text-muted-foreground"
+        />
+      ) : null}
+      {activityWhere(workspace)}
+    </span>
+  );
+}
+
 /** The log's columns, in reading order: when, what happened, who, where, kind. */
 export const ACTIVITY_COLUMN_HEADERS = [
   "When",
@@ -927,7 +947,7 @@ export function activityTableColumns(
     {
       id: "where",
       header: where,
-      cell: (entry) => activityWhere(entry.workspace),
+      cell: (entry) => <ActivityWhere workspace={entry.workspace} />,
       className: "align-top",
     },
     {
@@ -956,7 +976,9 @@ export function ActivityTableCard({
         <dt className="text-muted-foreground">Who</dt>
         <dd className="break-words">{activityActor(entry, viewer)}</dd>
         <dt className="text-muted-foreground">Where</dt>
-        <dd>{activityWhere(entry.workspace)}</dd>
+        <dd>
+          <ActivityWhere workspace={entry.workspace} />
+        </dd>
         <dt className="text-muted-foreground">Kind</dt>
         <dd>
           <ActivityKind action={entry.action} />

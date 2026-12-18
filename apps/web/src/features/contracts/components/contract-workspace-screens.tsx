@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RiArrowRightLine, RiShieldUserLine } from "@remixicon/react";
+import { WorkspaceIcon } from "./workspace-icon";
 import {
   type AssignableContractWorkspace,
   type ContractWorkspaceAccess,
@@ -223,7 +224,10 @@ export function ContractWorkspace({
             <p className="text-sm break-words text-muted-foreground">
               {detail.contract.referenceNumber} · {detail.contract.title}
             </p>
-            <h1 className="mt-1 type-page-title">{meta.label} workspace</h1>
+            <h1 className="mt-1 flex items-center gap-3 type-page-title">
+              <WorkspaceIcon workspace={meta.id} tile className="size-9" />
+              {meta.label} workspace
+            </h1>
           </div>
           <StatusBadge status={detail.contract.status} />
         </div>
@@ -602,8 +606,11 @@ export function ContractWorkspacesCard({
                   href={contractWorkspaceHref(contractId, entry.workspace)}
                   className="flex h-full flex-col gap-1 rounded-2xl border bg-card p-4 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30"
                 >
-                  <span className="flex items-center justify-between gap-2 font-medium">
-                    {workspaceMeta(entry.workspace).label} workspace
+                  <span className="flex items-center gap-3 font-medium">
+                    <WorkspaceIcon workspace={entry.workspace} tile />
+                    <span className="min-w-0 flex-1">
+                      {workspaceMeta(entry.workspace).label} workspace
+                    </span>
                     <RiArrowRightLine
                       className="size-4 text-muted-foreground"
                       aria-hidden="true"

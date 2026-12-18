@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { FolderKanban } from "lucide-react";
+import { WorkspaceIcon } from "./workspace-icon";
 import type { AssignableContractWorkspace } from "@contractflow/contracts-schema";
 import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Button } from "@workspace/ui/components/button";
@@ -132,7 +132,7 @@ export function ContractWorkspaceManagement({
             {enabled.map((workspace) => (
               <ListItem
                 key={workspace.id}
-                icon={<FolderKanban aria-hidden="true" />}
+                icon={<WorkspaceIcon workspace={workspace.id} tile />}
                 title={`${workspace.label} workspace`}
                 description={workspace.purpose}
                 actions={

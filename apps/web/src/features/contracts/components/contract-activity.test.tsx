@@ -347,8 +347,11 @@ describe("ContractActivity", () => {
     ].map((text) => hseRow.indexOf(text));
     expect(order.every((index) => index >= 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    // A contract-wide entry has no workspace.
+    // The workspace's icon sits beside its name; a contract-wide entry has
+    // no workspace, and no icon.
+    expect(hseRow).toMatch(/data-workspace="hse"[^>]*>[\s\S]*?<\/svg>HSE</);
     expect(contractRow).toContain(">Whole contract<");
+    expect(contractRow).not.toContain("data-workspace");
   });
 
   it("leaves status changes to the status history instead of listing them twice", () => {

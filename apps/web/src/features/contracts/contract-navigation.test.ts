@@ -3,7 +3,9 @@ import {
   EClientContractRole,
   type ContractWorkspaceAccess,
 } from "@contractflow/contracts-schema";
+import { RiUserSettingsLine } from "@remixicon/react";
 import { activeNavChild } from "@/components/app-shell/navigation";
+import { CONTRACT_WORKSPACES, workspaceMeta } from "./contract-workspaces";
 import {
   contractBreadcrumbs,
   contractIdFromPath,
@@ -42,6 +44,22 @@ const groupsFor = (
 
 const named = (groups: ReturnType<typeof groupsFor>) =>
   groups.map(({ label, items }) => [label, items.map((item) => item.label)]);
+
+describe("workspace icons in the contract navigation", () => {
+  it("gives each workspace's overview its own icon, and Role assignments no shield", () => {
+    const groups = groupsFor({
+      workspaces: [access("project"), access("hse"), access("finance")],
+    });
+    const icon = (label: string) =>
+      groups.flatMap(({ items }) => items).find((item) => item.label === label)
+        ?.icon;
+    for (const { id, label } of CONTRACT_WORKSPACES) {
+      expect(icon(`${label} overview`), id).toBe(workspaceMeta(id).icon);
+    }
+    expect(icon("Role assignments")).toBe(RiUserSettingsLine);
+    expect(new Set(CONTRACT_WORKSPACES.map(({ icon }) => icon)).size).toBe(3);
+  });
+});
 
 describe("contractIdFromPath", () => {
   it("finds the contract on any of its pages", () => {

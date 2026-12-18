@@ -30,6 +30,8 @@ import {
   timeZoneOptions,
   type CreateContractFormValues,
 } from "../create-contract-schema";
+import { workspaceMeta } from "../contract-workspaces";
+import { WorkspaceIcon } from "./workspace-icon";
 
 const fieldId = (name: string) => `new-contract-${name}`;
 
@@ -169,8 +171,12 @@ export function ContractPartiesFields() {
                         )
                       }
                     />
-                    <FieldLabel htmlFor={id} className="font-normal">
-                      {humanizeEnumValue(workspace)}
+                    <FieldLabel
+                      htmlFor={id}
+                      className="flex items-center gap-1.5 font-normal"
+                    >
+                      <WorkspaceIcon workspace={workspace} />
+                      {workspaceMeta(workspace).label}
                     </FieldLabel>
                   </Field>
                 );
