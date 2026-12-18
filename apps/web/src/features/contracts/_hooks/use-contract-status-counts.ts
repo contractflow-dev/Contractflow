@@ -1,6 +1,6 @@
 "use client";
 
-import { EContractStatus } from "@contractflow/contracts-schema";
+import { EContractStatus, EContractType } from "@contractflow/contracts-schema";
 import { useGetContractsQuery } from "@/services/contractApi";
 
 /** The register's predefined status filters, in display order. "" is all. */
@@ -16,7 +16,8 @@ export type ContractStatusFilter = (typeof CONTRACT_STATUS_FILTERS)[number];
 
 /**
  * How many contracts each status filter would show, from the API: each is the
- * `meta.totalItems` of a one-row request with the list's own search, archived
+ * `meta.totalItems` of a one-row request with the list's own search, type,
+ * archived
  * setting and scope, so it covers exactly what the server would list and
  * nothing the reader can't see. A count is undefined until its answer
  * arrives (or if it fails), and is then left out rather than guessed.
@@ -25,11 +26,14 @@ export function useContractStatusCounts(
   companyId: string,
   {
     search,
+    contractType,
     includeDeleted,
     assignedToMe = false,
   }: {
-    /** The search the list applies (after the typing pause). */
+    /** The search the list applies. */
     search: string;
+    /** Counts within this type, as the list shows it. */
+    contractType?: EContractType | "";
     includeDeleted: boolean;
     assignedToMe?: boolean;
   },
@@ -37,6 +41,7 @@ export function useContractStatusCounts(
   const base = {
     companyId,
     search: search || undefined,
+    contractType: contractType || undefined,
     includeDeleted,
     assignedToMe: assignedToMe || undefined,
     page: 1,

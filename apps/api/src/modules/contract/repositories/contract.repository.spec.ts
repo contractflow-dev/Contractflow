@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { getMetadataArgsStorage } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { EContractType } from '@contractflow/contracts-schema';
 import { Contract } from '../entities/contract.entity';
 import { ContractRepository } from './contract.repository';
 
@@ -65,13 +66,18 @@ describe('ContractRepository', () => {
       'scope_member.status = :__scopeMemberStatus',
     );
     expect(sub.andWhere).toHaveBeenCalledWith('scope_member.leftAt IS NULL');
-    expect(sub.andWhere).toHaveBeenCalledWith('scope_assignment.revokedAt IS NULL');
+    expect(sub.andWhere).toHaveBeenCalledWith(
+      'scope_assignment.revokedAt IS NULL',
+    );
     expect(sub.where).toHaveBeenCalledWith(
       'scope_assignment.contractPartyId = scope_party.id',
     );
     // The assignment alone decides visibility: no administrator branch.
     expect(sub.andWhere).toHaveBeenCalledWith('EXISTS (SELECT 1)');
-    expect(qb.andWhere).toHaveBeenCalledWith('EXISTS (SELECT 1)', MEMBER_PARAMS);
+    expect(qb.andWhere).toHaveBeenCalledWith(
+      'EXISTS (SELECT 1)',
+      MEMBER_PARAMS,
+    );
   });
 
   it('adds Company Administrator oversight only when asked, checked against the stored role', async () => {
@@ -89,17 +95,17 @@ describe('ContractRepository', () => {
   it('applies the visibility restriction when loading one contract', async () => {
     await repository.findById(MEMBER, 'c-1');
 
-    expect(qb.andWhere).toHaveBeenCalledWith('EXISTS (SELECT 1)', MEMBER_PARAMS);
+    expect(qb.andWhere).toHaveBeenCalledWith(
+      'EXISTS (SELECT 1)',
+      MEMBER_PARAMS,
+    );
     expect(qb.andWhere).toHaveBeenCalledWith('contract.id = :id', {
       id: 'c-1',
     });
   });
 
   it('escapes search wildcards and pages the result', async () => {
-    await repository.searchPage(
-      MEMBER,
-      { search: '50%_', skip: 5, take: 5 },
-    );
+    await repository.searchPage(MEMBER, { search: '50%_', skip: 5, take: 5 });
 
     expect(qb.andWhere).toHaveBeenCalledWith(expect.any(String), {
       search: '%50\\%\\_%',
@@ -108,11 +114,22 @@ describe('ContractRepository', () => {
     expect(qb.take).toHaveBeenCalledWith(5);
   });
 
-  it('maps archived-contract creator filtering to the declared creator column', async () => {
-    await repository.searchPage(
-      MEMBER,
-      { includeDeleted: true, creatorCompanyId: 'co-1' },
+  it('narrows the list to one contract type when asked', async () => {
+    await repository.searchPage(MEMBER, {
+      contractType: EContractType.MAINTENANCE,
+    });
+
+    expect(qb.andWhere).toHaveBeenCalledWith(
+      'contract.contractType = :contractType',
+      { contractType: EContractType.MAINTENANCE },
     );
+  });
+
+  it('maps archived-contract creator filtering to the declared creator column', async () => {
+    await repository.searchPage(MEMBER, {
+      includeDeleted: true,
+      creatorCompanyId: 'co-1',
+    });
 
     const creatorColumn = getMetadataArgsStorage().columns.find(
       ({ target, propertyName }) =>

@@ -1,11 +1,22 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+
+/** How long typing must pause before the search applies. */
+export const SEARCH_DELAY_MS = 500;
+/** Shorter text counts as no search, so one letter never scans everything. */
+export const SEARCH_MIN_LENGTH = 2;
+
+/** The text a search is for: trimmed, with runs of spaces made single. */
+export const normalizeSearch = (value: string) =>
+  value.trim().replace(/\s+/g, " ");
 
 /**
- * A search box whose text applies only when the user asks: pressing the
- * Search button or Enter. Typing alone sends nothing, so a request goes out
- * once per search, not once per pause. Clearing the box applies at once.
+ * A search box that applies as the user types, sparingly: once typing has
+ * paused for `SEARCH_DELAY_MS`, and only for at least `SEARCH_MIN_LENGTH`
+ * characters (less counts as no search). The same text again, in another
+ * case or spacing, sends nothing. Enter and clearing apply at once.
  *
  * `onApply` runs whenever the applied term changes, such as resetting to
  * page 1.
@@ -15,11 +26,24 @@ export function useSearchTerm(onApply?: () => void) {
   const [term, setTerm] = useState("");
 
   const apply = (value: string) => {
-    const next = value.trim();
-    if (next === term) return;
-    setTerm(next);
+    // The database compares without case, so neither do repeats.
+    if (value.toLowerCase() === term.toLowerCase()) return;
+    setTerm(value);
     onApply?.();
   };
+
+  const typed = normalizeSearch(input);
+  const debounced = useDebouncedValue(
+    typed.length >= SEARCH_MIN_LENGTH ? typed : "",
+    SEARCH_DELAY_MS,
+  );
+  // Each new pause applies once, in the render that sees it, so the list
+  // never asks for the old page with the new term.
+  const [lastPause, setLastPause] = useState(debounced);
+  if (lastPause !== debounced) {
+    setLastPause(debounced);
+    apply(debounced);
+  }
 
   return {
     /** What is typed in the box. */
@@ -27,11 +51,12 @@ export function useSearchTerm(onApply?: () => void) {
     setInput,
     /** The search the results are for. */
     term,
+    /** Enter applies what is typed straight away. */
     submit(event: FormEvent<HTMLFormElement>) {
       event.preventDefault();
-      apply(input);
+      apply(typed);
     },
-    /** Empties the box and shows everything again. */
+    /** Empties the box and shows everything again, at once. */
     clear() {
       setInput("");
       apply("");

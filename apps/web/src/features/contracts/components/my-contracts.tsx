@@ -100,26 +100,20 @@ export function MyContracts({
                 onSubmit={submitSearch}
                 className="w-full sm:max-w-md"
               >
-                {/* Applies with the button or Enter, never while typing. */}
+                {/* Applies as typing pauses, or at once on Enter. */}
                 <Field>
                   <FieldLabel htmlFor="my-contract-search">
                     Search my contracts
                   </FieldLabel>
-                  <div className="flex gap-2">
-                    <Input
-                      id="my-contract-search"
-                      type="search"
-                      value={searchInput}
-                      maxLength={100}
-                      placeholder="Title or reference"
-                      autoComplete="off"
-                      onChange={(event) => setSearchInput(event.target.value)}
-                      className="min-w-0 flex-1"
-                    />
-                    <Button type="submit" variant="outline">
-                      Search
-                    </Button>
-                  </div>
+                  <Input
+                    id="my-contract-search"
+                    type="search"
+                    value={searchInput}
+                    maxLength={100}
+                    placeholder="Title or reference"
+                    autoComplete="off"
+                    onChange={(event) => setSearchInput(event.target.value)}
+                  />
                 </Field>
               </form>
               <DataTableFilters

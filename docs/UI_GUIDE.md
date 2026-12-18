@@ -414,7 +414,7 @@ Narrow screens: either show cards below `md` and the table from `md`, or keep on
 
 Searching, filtering and sorting:
 
-- **Search** is server-side and runs only when asked: the box's **Search** button or Enter applies it, and its clear button shows everything again. Typing alone sends nothing, so each search is one request. Use `useSearchTerm` with `DataTableSearch`.
+- **Search** is server-side and runs as the user types, sparingly: once typing pauses for 500ms, from 2 characters (less counts as no search), and never twice for the same text in another case or spacing. Enter applies at once; the box's ✕ (shown always, active once there's text) clears it at once. Use `useSearchTerm` with `DataTableSearch`; there is no Search button.
 - **Wrap the filters in `<form role="search" aria-label="…">`.**
 - **Changing a search or filter resets to page 1.**
 - **Label each filter by what it does.** For example, "Show archived contracts only", because the API returns archived contracts only.

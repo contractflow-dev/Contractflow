@@ -26,19 +26,29 @@ function Harness({ onSubmit }: { onSubmit: (value: string) => void }) {
 }
 
 describe("DataTableSearch", () => {
-  it("searches with its button or Enter, not while typing", async () => {
+  it("has no Search button; Enter submits the search", async () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup({ delay: null });
     render(<Harness onSubmit={onSubmit} />);
 
-    await user.type(screen.getByLabelText("Search things"), "jetty");
-    expect(onSubmit).not.toHaveBeenCalled();
-
-    await user.click(screen.getByRole("button", { name: "Search" }));
+    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
+    await user.type(screen.getByLabelText("Search things"), "jetty{Enter}");
+    expect(onSubmit).toHaveBeenCalledOnce();
     expect(onSubmit).toHaveBeenLastCalledWith("jetty");
+  });
 
-    await user.type(screen.getByLabelText("Search things"), " works{Enter}");
-    expect(onSubmit).toHaveBeenLastCalledWith("jetty works");
-    expect(onSubmit).toHaveBeenCalledTimes(2);
+  it("empties the box with its ✕, idle when there's nothing to clear", async () => {
+    const user = userEvent.setup({ delay: null });
+    render(<Harness onSubmit={vi.fn()} />);
+    const clear = screen.getByRole("button", { name: "Clear search" });
+    expect(clear.hasAttribute("disabled")).toBe(true);
+
+    await user.type(screen.getByLabelText("Search things"), "jetty");
+    expect(clear.hasAttribute("disabled")).toBe(false);
+    await user.click(clear);
+    expect(
+      (screen.getByLabelText("Search things") as HTMLInputElement).value,
+    ).toBe("");
+    expect(clear.hasAttribute("disabled")).toBe(true);
   });
 });

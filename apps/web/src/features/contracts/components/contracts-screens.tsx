@@ -8,11 +8,17 @@ import {
   EPartyType,
   EContractSortField,
   EContractStatus,
+  EContractType,
   ESortOrder,
   type ContractActivityTarget,
 } from "@contractflow/contracts-schema";
-import { RiAddLine } from "@remixicon/react";
+import { RiAddLine, RiRefreshLine } from "@remixicon/react";
 import { Alert, AlertDescription } from "@workspace/ui/components/alert";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@workspace/ui/components/native-select";
+import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@workspace/ui/components/button";
 import {
   Card,
@@ -213,6 +219,46 @@ function RemoveFromGroupButton({
   );
 }
 
+/**
+ * One filter of the register, as its own dropdown that applies at once. The
+ * label is for assistive technology; the first option says what it shows.
+ */
+function FilterSelect({
+  id,
+  label,
+  value,
+  options,
+  onChange,
+  className,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  options: ReadonlyArray<{ value: string; label: string }>;
+  onChange: (value: string) => void;
+  className?: string;
+}) {
+  return (
+    <div className={cn("min-w-0 sm:w-44 xl:w-40", className)}>
+      <label htmlFor={id} className="sr-only">
+        {label}
+      </label>
+      <NativeSelect
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="w-full"
+      >
+        {options.map((option) => (
+          <NativeSelectOption key={option.value} value={option.value}>
+            {option.label}
+          </NativeSelectOption>
+        ))}
+      </NativeSelect>
+    </div>
+  );
+}
+
 /** A contract row's key, for the selection. */
 const contractKey = (contract: ContractListItem) => contract.id;
 
@@ -233,6 +279,8 @@ export function ContractsList({
     search,
     status,
     setStatus,
+    contractType,
+    setContractType,
     includeDeleted,
     setIncludeDeleted,
     sort,
@@ -251,9 +299,12 @@ export function ContractsList({
     clearSearch,
     hasFilters,
     clearFilters,
+    hasDropdownFilters,
+    resetFilters,
   } = useContractsList(companyId, { canViewArchived });
   const counts = useContractStatusCounts(companyId, {
     search,
+    contractType,
     includeDeleted,
   });
   const initialLoading = isLoading || (isFetching && !currentData);
@@ -309,7 +360,10 @@ export function ContractsList({
         action={canCreateContracts ? newContractLink : null}
       >
         <div className="space-y-3">
-          <DataTableToolbar>
+          {/* One line from xl, where the content beside the sidebar fits it:
+              the search fills what the filters leave. Narrower, the search
+              sits above the filters. */}
+          <div className="flex flex-col gap-2 xl:flex-row xl:items-center">
             <DataTableSearch
               id="contract-search"
               label="Search contracts"
@@ -319,48 +373,69 @@ export function ContractsList({
               onChange={setSearchInput}
               onSubmit={submitSearch}
               onClear={clearSearch}
+              className="xl:max-w-none xl:min-w-56 xl:flex-1"
             />
-            {/* The API lists archived contracts only to company administrators,
-              and returns only the archived contracts this company created. */}
-            <DataTableFilters
-              label="contracts"
-              fields={[
-                {
-                  kind: "select",
-                  id: "status",
-                  label: "Status",
-                  value: status,
-                  options: CONTRACT_STATUS_FILTERS.map((value) => ({
-                    value,
-                    label: value ? humanizeEnumValue(value) : "All contracts",
-                    count: counts[value],
-                  })),
-                },
-                ...(canViewArchived
-                  ? [
-                      {
-                        kind: "checkbox" as const,
-                        id: "archived",
-                        label: "Show archived contracts only",
-                        checked: includeDeleted,
-                      },
-                    ]
-                  : []),
-              ]}
-              onApply={(next) => {
-                setStatus(next.status as typeof status);
-                if (canViewArchived) {
-                  setIncludeDeleted(next.archived === "true");
+            {/* Each filter applies as soon as it is picked. */}
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center xl:shrink-0 xl:flex-nowrap">
+              <FilterSelect
+                id="contract-status-filter"
+                label="Status"
+                value={status}
+                onChange={(value) => setStatus(value as typeof status)}
+                options={CONTRACT_STATUS_FILTERS.map((value) => ({
+                  value,
+                  label: `${value ? humanizeEnumValue(value) : "All statuses"}${
+                    counts[value] === undefined ? "" : ` (${counts[value]})`
+                  }`,
+                }))}
+              />
+              <FilterSelect
+                id="contract-type-filter"
+                label="Type"
+                value={contractType}
+                onChange={(value) =>
+                  setContractType(value as typeof contractType)
                 }
-              }}
-              sort={{
-                value: sort,
-                options: contractSortOptions,
-                defaultValue: contractSortOptions[0].value,
-                onChange: setSort,
-              }}
-            />
-          </DataTableToolbar>
+                options={[
+                  { value: "", label: "All types" },
+                  ...Object.values(EContractType).map((value) => ({
+                    value,
+                    label: humanizeEnumValue(value),
+                  })),
+                ]}
+              />
+              {/* The API lists archived contracts only to company
+                  administrators, and only those this company created. */}
+              {canViewArchived ? (
+                <FilterSelect
+                  id="contract-archived-filter"
+                  label="Archived"
+                  value={includeDeleted ? "archived" : ""}
+                  onChange={(value) => setIncludeDeleted(value === "archived")}
+                  options={[
+                    { value: "", label: "Current contracts" },
+                    { value: "archived", label: "Archived only" },
+                  ]}
+                />
+              ) : null}
+              {/* Phones show cards, without the column headers that sort. */}
+              <FilterSelect
+                id="contract-sort"
+                label="Sort"
+                className="md:hidden"
+                value={sort}
+                onChange={setSort}
+                options={contractSortOptions}
+              />
+              {/* Only for the dropdowns: the search has its own ✕. */}
+              {hasDropdownFilters ? (
+                <Button type="button" variant="ghost" onClick={resetFilters}>
+                  <RiRefreshLine aria-hidden="true" data-icon="inline-start" />
+                  Reset filters
+                </Button>
+              ) : null}
+            </div>
+          </div>
         </div>
 
         <DataTable

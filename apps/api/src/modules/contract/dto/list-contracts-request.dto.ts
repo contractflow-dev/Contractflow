@@ -10,6 +10,7 @@ import {
 import {
   EContractSortField,
   EContractStatus,
+  EContractType,
   ESortOrder,
   ULID_PATTERN,
 } from '@contractflow/contracts-schema';
@@ -39,6 +40,10 @@ export class ListContractsRequestDto extends PaginationQueryDto {
   @IsOptional()
   @IsEnum(EContractStatus)
   status?: EContractStatus;
+
+  @IsOptional()
+  @IsEnum(EContractType)
+  contractType?: EContractType;
 
   @IsOptional()
   @IsEnum(EContractSortField)
