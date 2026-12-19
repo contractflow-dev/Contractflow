@@ -11,15 +11,20 @@ import {
   ESortOrder,
   type ContractActivityTarget,
 } from "@contractflow/contracts-schema";
-import { RiAddLine } from "@remixicon/react";
+import {
+  RiAddLine,
+  RiAwardLine,
+  RiBuilding2Line,
+  RiCalendarCheckLine,
+  RiCalendarScheduleLine,
+  RiFundsLine,
+  RiFileList3Line,
+  RiFlagLine,
+  type RemixiconComponentType,
+} from "@remixicon/react";
 import { Alert, AlertDescription } from "@workspace/ui/components/alert";
 import { Button, buttonVariants } from "@workspace/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@workspace/ui/components/card";
+import { Card, CardContent } from "@workspace/ui/components/card";
 import { DataTableFilters } from "@/components/data-table/data-table-filters";
 import { ListCard } from "@/components/data-table/list-card";
 import {
@@ -73,7 +78,6 @@ import {
   type ContractSection,
 } from "../contract-sections";
 import { ContractActivity } from "./contract-activity";
-import { ContractWorkspacesCard } from "./contract-workspace-screens";
 import { ContractGroupField } from "@/features/contract-groups/components/contract-group-field";
 import { AddToGroupDialog } from "@/features/contract-groups/components/add-to-group-dialog";
 import { useRemoveFromGroups } from "@/features/contract-groups/group-changes";
@@ -81,7 +85,7 @@ import { SelectionBar } from "@/components/data-table/selection-bar";
 import { useCarriedSelection } from "@/components/data-table/use-carried-selection";
 import { notifyInfo } from "@/lib/notify";
 import { VariationApprovalsCard } from "./variation-approvals";
-import { ContractWorkspaceManagement } from "./contract-workspace-management";
+import { ContractWorkspaceCards } from "./contract-workspace-cards";
 import {
   ArchivedContractNotice,
   RestoreContractButton,
@@ -915,6 +919,10 @@ export function ContractDetail({
   }
 
   const contract = detail.contract;
+  // A contract has two sides, so at most one other company.
+  const counterparty = parties?.find(
+    (party) => party.companyId !== detail.membership.companyId,
+  );
   return (
     // The header sits 24px above the content; the cards are 16px apart, so
     // the header reads as the page's, not as one more card.
@@ -962,20 +970,43 @@ export function ContractDetail({
 
         {section === "overview" ? (
           <>
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  <h2>Contract details</h2>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-3 xl:grid-cols-4">
+            {/* Each detail is a card of its own, straight on the page. */}
+            <section aria-labelledby="contract-details-heading">
+              <h2
+                id="contract-details-heading"
+                className="mb-2 type-section-title"
+              >
+                Contract details
+              </h2>
+              {/* The counterparty and the values in a row of three, the dates
+                    in a row of four, so no row has a gap. */}
+              <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-12">
                 <DetailValue
-                  label="Your party"
-                  value={humanizeEnumValue(detail.membership.partyType)}
+                  label="Counterparty"
+                  icon={RiBuilding2Line}
+                  className="col-span-2 xl:col-span-4"
+                  value={
+                    counterparty ? (
+                      <>
+                        {counterparty.companyName}{" "}
+                        <span className="text-xs font-normal text-muted-foreground">
+                          ({humanizeEnumValue(counterparty.partyType)})
+                        </span>
+                      </>
+                    ) : partiesLoading ? (
+                      "Loading…"
+                    ) : partiesError ? (
+                      "Couldn’t be loaded"
+                    ) : (
+                      "None yet"
+                    )
+                  }
                 />
                 <DetailValue
                   label="Original value"
-                  wide
+                  icon={RiFileList3Line}
+                  tone="original"
+                  className="col-span-2 lg:col-span-1 xl:col-span-4"
                   value={formatMoneyMinor(
                     contract.originalValueMinor,
                     contract.currencyCode,
@@ -983,7 +1014,9 @@ export function ContractDetail({
                 />
                 <DetailValue
                   label="Current value"
-                  wide
+                  icon={RiFundsLine}
+                  tone="current"
+                  className="col-span-2 lg:col-span-1 xl:col-span-4"
                   value={formatMoneyMinor(
                     contract.currentValueMinor,
                     contract.currencyCode,
@@ -991,27 +1024,36 @@ export function ContractDetail({
                 />
                 <DetailValue
                   label="Award date"
+                  icon={RiAwardLine}
+                  className="xl:col-span-3"
                   value={formatCalendarDate(contract.awardDate)}
                 />
                 <DetailValue
                   label="Start date"
+                  icon={RiFlagLine}
+                  className="xl:col-span-3"
                   value={formatCalendarDate(contract.startDate)}
                 />
                 <DetailValue
                   label="Original end date"
+                  icon={RiCalendarCheckLine}
+                  className="xl:col-span-3"
                   value={formatCalendarDate(contract.endDate)}
                 />
                 {/* Set by approved variations only (decision D-05). */}
                 <DetailValue
                   label="Revised end date"
+                  icon={RiCalendarScheduleLine}
+                  className="xl:col-span-3"
+                  tone={contract.revisedEndDate ? "changed" : "empty"}
                   value={
                     contract.revisedEndDate
                       ? formatCalendarDate(contract.revisedEndDate)
                       : "No approved time change"
                   }
                 />
-              </CardContent>
-            </Card>
+              </ul>
+            </section>
             {viewer?.canManageCompany &&
             detail.membership.partyType === EPartyType.AWARDING &&
             !contract.deletedAt ? (
@@ -1020,36 +1062,13 @@ export function ContractDetail({
                 contractId={contractId}
               />
             ) : null}
-            {/* One card for the workspaces: the ones you can open, then the
-              ones the contract uses. */}
-            <Card>
-              <CardHeader>
-                <CardTitle>
-                  <h2>Workspaces</h2>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                {/* Archiving revoked every role: nobody can enter a workspace. */}
-                {contract.deletedAt ? null : (
-                  <ContractWorkspacesCard
-                    companyId={companyId}
-                    contractId={contractId}
-                    canAssignRoles={access.roles === true}
-                    embedded
-                  />
-                )}
-                <div
-                  className={contract.deletedAt ? undefined : "border-t pt-6"}
-                >
-                  <ContractWorkspaceManagement
-                    companyId={companyId}
-                    contractId={contractId}
-                    contractReference={contract.referenceNumber}
-                    embedded
-                  />
-                </div>
-              </CardContent>
-            </Card>
+            <ContractWorkspaceCards
+              companyId={companyId}
+              contractId={contractId}
+              contractReference={contract.referenceNumber}
+              archived={Boolean(contract.deletedAt)}
+              canAssignRoles={access.roles === true}
+            />
             <ContractLifecycleManagement
               companyId={companyId}
               contract={contract}
@@ -1276,22 +1295,85 @@ function RestrictedSection({
   return children;
 }
 
+/**
+ * How a contract detail looks. Colour is spent on the current value alone, the
+ * figure people open the page for; the rest are plain cards with an icon.
+ */
+const DETAIL_TONES = {
+  plain: {
+    card: undefined,
+    icon: "bg-accent text-accent-foreground",
+    value: "text-sm font-medium",
+  },
+  original: {
+    card: undefined,
+    icon: "bg-accent text-accent-foreground",
+    value: "text-lg leading-tight font-normal",
+  },
+  /** Navy; on dark pages, where navy wouldn't show, the brand colour deepened. */
+  current: {
+    card: "[--card:var(--navy)] [--card-foreground:var(--navy-foreground)] [--muted-foreground:color-mix(in_oklch,var(--navy-foreground)_75%,transparent)] dark:[--card:color-mix(in_srgb,var(--primary)_20%,var(--background))] dark:[--card-foreground:var(--foreground)] dark:[--muted-foreground:color-mix(in_oklch,var(--foreground)_75%,transparent)] dark:ring-primary/35",
+    icon: "bg-primary text-primary-foreground",
+    value: "text-lg leading-tight font-semibold",
+  },
+  /** A date that replaced the original; its label says so too. */
+  changed: {
+    card: undefined,
+    icon: "bg-warning-soft text-warning-soft-foreground",
+    value: "text-sm font-medium",
+  },
+  /** Nothing recorded yet. */
+  empty: {
+    card: undefined,
+    icon: "bg-muted text-muted-foreground",
+    value: "text-sm text-muted-foreground",
+  },
+} as const;
+
+/** One contract detail in its own card. */
 function DetailValue({
   label,
   value,
-  wide = false,
+  icon: Icon,
+  tone = "plain",
+  className,
 }: {
   label: string;
-  value: string;
-  /** Takes the full row on phones, for long values such as amounts. */
-  wide?: boolean;
+  value: ReactNode;
+  icon: RemixiconComponentType;
+  tone?: keyof typeof DETAIL_TONES;
+  /** The columns it takes in the grid. */
+  className?: string;
 }) {
+  const look = DETAIL_TONES[tone];
   return (
-    <div className={wide ? "col-span-2 sm:col-span-1" : undefined}>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-sm font-medium break-words tabular-nums">
-        {value || EMPTY_VALUE}
-      </p>
-    </div>
+    <li className={className}>
+      <Card
+        size="sm"
+        className={cn(
+          "@container h-full max-sm:data-[size=sm]:[--card-spacing:--spacing(3)]",
+          look.card,
+        )}
+      >
+        <CardContent className="flex items-center gap-3">
+          {/* Left out of the narrowest cards, where the value needs the room. */}
+          <span
+            aria-hidden="true"
+            className={cn(
+              "hidden size-9 shrink-0 place-items-center rounded-xl @min-[11rem]:grid",
+              look.icon,
+            )}
+          >
+            <Icon className="size-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs text-muted-foreground">{label}</p>
+            <p className={cn("mt-0.5 break-words tabular-nums", look.value)}>
+              {value || EMPTY_VALUE}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    </li>
   );
 }

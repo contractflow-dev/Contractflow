@@ -91,9 +91,6 @@ vi.mock("./contract-documents", () => ({
 vi.mock("./contract-activity", () => ({
   ContractActivity: () => <div>ACTIVITY</div>,
 }));
-vi.mock("./contract-workspace-screens", () => ({
-  ContractWorkspacesCard: () => <div>WORKSPACES</div>,
-}));
 // Covered by its own tests.
 vi.mock("@/features/contract-groups/components/contract-group-field", () => ({
   ContractGroupField: () => null,
@@ -108,8 +105,10 @@ vi.mock("./contract-archive", () => ({
   RestoreContractButton: () => <button type="button">Restore</button>,
 }));
 // Covered by its own tests.
-vi.mock("./contract-workspace-management", () => ({
-  ContractWorkspaceManagement: () => <div>WORKSPACE MANAGEMENT</div>,
+vi.mock("./contract-workspace-cards", () => ({
+  ContractWorkspaceCards: ({ archived }: { archived: boolean }) => (
+    <div>WORKSPACE CARDS{archived ? " ARCHIVED" : ""}</div>
+  ),
 }));
 vi.mock("./contract-site-management", () => ({
   ContractSiteManagement: ({
@@ -232,9 +231,7 @@ describe("contract detail sections", () => {
 
     expect(markup).toContain(">Contract details</h2>");
     expect(markup).not.toContain(">Contract parties</h2>");
-    // The contract's workspaces, beside the viewer's own workspace access.
-    expect(markup).toContain("WORKSPACE MANAGEMENT");
-    expect(markup).toContain("WORKSPACES");
+    expect(markup).toContain(">WORKSPACE CARDS<");
   });
 
   it("marks an archived contract as read-only history, without workspace access", () => {
@@ -252,18 +249,17 @@ describe("contract detail sections", () => {
     expect(markup).toContain(">Archived</span>");
     // Details and the contract's workspaces stay readable...
     expect(markup).toContain(">Contract details</h2>");
-    expect(markup).toContain("WORKSPACE MANAGEMENT");
     // ...but nobody can enter a workspace: every role was revoked.
-    expect(markup).not.toContain(">WORKSPACES<");
+    expect(markup).toContain("WORKSPACE CARDS ARCHIVED");
   });
 
   it("shows no archived notice on a contract in use", () => {
     expect(render("overview")).not.toContain("ARCHIVED NOTICE");
   });
 
-  it("shows workspace management on the overview only", () => {
+  it("shows the workspaces on the overview only", () => {
     for (const section of ["parties", "history"] as const) {
-      expect(render(section), section).not.toContain("WORKSPACE MANAGEMENT");
+      expect(render(section), section).not.toContain("WORKSPACE CARDS");
     }
   });
 

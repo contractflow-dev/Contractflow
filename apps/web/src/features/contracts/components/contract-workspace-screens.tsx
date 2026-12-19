@@ -4,7 +4,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { RiArrowRightLine, RiShieldUserLine } from "@remixicon/react";
 import { WorkspaceIcon } from "./workspace-icon";
-import { WorkspacePart } from "./workspace-part";
 import {
   type AssignableContractWorkspace,
   type ContractWorkspaceAccess,
@@ -539,106 +538,4 @@ function WorkspaceOverview({
       </Card>
     </div>
   );
-}
-
-/**
- * The workspaces entry on a contract's Overview: links to the workspaces
- * the member holds a role in, or why there are none. The API decides access
- * again when a workspace is opened.
- */
-export function ContractWorkspacesCard({
-  companyId,
-  contractId,
-  canAssignRoles,
-  embedded = false,
-}: {
-  companyId: string;
-  contractId: string;
-  /** The viewer can use the Roles section (to suggest it when empty). */
-  canAssignRoles?: boolean;
-  /** A part of the overview's Workspaces card rather than a card. */
-  embedded?: boolean;
-}) {
-  const access = useGetContractWorkspaceAccessQuery({ companyId, contractId });
-  const data = access.currentData;
-  const enterable = (data?.workspaces ?? []).filter((entry) => entry.hasAccess);
-
-  return (
-    <WorkspacePart
-      embedded={embedded}
-      title="Your workspaces"
-      description="Project, HSE and Finance workspaces open to people with a role in them on this contract."
-    >
-      {access.isLoading ? (
-        <div
-          role="status"
-          aria-label="Loading your workspaces"
-          className="space-y-2"
-        >
-          <Skeleton className="h-11 w-full" />
-          <Skeleton className="h-11 w-full" />
-        </div>
-      ) : access.error ? (
-        <Alert variant="destructive">
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            <span>
-              {getApiErrorMessage(
-                access.error,
-                "Unable to load your workspaces.",
-              )}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void access.refetch()}
-            >
-              Retry
-            </Button>
-          </AlertDescription>
-        </Alert>
-      ) : enterable.length ? (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {enterable.map((entry) => (
-            <li key={entry.workspace}>
-              <Link
-                href={contractWorkspaceHref(contractId, entry.workspace)}
-                className="flex h-full flex-col gap-1 rounded-2xl border bg-card p-4 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30"
-              >
-                <span className="flex items-center gap-3 font-medium">
-                  <WorkspaceIcon workspace={entry.workspace} tile />
-                  <span className="min-w-0 flex-1">
-                    {workspaceMeta(entry.workspace).label} workspace
-                  </span>
-                  <RiArrowRightLine
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {entry.roles.map((role) => role).join(", ")}
-                  {entry.isWorkspaceAdmin ? " · Workspace Admin" : ""}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          {(data?.workspaces.length ?? 0) === 0
-            ? "This contract has no workspaces yet."
-            : `You don't hold a role in this contract's ${listWorkspaces(data?.workspaces ?? [])} workspace${(data?.workspaces.length ?? 0) > 1 ? "s" : ""}.`}{" "}
-          {canAssignRoles
-            ? "As a Company Administrator you can view this contract's details, parties and history, but workspaces, activity and documents need a contract role. You can assign roles, including your own, in the Roles section."
-            : "A Company Administrator or a workspace administrator can assign you one."}
-        </p>
-      )}
-    </WorkspacePart>
-  );
-}
-
-function listWorkspaces(entries: ContractWorkspaceAccess[]): string {
-  const labels = entries.map((entry) => workspaceMeta(entry.workspace).label);
-  return labels.length > 1
-    ? `${labels.slice(0, -1).join(", ")} or ${labels[labels.length - 1]}`
-    : (labels[0] ?? "");
 }

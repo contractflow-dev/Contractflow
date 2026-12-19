@@ -18,6 +18,8 @@ export const CONTRACT_WORKSPACES: Array<{
   label: string;
   /** Its icon wherever the workspace is named (see WorkspaceIcon). */
   icon: RemixiconComponentType;
+  /** A line for its card on the contract's overview. */
+  summary: string;
   /** What the workspace is for, from the user stories. */
   purpose: string;
   /** Existing contract sections that hold this workspace's current records. */
@@ -30,6 +32,7 @@ export const CONTRACT_WORKSPACES: Array<{
     label: "Project",
     // A manager: the workspace is the project manager's.
     icon: RiUserStarLine,
+    summary: "Stages, milestones, variations and daily logs.",
     purpose:
       "Delivery of the contract: its stages, milestones, variations and the contractor's daily site logs, shared between the client's project team and the contractor's.",
     sections: ["overview", "sites", "documents", "history"],
@@ -39,6 +42,7 @@ export const CONTRACT_WORKSPACES: Array<{
     id: "hse",
     label: "HSE",
     icon: RiShieldCheckLine,
+    summary: "Incidents, inspections and corrective actions.",
     purpose:
       "Health, safety and environment on the contract: incidents, inspections, corrective actions and compliance records.",
     sections: ["documents", "history"],
@@ -48,6 +52,7 @@ export const CONTRACT_WORKSPACES: Array<{
     id: "finance",
     label: "Finance",
     icon: RiWallet3Line,
+    summary: "Invoices, certification and payments.",
     purpose:
       "The money side of the contract: the contractor's invoices for approved payment milestones, their certification by the client, and the payments that settle them.",
     sections: ["documents", "history"],

@@ -10,10 +10,7 @@ import {
   contractWorkspaceHref,
   parseContractWorkspace,
 } from "../contract-workspaces";
-import {
-  ContractWorkspace,
-  ContractWorkspacesCard,
-} from "./contract-workspace-screens";
+import { ContractWorkspace } from "./contract-workspace-screens";
 
 const mocks = vi.hoisted(() => ({
   contract: vi.fn(),
@@ -291,71 +288,6 @@ describe("ContractWorkspace", () => {
     expect(missing.match(/Contract was not found/g)).toHaveLength(1);
     expect(missing).toContain("you don&#x27;t have access to it");
     expect(missing).not.toContain("Retry");
-  });
-});
-
-describe("ContractWorkspacesCard", () => {
-  const render = (canAssignRoles = false) =>
-    renderToStaticMarkup(
-      <ContractWorkspacesCard
-        companyId="company-1"
-        contractId="contract-1"
-        canAssignRoles={canAssignRoles}
-      />,
-    );
-
-  it("links to each workspace the member holds a role in, with that role", () => {
-    const markup = render();
-    expect(markup).toMatch(
-      /href="\/dashboards\/contracts\/contract-1\/workspaces\/project"[^>]*>[\s\S]*Project workspace/,
-    );
-    expect(markup).toContain("Contractor Project Lead");
-    expect(markup).toContain("HSE Officer · Workspace Admin");
-    expect(markup).not.toContain("/workspaces/finance");
-  });
-
-  it("explains when the member holds no workspace role", () => {
-    mocks.access.mockReturnValue(
-      ok({ workspaces: [entry("project"), entry("finance")] }),
-    );
-    expect(render()).toContain(
-      "You don&#x27;t hold a role in this contract&#x27;s Project or Finance workspaces.",
-    );
-    expect(render(true)).toContain("in the Roles section");
-    expect(render()).not.toMatch(/<a /);
-  });
-
-  it("tells a Company Administrator without a role that oversight opens no workspace", () => {
-    // Oversight: every enabled workspace is listed, none can be entered.
-    mocks.access.mockReturnValue(
-      ok({
-        workspaces: [entry("project"), entry("hse"), entry("finance")],
-      }),
-    );
-    const markup = render(true);
-    expect(markup).toContain(
-      "As a Company Administrator you can view this contract&#x27;s details, parties and history, but workspaces, activity and documents need a contract role.",
-    );
-    expect(markup).not.toMatch(/<a /);
-    expect(markup).not.toContain("/workspaces/");
-  });
-
-  it("handles a contract without workspaces, loading and errors", () => {
-    mocks.access.mockReturnValue(ok({ workspaces: [] }));
-    expect(render()).toContain("This contract has no workspaces yet.");
-
-    mocks.access.mockReturnValue({
-      currentData: undefined,
-      error: undefined,
-      isLoading: true,
-      refetch: vi.fn(),
-    });
-    expect(render()).toContain('aria-label="Loading your workspaces"');
-
-    mocks.access.mockReturnValue(failed(500));
-    const markup = render();
-    expect(markup).toContain("Unable to load your workspaces.");
-    expect(markup).toMatch(/<button[^>]*>Retry<\/button>/);
   });
 });
 
