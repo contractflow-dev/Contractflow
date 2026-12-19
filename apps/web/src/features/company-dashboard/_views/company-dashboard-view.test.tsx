@@ -224,7 +224,7 @@ describe("CompanyDashboardView", () => {
       ["1", "Non-compliant contractors"],
       ["3", "Payments overdue"],
     ]) {
-      expect(markup).toMatch(new RegExp(`>${value}</p><p[^>]*>${label}</p>`));
+      expect(markup).toMatch(new RegExp(`>${label}</p><p[^>]*>${value}</p>`));
     }
     expect(markup).toContain("no recorded change in 14+ days");
 
@@ -281,13 +281,28 @@ describe("CompanyDashboardView", () => {
     expect(mocks.getProgress.mock.lastCall?.[1]).toMatchObject({ skip: true });
   });
 
-  it("puts each section in its own card, its heading above its content", () => {
+  it("colours only the risks that exist", () => {
+    withData({
+      portfolioHealth: {
+        ...dashboard.portfolioHealth,
+        stalledContractCount: 0,
+      },
+    });
+    const figures = render().split("<section ")[1].split("<li>").slice(1);
+    expect(figures.map((card) => card.includes("bg-destructive/10"))).toEqual([
+      false, // Active contracts are never a risk.
+      false,
+      true,
+      true,
+    ]);
+  });
+
+  it("groups the sections by cards, each heading above its content", () => {
     const markup = render();
     const sections = markup.split("<section ").slice(1);
 
     expect(sections).toHaveLength(3);
     for (const [index, title, cards] of [
-      [0, "Portfolio health", 5],
       [1, "Quick actions", 3],
       [2, "Contract updates", 4],
     ] as const) {
@@ -304,9 +319,10 @@ describe("CompanyDashboardView", () => {
     expect(markup).toMatch(/<header/);
     expect(markup).not.toMatch(/<header class="[^"]*border-b/);
     expect(markup).not.toMatch(/<section[^>]*border/);
-    // Each of the four figures is its own card: flat, as it only reports.
+    // The four figures are cards of their own, with no card around them.
+    expect(sections[0]).toMatch(/^[^>]*><div class="mb-2"><h2/);
+    expect(sections[0].match(/data-slot="card"/g)).toHaveLength(4);
     expect(sections[0].match(/<li><div data-slot="card"/g)).toHaveLength(4);
-    expect(sections[0].match(/shadow-none/g)).toHaveLength(4);
     // The quick actions are raised.
     expect(sections[1].match(/shadow-md ring-primary/g)).toHaveLength(2);
     // Contract progress is outlined in green, and stays flat.
