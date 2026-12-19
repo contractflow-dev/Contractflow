@@ -82,6 +82,8 @@ function setState(state: Record<string, unknown>) {
     setSearchInput: vi.fn(),
     status: "",
     setStatus: vi.fn(),
+    contractType: "",
+    setContractType: vi.fn(),
     includeDeleted: false,
     setIncludeDeleted: vi.fn(),
     sort: "newest",
@@ -97,6 +99,8 @@ function setState(state: Record<string, unknown>) {
     clearSearch: vi.fn(),
     search: "",
     hasFilters: false,
+    hasDropdownFilters: false,
+    resetFilters: vi.fn(),
     clearFilters: vi.fn(),
     currentData: page([]),
     error: undefined,
@@ -138,7 +142,7 @@ describe("ContractsList", () => {
       /<a[^>]*href="\/dashboards\/contracts\/new"[^>]*>(?:<svg[\s\S]*?<\/svg>)?New contract<\/a>/,
     );
     const search = markup.indexOf('role="search"');
-    const filters = markup.indexOf(">Sort &amp; filter");
+    const filters = markup.indexOf('id="contract-status-filter"');
     expect(link).toBeGreaterThan(cardTitle);
     expect(search).toBeGreaterThan(link);
     expect(filters).toBeGreaterThan(search);
@@ -215,6 +219,7 @@ describe("ContractsList", () => {
     setState({
       includeDeleted: true,
       hasFilters: true,
+      hasDropdownFilters: true,
       currentData: page([contract({ deletedAt: "2026-06-01T00:00:00.000Z" })]),
     });
     const markup = render();
@@ -227,15 +232,20 @@ describe("ContractsList", () => {
     expect(markup).not.toContain(">None yet<");
     expect(markup).toContain('<span class="sr-only">Actions</span></th>');
     expect(markup).toContain("Restore");
-    // The archived-only filter counts as active on the trigger.
-    expect(markup).toMatch(/Sort &amp; filter<span[^>]*>1<span[^>]*> active/);
+    // The archived dropdown shows what applies, with a way to clear it.
+    expect(markup).toMatch(
+      /<option[^>]*value="archived"[^>]*selected=""[^>]*>Archived only<\/option>/,
+    );
+    expect(markup).toContain(">Reset filters</button>");
   });
 
-  it("offers one sort and filter dropdown, and no separate Sort by, to every reader", () => {
+  it("gives every reader the status and type dropdowns, and the archived one only to administrators", () => {
     for (const admin of [true, false]) {
       const markup = render(admin);
-      expect(markup).toContain(">Sort &amp; filter");
-      expect(markup).not.toContain("Sort by");
+      expect(markup).toContain('id="contract-status-filter"');
+      expect(markup).toContain('id="contract-type-filter"');
+      expect(markup.includes('id="contract-archived-filter"')).toBe(admin);
+      expect(markup).not.toContain("Sort &amp; filter");
     }
   });
 
@@ -329,7 +339,7 @@ describe("ContractsList", () => {
     expect(render()).toMatch(/of 45/);
   });
 
-  it("labels search as a search region with live, button-free filtering", () => {
+  it("labels search as a search region, applied as the user types", () => {
     const markup = render();
 
     expect(markup).toContain('role="search"');
@@ -337,6 +347,7 @@ describe("ContractsList", () => {
       /<label[^>]*for="contract-search"[^>]*>Search contracts</,
     );
     expect(markup).toContain('type="search"');
+    // No Search button: it applies once typing pauses, or on Enter.
     expect(markup).not.toMatch(/<button[^>]*type="submit"[^>]*>Search</);
   });
 });

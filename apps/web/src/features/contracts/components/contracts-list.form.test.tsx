@@ -9,6 +9,7 @@ import {
   ECurrencyCode,
   ESortOrder,
 } from "@contractflow/contracts-schema";
+import { humanizeEnumValue } from "@/lib/format";
 import type { ContractListItem } from "@/services/contractApi";
 import { contractSortOptions } from "../_hooks/use-contracts-list";
 import { ContractsList } from "./contracts-screens";
@@ -70,6 +71,8 @@ function setState(state: Record<string, unknown> = {}) {
     search: "",
     status: "",
     setStatus: vi.fn(),
+    contractType: "",
+    setContractType: vi.fn(),
     includeDeleted: false,
     setIncludeDeleted: vi.fn(),
     sort: "newest",
@@ -83,6 +86,8 @@ function setState(state: Record<string, unknown> = {}) {
     clearSearch: vi.fn(),
     hasFilters: false,
     clearFilters: vi.fn(),
+    hasDropdownFilters: false,
+    resetFilters: vi.fn(),
     currentData: {
       data: [contract()],
       meta: {
@@ -113,10 +118,10 @@ function setup(canManage = true) {
   return user;
 }
 
-async function openFilters(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole("button", { name: /^Sort & filter/ }));
-  return (await screen.findByLabelText("Status")) as HTMLSelectElement;
-}
+const select = (label: string) =>
+  screen.getByLabelText<HTMLSelectElement>(label);
+const optionLabels = (label: string) =>
+  [...select(label).options].map((option) => option.textContent);
 const table = () => screen.getByRole("table", { name: "Contracts" });
 
 beforeEach(() => {
@@ -126,59 +131,72 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("contract register filters", () => {
-  it("offers every sort order first in the same dropdown and applies the choice", async () => {
-    const user = setup();
-    await openFilters(user);
-
-    const sortBy = screen.getByLabelText<HTMLSelectElement>("Sort by");
-    expect(sortBy.value).toBe("newest");
-    expect([...sortBy.options].map((option) => option.value)).toEqual(
-      contractSortOptions.map((option) => option.value),
-    );
-    expect(
-      sortBy.compareDocumentPosition(screen.getByLabelText("Status")) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-
-    await user.selectOptions(sortBy, ["title"]);
-    expect(mocks.state.setSort).toHaveBeenCalledWith("title");
+  it("shows each filter as its own dropdown, in the row with search", () => {
+    setup();
+    const search = screen.getByRole("searchbox", { name: "Search contracts" });
+    for (const label of ["Status", "Type", "Archived", "Sort"]) {
+      expect(select(label).tagName).toBe("SELECT");
+      // After the search, as in the toolbar's reading order.
+      expect(
+        search.compareDocumentPosition(select(label)) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+    // No menu to open first.
+    expect(screen.queryByRole("button", { name: /^Sort & filter/ })).toBeNull();
   });
 
-  it("offers the contract statuses in the dropdown, with the applied one selected", async () => {
+  it("offers the contract statuses, with the applied one selected", () => {
     setState({ status: EContractStatus.DRAFT });
-    const user = setup();
-
-    const status = await openFilters(user);
-    expect([...status.options].map((option) => option.textContent)).toEqual([
-      "All contracts",
+    setup();
+    expect(optionLabels("Status")).toEqual([
+      "All statuses",
       "Active",
       "Draft",
       "Suspended",
       "Completed",
     ]);
-    expect(status.value).toBe(EContractStatus.DRAFT);
-    expect(
-      screen.getByRole("button", { name: /^Sort & filter\W*1 active/ }),
-    ).toBeTruthy();
+    expect(select("Status").value).toBe(EContractStatus.DRAFT);
   });
 
-  it("shows the API's counts, and none where the API hasn't answered", async () => {
+  it("shows the API's counts, and none where the API hasn't answered", () => {
     mocks.counts = { "": 12, [EContractStatus.ACTIVE]: 7 };
-    const user = setup();
-
-    const status = await openFilters(user);
-    const labels = [...status.options].map((option) => option.textContent);
-    expect(labels).toContain("All contracts (12)");
+    setup();
+    const labels = optionLabels("Status");
+    expect(labels).toContain("All statuses (12)");
     expect(labels).toContain("Active (7)");
     // No count is made up for statuses the API hasn't counted yet.
     expect(labels).toContain("Draft");
   });
 
-  it("asks the list for the chosen status as soon as it is picked", async () => {
+  it("applies each filter as soon as it is picked", async () => {
     const user = setup();
 
-    await user.selectOptions(await openFilters(user), EContractStatus.ACTIVE);
+    await user.selectOptions(select("Status"), EContractStatus.ACTIVE);
     expect(mocks.state.setStatus).toHaveBeenCalledWith(EContractStatus.ACTIVE);
+
+    expect(optionLabels("Type")).toEqual([
+      "All types",
+      ...Object.values(EContractType).map(humanizeEnumValue),
+    ]);
+    await user.selectOptions(select("Type"), EContractType.SERVICE);
+    expect(mocks.state.setContractType).toHaveBeenCalledWith(
+      EContractType.SERVICE,
+    );
+
+    await user.selectOptions(select("Archived"), "archived");
+    expect(mocks.state.setIncludeDeleted).toHaveBeenCalledWith(true);
+  });
+
+  it("sorts from a dropdown on phones, where the cards have no headers", async () => {
+    const user = setup();
+    const sort = select("Sort");
+    expect(sort.closest(".md\\:hidden")).toBeTruthy();
+    expect([...sort.options].map((option) => option.value)).toEqual(
+      contractSortOptions.map((option) => option.value),
+    );
+    await user.selectOptions(sort, "title");
+    expect(mocks.state.setSort).toHaveBeenCalledWith("title");
   });
 });
 
@@ -194,40 +212,42 @@ describe("contract register toolbar", () => {
     expect(mocks.state.clearSearch).toHaveBeenCalledOnce();
   });
 
-  it("shows no clear button for an empty search", () => {
+  it("keeps the ✕ in the box, idle while the search is empty", () => {
     setup();
-    expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
+    const clear = screen.getByRole("button", { name: "Clear search" });
+    expect(clear.hasAttribute("disabled")).toBe(true);
   });
 
-  it("keeps the archived filter in the dropdown, labelled and working", async () => {
-    const user = setup();
+  it("resets the dropdown filters with its own button, shown only when one applies", async () => {
+    // A search alone: the box's own ✕ clears it, so no second button.
+    setState({ search: "jetty", hasFilters: true });
+    setup();
+    expect(screen.queryByRole("button", { name: "Reset filters" })).toBeNull();
+    cleanup();
 
-    await openFilters(user);
-    const checkbox = await screen.findByRole("checkbox", {
-      name: "Show archived contracts only",
-    });
-    expect(checkbox.getAttribute("aria-checked")).toBe("false");
-    await user.click(checkbox);
-    expect(mocks.state.setIncludeDeleted).toHaveBeenCalledWith(true);
-  });
-
-  it("lists active filters in the dropdown, each removable, and leaves search alone", async () => {
     setState({
-      searchInput: "jetty",
       search: "jetty",
       includeDeleted: true,
       hasFilters: true,
+      hasDropdownFilters: true,
     });
     const user = setup();
-
-    await openFilters(user);
-    await user.click(
-      screen.getByRole("button", {
-        name: "Remove filter: Show archived contracts only",
-      }),
-    );
-    expect(mocks.state.setIncludeDeleted).toHaveBeenCalledWith(false);
+    await user.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(mocks.state.resetFilters).toHaveBeenCalledOnce();
+    // The search stays.
     expect(mocks.state.clearSearch).not.toHaveBeenCalled();
+    expect(mocks.state.clearFilters).not.toHaveBeenCalled();
+  });
+
+  it("puts the search and the filters on one line on wide screens, the search filling the rest", () => {
+    setup();
+    const search = screen.getByRole("search", { name: "Contracts" });
+    const filters = select("Status").closest("div.grid")!;
+    const row = search.parentElement!;
+    expect(filters.parentElement).toBe(row);
+    expect(row.className).toContain("xl:flex-row");
+    expect(search.className).toContain("xl:flex-1");
+    expect(filters.className).toContain("xl:flex-nowrap");
   });
 });
 
@@ -297,12 +317,9 @@ describe("contract register table", () => {
 
 describe("contract register permissions and states", () => {
   it("offers New contract and the archived filter only to company administrators", async () => {
-    const member = setup(false);
+    setup(false);
     expect(screen.queryByRole("link", { name: /New contract/ })).toBeNull();
-    await openFilters(member);
-    expect(
-      screen.queryByRole("checkbox", { name: "Show archived contracts only" }),
-    ).toBeNull();
+    expect(screen.queryByLabelText("Archived")).toBeNull();
     cleanup();
 
     setup(true);

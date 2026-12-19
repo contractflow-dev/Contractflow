@@ -37,7 +37,7 @@ import { PageHeader } from "@/components/page-header/page-header";
 import { MemberDetailsSheet } from "../components/member-details-sheet";
 import { TeamDialogs, useTeamDialog } from "../components/team-dialogs";
 import { TeamSummary } from "../components/team-summary";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useSearchTerm } from "@/hooks/use-search-term";
 import { useKeepPageInRange, usePagination } from "@/hooks/use-pagination";
 import { useUserTimeZone } from "@/hooks/use-user-time-zone";
 import { getApiErrorMessage } from "@/lib/apiError";
@@ -85,7 +85,6 @@ export function CompanyTeamView() {
 }
 
 function TeamContent({ companyId }: { companyId: string }) {
-  const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ECompanyUserStatus | "">("");
   const [roleFilter, setRoleFilter] = useState<ECompanyRole | "">("");
   const [sort, setSort] = useState<MemberSort>("joined-desc");
@@ -95,14 +94,9 @@ function TeamContent({ companyId }: { companyId: string }) {
     null,
   );
   const memberPages = usePagination();
-  const debouncedSearch = useDebouncedValue(search.trim());
-  const [appliedSearch, setAppliedSearch] = useState(debouncedSearch);
-  // A new search term restarts at page 1 in the same render that applies it,
-  // so no request is made for the new term on the old page.
-  if (appliedSearch !== debouncedSearch) {
-    setAppliedSearch(debouncedSearch);
-    memberPages.resetPage();
-  }
+  // A new search term restarts at page 1.
+  const search = useSearchTerm(memberPages.resetPage);
+  const appliedSearch = search.term;
   const timeZone = useUserTimeZone();
   // Invite member and Invitations open from the URL (?dialog=), as the
   // Team sub-navigation does.
@@ -227,17 +221,15 @@ function TeamContent({ companyId }: { companyId: string }) {
       >
         <div className="space-y-3">
           <DataTableToolbar>
-            {/* Typing searches after a short pause; Enter needs no extra
-                step. */}
             <DataTableSearch
               id="member-search"
               label="Search members by name or email"
               formLabel="Company members"
               placeholder="Search by name or email"
-              value={search}
-              onChange={setSearch}
-              onSubmit={(event) => event.preventDefault()}
-              onClear={() => setSearch("")}
+              value={search.input}
+              onChange={search.setInput}
+              onSubmit={search.submit}
+              onClear={search.clear}
             />
             <DataTableFilters
               label="members"
@@ -381,7 +373,7 @@ function TeamContent({ companyId }: { companyId: string }) {
                     type="button"
                     variant="outline"
                     onClick={() => {
-                      setSearch("");
+                      search.clear();
                       setStatus("");
                       setRoleFilter("");
                       memberPages.resetPage();
