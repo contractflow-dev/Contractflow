@@ -35,7 +35,7 @@ export const CONTRACT_WORKSPACES: Array<{
     summary: "Stages, milestones, variations and daily logs.",
     purpose:
       "Delivery of the contract: its stages, milestones, variations and the contractor's daily site logs, shared between the client's project team and the contractor's.",
-    sections: ["overview", "sites", "documents", "history"],
+    sections: ["overview", "sites", "documents", "activity", "history"],
     planned: [],
   },
   {
@@ -45,7 +45,7 @@ export const CONTRACT_WORKSPACES: Array<{
     summary: "Incidents, inspections and corrective actions.",
     purpose:
       "Health, safety and environment on the contract: incidents, inspections, corrective actions and compliance records.",
-    sections: ["documents", "history"],
+    sections: ["documents", "activity", "history"],
     planned: ["Compliance records and their expiry"],
   },
   {
@@ -55,7 +55,7 @@ export const CONTRACT_WORKSPACES: Array<{
     summary: "Invoices, certification and payments.",
     purpose:
       "The money side of the contract: the contractor's invoices for approved payment milestones, their certification by the client, and the payments that settle them.",
-    sections: ["documents", "history"],
+    sections: ["documents", "activity", "history"],
     planned: [],
   },
 ];

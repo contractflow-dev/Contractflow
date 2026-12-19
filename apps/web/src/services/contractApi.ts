@@ -298,6 +298,7 @@ export const contractApi = api.injectEndpoints({
         entityType,
         entityId,
         workspace,
+        search,
       }) => ({
         ...contractRoute(companyId, contractId, `/activity`),
         params: {
@@ -310,6 +311,7 @@ export const contractApi = api.injectEndpoints({
           entityType,
           entityId,
           workspace,
+          search,
         },
       }),
       // Contract changes refresh it with the status history.

@@ -42,6 +42,8 @@ interface DatePickerProps extends PickerControlProps {
   max?: string;
   /** Required fields offer no Clear button. */
   "aria-required"?: true;
+  /** Shown while no date is chosen. */
+  placeholder?: string;
   /** Shows the date as text that can be read and copied but not changed. */
   readOnly?: boolean;
   disabled?: boolean;
@@ -57,6 +59,7 @@ export function DatePicker({
   onValueChange,
   min,
   max,
+  placeholder = "Pick a date",
   readOnly = false,
   disabled = false,
   onBlur,
@@ -132,7 +135,7 @@ export function DatePicker({
           id={valueId}
           className={cn("truncate", !selected && "text-muted-foreground")}
         >
-          {formatCalendarDate(value, { fallback: "Pick a date" })}
+          {formatCalendarDate(value, { fallback: placeholder })}
         </span>
         <RiCalendarLine
           aria-hidden="true"

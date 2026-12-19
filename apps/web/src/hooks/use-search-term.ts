@@ -21,9 +21,13 @@ export const normalizeSearch = (value: string) =>
  * `onApply` runs whenever the applied term changes, such as resetting to
  * page 1.
  */
-export function useSearchTerm(onApply?: () => void) {
-  const [input, setInput] = useState("");
-  const [term, setTerm] = useState("");
+export function useSearchTerm(
+  onApply?: () => void,
+  /** A search already applied, such as one saved from an earlier visit. */
+  initial = "",
+) {
+  const [input, setInput] = useState(initial);
+  const [term, setTerm] = useState(initial);
 
   const apply = (value: string) => {
     // The database compares without case, so neither do repeats.

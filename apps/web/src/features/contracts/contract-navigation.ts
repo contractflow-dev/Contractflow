@@ -14,6 +14,7 @@ import {
   RiListCheck2,
   RiMapPinLine,
   RiPenNibLine,
+  RiPulseLine,
   RiTaskLine,
   RiTeamLine,
   RiUserSettingsLine,
@@ -52,6 +53,7 @@ const CONTRACT_PAGES: ReadonlyArray<{
   { section: "sites", label: "Sites", icon: RiMapPinLine },
   { section: "signatories", label: "Signatories", icon: RiPenNibLine },
   { section: "documents", label: "Documents", icon: RiFolderLine },
+  { section: "activity", label: "Activity", icon: RiPulseLine },
   { section: "history", label: "Status history", icon: RiHistoryLine },
 ];
 

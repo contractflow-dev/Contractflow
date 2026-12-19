@@ -25,14 +25,11 @@ import {
   type RemixiconComponentType,
 } from "@remixicon/react";
 import { Alert, AlertDescription } from "@workspace/ui/components/alert";
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from "@workspace/ui/components/native-select";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@workspace/ui/components/button";
 import { Card, CardContent } from "@workspace/ui/components/card";
 import { DataTableFilters } from "@/components/data-table/data-table-filters";
+import { FilterSelect } from "@/components/data-table/filter-select";
 import { ListCard } from "@/components/data-table/list-card";
 import {
   DataTable,
@@ -224,45 +221,8 @@ function RemoveFromGroupButton({
   );
 }
 
-/**
- * One filter of the register, as its own dropdown that applies at once. The
- * label is for assistive technology; the first option says what it shows.
- */
-function FilterSelect({
-  id,
-  label,
-  value,
-  options,
-  onChange,
-  className,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  options: ReadonlyArray<{ value: string; label: string }>;
-  onChange: (value: string) => void;
-  className?: string;
-}) {
-  return (
-    <div className={cn("min-w-0 sm:w-44 xl:w-40", className)}>
-      <label htmlFor={id} className="sr-only">
-        {label}
-      </label>
-      <NativeSelect
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="w-full"
-      >
-        {options.map((option) => (
-          <NativeSelectOption key={option.value} value={option.value}>
-            {option.label}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
-    </div>
-  );
-}
+/** The register's filters share a width, so they fit beside the search. */
+const FILTER_WIDTH = "sm:w-44 xl:w-40";
 
 /** A contract row's key, for the selection. */
 const contractKey = (contract: ContractListItem) => contract.id;
@@ -385,6 +345,7 @@ export function ContractsList({
               <FilterSelect
                 id="contract-status-filter"
                 label="Status"
+                className={FILTER_WIDTH}
                 value={status}
                 onChange={(value) => setStatus(value as typeof status)}
                 options={CONTRACT_STATUS_FILTERS.map((value) => ({
@@ -397,6 +358,7 @@ export function ContractsList({
               <FilterSelect
                 id="contract-type-filter"
                 label="Type"
+                className={FILTER_WIDTH}
                 value={contractType}
                 onChange={(value) =>
                   setContractType(value as typeof contractType)
@@ -415,6 +377,7 @@ export function ContractsList({
                 <FilterSelect
                   id="contract-archived-filter"
                   label="Archived"
+                  className={FILTER_WIDTH}
                   value={includeDeleted ? "archived" : ""}
                   onChange={(value) => setIncludeDeleted(value === "archived")}
                   options={[
@@ -427,7 +390,7 @@ export function ContractsList({
               <FilterSelect
                 id="contract-sort"
                 label="Sort"
-                className="md:hidden"
+                className={cn(FILTER_WIDTH, "md:hidden")}
                 value={sort}
                 onChange={setSort}
                 options={contractSortOptions}
@@ -1315,8 +1278,7 @@ export function ContractDetail({
           </ListCard>
         ) : null}
 
-        {/* A separate request: each section still works if the other fails. */}
-        {section === "history" ? (
+        {section === "activity" ? (
           <ContractActivity
             companyId={companyId}
             contractId={contractId}

@@ -292,6 +292,8 @@ export interface ContractActivityFilters {
    * in are never returned, with or without this filter.
    */
   workspace?: ContractActivityWorkspace;
+  /** Text in the entry's summary or the acting member's name, in any case. */
+  search?: string;
 }
 
 /**

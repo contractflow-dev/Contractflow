@@ -309,12 +309,11 @@ describe("ContractDetail query states", () => {
     // Each failed table offers its own Retry.
     expect(parties).toContain(">Retry</button>");
     expect(history).toContain(">Retry</button>");
-    // The activity timeline is a separate request and still renders, after
-    // the status history.
-    expect(history).toContain("Contract activity for contract-1");
-    expect(history.indexOf("Status history")).toBeLessThan(
-      history.indexOf("Contract activity for contract-1"),
-    );
+    // Activity has its own page, apart from the status history.
+    const activity = renderSection("activity");
+    expect(activity).toContain("Contract activity for contract-1");
+    expect(activity).not.toContain("Status history");
+    expect(history).not.toContain("Contract activity for");
     expect(parties).not.toContain("Contract activity for");
     // Each section shows only its own content.
     expect(parties).not.toContain("Unable to load status history.");
@@ -459,6 +458,7 @@ describe("contract screen headings", () => {
       "roles",
       "sites",
       "signatories",
+      "activity",
       "history",
     ] as const) {
       const markup = renderSection(section);

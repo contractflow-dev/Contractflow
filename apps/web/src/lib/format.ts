@@ -84,6 +84,20 @@ export function formatDate(
   }).format(date);
 }
 
+/** Formats an instant in full, to the second, for an audit record. */
+export function formatExactDateTime(
+  value: string | Date | null | undefined,
+  { locale, timeZone, fallback = EMPTY_VALUE }: DateTimeFormatOptions = {},
+): string {
+  const date = toInstant(value);
+  if (!date) return fallback;
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: "full",
+    timeStyle: "medium",
+    timeZone: resolveTimeZone(timeZone),
+  }).format(date);
+}
+
 /** Formats an instant with its date and time, such as an activity entry. */
 export function formatDateTime(
   value: string | Date | null | undefined,

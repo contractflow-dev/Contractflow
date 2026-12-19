@@ -88,6 +88,15 @@ export class ActivityLogRepository extends ContractScopedRepository<
     if (options.action) {
       query.andWhere('e.action = :action', { action: options.action });
     }
+    if (options.search) {
+      // The name is the joined membership's, so it is only ever one the
+      // reader is shown. `%` and `_` are matched as typed.
+      const escaped = options.search.replace(/[\\%_]/g, '\\$&');
+      query.andWhere(
+        "(e.summary ILIKE :search OR CONCAT_WS(' ', actorPerson.firstName, actorPerson.lastName) ILIKE :search)",
+        { search: `%${escaped}%` },
+      );
+    }
     const [items, total] = await query
       .leftJoin('e.actorUser', 'actor', 'actor.companyId = e.companyId')
       .leftJoin('actor.user', 'actorPerson')

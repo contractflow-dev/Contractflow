@@ -16,34 +16,32 @@ import {
 import {
   ACTION_FILTER_GROUPS,
   NO_ACTIVITY_FILTERS,
-  activityActor,
-  activityDestination,
   activityViewKey,
-  readActivityView,
-  activityCategory,
-  activityLabel,
   actorOptionLabel,
-  ContractActivity,
   describeActivityFilters,
-  STATUS_CHANGE_ACTION,
+  readActivityView,
   toActivityQueryFilters,
-} from "./contract-activity";
-
-import type {
-  DataTableFilterField,
-  DataTableFilterValues,
-} from "@/components/data-table/data-table-filters";
+} from "./activity-filters";
+import {
+  STATUS_CHANGE_ACTION,
+  activityActor,
+  activityAffected,
+  activityCategory,
+  activityDestination,
+  activityLabel,
+} from "./activity-labels";
+import { ContractActivity } from "./contract-activity";
 
 const mocks = vi.hoisted(() => ({
   activity: vi.fn(),
   actors: vi.fn(),
   buttons: [] as Array<ComponentProps<"button">>,
   fields: new Map<string, ComponentProps<"input"> | ComponentProps<"select">>(),
-  filters: null as null | {
-    fields: readonly DataTableFilterField[];
-    onApply: (values: DataTableFilterValues) => void;
-  },
-  draft: null as DataTableFilterValues | null,
+  days: new Map<
+    string,
+    { value: string; onValueChange: (value: string) => void }
+  >(),
+  access: vi.fn(),
 }));
 
 /**
@@ -107,19 +105,21 @@ vi.mock("@workspace/ui/components/native-select", () => ({
   ),
 }));
 
-// The dropdown has its own tests; here the table's fields and apply are used.
-vi.mock("@/components/data-table/data-table-filters", () => ({
-  DataTableFilters: (
-    props: NonNullable<typeof mocks.filters> & { label: string },
-  ) => {
-    mocks.filters = props;
-    mocks.draft = null;
-    return <div role="group" aria-label={`Filter ${props.label}`} />;
+// The calendar has its own tests; here its value and choice are used.
+vi.mock("@/components/forms/date-picker", () => ({
+  DatePicker: (props: {
+    id: string;
+    value: string;
+    onValueChange: (value: string) => void;
+  }) => {
+    mocks.days.set(props.id, props);
+    return <button id={props.id}>{props.value}</button>;
   },
 }));
 vi.mock("@/services/contractApi", () => ({
   useGetContractActivityQuery: mocks.activity,
   useGetContractActivityActorsQuery: mocks.actors,
+  useGetContractWorkspaceAccessQuery: mocks.access,
 }));
 vi.mock("@/hooks/use-user-time-zone", () => ({
   useUserTimeZone: () => "UTC",
@@ -128,6 +128,16 @@ vi.mock("@/hooks/use-user-time-zone", () => ({
 beforeEach(() => {
   hooks.store = [];
   mocks.fields.clear();
+  mocks.days.clear();
+  mocks.access.mockReset().mockReturnValue({
+    currentData: {
+      workspaces: [
+        { workspace: "project", hasAccess: true },
+        { workspace: "hse", hasAccess: true },
+        { workspace: "finance", hasAccess: false },
+      ],
+    },
+  });
   mocks.actors.mockReset().mockReturnValue({ currentData: undefined });
   vi.useFakeTimers();
 });
@@ -298,10 +308,10 @@ describe("ContractActivity", () => {
     expect(markup).toContain('aria-label="Contract activity"');
     expect(tableRows(markup)).toHaveLength(3);
     expect(markup).toContain("Site added");
-    expect(markup).toContain(">Sites<");
+    expect(markup).toContain(">Site<");
     expect(markup).toContain("Added site SITE-01 to CTR-001.");
     expect(markup).toContain("Document deleted");
-    expect(markup).toContain(">Documents<");
+    expect(markup).toContain(">Document<");
     expect(markup).toContain(">You<");
     expect(markup).toContain(">Bola Adeyemi<");
     // An actor the API couldn't name falls back to the company.
@@ -320,7 +330,7 @@ describe("ContractActivity", () => {
     expect(markup).not.toContain("6f1c2a4e");
   });
 
-  it("lays each entry out as when, what happened, who, where and kind", () => {
+  it("lays each entry out as when, what happened, performed by and what was affected", () => {
     respond({
       currentData: page([
         entry({
@@ -336,14 +346,20 @@ describe("ContractActivity", () => {
     const headers = [...markup.matchAll(/<th[^>]*>([^<]*)<\/th>/g)].map(
       ([, text]) => text,
     );
-    expect(headers).toEqual(["When", "What happened", "Who", "Where", "Kind"]);
+    expect(headers).toEqual([
+      "When",
+      "What happened",
+      "Performed by",
+      "What was affected",
+    ]);
     const [hseRow, contractRow] = tableRows(markup);
     const order = [
       "<time",
       "Site added",
       "Bola Adeyemi",
+      ">Site<",
       ">HSE<",
-      ">Sites<",
+      'aria-label="View: Site added, ',
     ].map((text) => hseRow.indexOf(text));
     expect(order.every((index) => index >= 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -369,8 +385,8 @@ describe("ContractActivity", () => {
 
     expect(markup).not.toContain("Changed CTR-001 from draft to active.");
     expect(markup).toContain("Site added");
-    expect(markup).toContain(
-      "1 status change on this page is listed in the status history above.",
+    expect(markup).toMatch(
+      /1 status change on this page is listed in the <a [^>]*href="\/dashboards\/contracts\/[^"]+\/history"[^>]*>status history<\/a>\./,
     );
   });
 
@@ -477,28 +493,21 @@ describe("activity filters", () => {
 
   const lastArgs = () => mocks.activity.mock.lastCall?.[0];
 
-  const FILTER_KEYS: Record<string, string> = {
-    From: "when.from",
-    To: "when.to",
-    Member: "actor",
-    Action: "action",
+  const CONTROLS: Record<string, string> = {
+    Search: "activity-search",
+    Action: "activity-action",
+    Workspace: "activity-workspace",
+    Member: "activity-actor",
+    From: "activity-fromDay",
+    To: "activity-toDay",
   };
-  /** What the dropdown sends on a choice: the applied values with one changed. */
+  /** Chooses a value in one of the filters, as rendered last. */
   function change(_markup: string, label: string, value: string) {
-    const applied: DataTableFilterValues = {};
-    for (const field of mocks.filters?.fields ?? []) {
-      if (field.kind === "select") applied[field.id] = field.value;
-      if (field.kind === "dateRange") {
-        applied[`${field.id}.from`] = field.from;
-        applied[`${field.id}.to`] = field.to;
-      }
-    }
-    mocks.draft = {
-      ...applied,
-      ...mocks.draft,
-      [FILTER_KEYS[label]]: value,
-    };
-    mocks.filters?.onApply(mocks.draft);
+    const id = CONTROLS[label];
+    const day = mocks.days.get(id);
+    if (day) return day.onValueChange(value);
+    const field = mocks.fields.get(id) as ComponentProps<"select">;
+    field.onChange?.({ target: { value } } as never);
   }
   function press(name: string) {
     const button = mocks.buttons.find(
@@ -507,38 +516,72 @@ describe("activity filters", () => {
     (button?.onClick as (() => void) | undefined)?.();
   }
 
-  it("offers labelled date, member and action controls", () => {
-    render();
+  it("shows every filter, labelled, in one row of controls", () => {
     const markup = render();
 
-    expect(markup).toContain('aria-label="Filter activity"');
-    const fields = mocks.filters?.fields ?? [];
-    expect(fields.map(({ kind, label }) => [kind, label])).toEqual([
-      ["dateRange", "Date"],
-      ["select", "Member"],
-      ["select", "Action"],
-    ]);
-    const options = (id: string) => {
-      const field = fields.find((candidate) => candidate.id === id);
-      return field?.kind === "select" ? field.options : [];
-    };
-    expect(options("actor").map(({ label }) => label)).toEqual([
-      "All members",
+    for (const id of Object.values(CONTROLS)) {
+      expect(markup, id).toMatch(
+        new RegExp(`<label[^>]*for="${id}"[^>]*>[^<]+</label>`),
+      );
+    }
+    const options = (id: string) =>
+      [
+        ...(new RegExp(`<select[^>]*id="${id}"[^>]*>(.*?)</select>`)
+          .exec(markup)?.[1]
+          .matchAll(/<option[^>]*>([^<]*)</g) ?? []),
+      ].map(([, text]) => text);
+    expect(options("activity-actor")).toEqual([
+      "Anyone",
       "Max Verifier (you)",
       "Bola Adeyemi",
       "Unnamed member",
     ]);
-    expect(options("action")[0].label).toBe("All actions");
-    expect(options("action").some(({ group }) => group === "Documents")).toBe(
-      true,
-    );
-    expect(options("action").some(({ label }) => label === "Site added")).toBe(
-      true,
-    );
+    // Only the workspaces the viewer holds a role in.
+    expect(options("activity-workspace")).toEqual([
+      "All workspaces",
+      "Project",
+      "HSE",
+    ]);
+    expect(options("activity-action")[0]).toBe("All actions");
+    expect(options("activity-action")).toContain("Site added");
+    expect(markup).toContain('<optgroup label="Documents">');
     // Status changes live in the status history, not in this filter.
-    expect(
-      options("action").some(({ value }) => value === STATUS_CHANGE_ACTION),
-    ).toBe(false);
+    expect(markup).not.toContain(`value="${STATUS_CHANGE_ACTION}"`);
+  });
+
+  it("leaves the workspace filter out for someone with no workspace", () => {
+    mocks.access.mockReturnValue({ currentData: { workspaces: [] } });
+    expect(render()).not.toContain('id="activity-workspace"');
+  });
+
+  it("sends the workspace and a paused search to the API, back on page 1", () => {
+    render();
+    press("Go to next page");
+    let markup = render();
+    change(markup, "Workspace", "hse");
+    render();
+    expect(lastArgs()).toMatchObject({ page: 1, workspace: "hse" });
+
+    markup = render();
+    change(markup, "Search", " jetty  four ");
+    render();
+    expect(lastArgs().search).toBeUndefined();
+    vi.advanceTimersByTime(500);
+    render();
+    markup = render();
+    expect(lastArgs()).toMatchObject({ search: "jetty four", page: 1 });
+    expect(markup).toContain("Filtered: “jetty four” · HSE");
+  });
+
+  it("reloads the list from Refresh", () => {
+    const refetch = vi.fn();
+    respond({ currentData: page([entry()]), refetch });
+    render();
+    const refresh = mocks.buttons.find(({ children }) =>
+      JSON.stringify(children)?.includes("Refresh"),
+    );
+    (refresh?.onClick as (() => void) | undefined)?.();
+    expect(refetch).toHaveBeenCalledOnce();
   });
 
   it("asks for members only once the activity has loaded, and never on a 403", () => {
@@ -549,7 +592,7 @@ describe("activity filters", () => {
     respond({ error: { status: 403, data: {} } });
     const refused = render();
     expect(mocks.actors.mock.lastCall?.[1]).toEqual({ skip: true });
-    expect(refused).not.toContain('aria-label="Filter activity"');
+    expect(refused).not.toContain('id="activity-action"');
 
     respond({ currentData: page([entry()]) });
     render();
@@ -594,18 +637,11 @@ describe("activity filters", () => {
     expect(lastArgs()).toMatchObject({ page: 2, action: "document.deleted" });
   });
 
-  it("applies dates once typing pauses, as whole days in the viewer's zone", () => {
+  it("applies a chosen day at once, as whole days in the viewer's zone", () => {
     let markup = render();
     change(markup, "From", "2026-11-01");
     change(markup, "To", "2026-11-03");
     markup = render();
-    expect(lastArgs()).toMatchObject({
-      fromDate: undefined,
-      toDate: undefined,
-    });
-
-    vi.advanceTimersByTime(400);
-    render();
     expect(lastArgs()).toMatchObject({
       page: 1,
       fromDate: "2026-11-01T00:00:00.000Z",
@@ -617,8 +653,6 @@ describe("activity filters", () => {
     let markup = render();
     change(markup, "From", "2026-11-10");
     change(markup, "To", "2026-11-01");
-    render();
-    vi.advanceTimersByTime(400);
     markup = render();
 
     expect(markup).toMatch(
@@ -646,15 +680,9 @@ describe("activity filters", () => {
     expect(markup).toContain("Filtered: Site added");
 
     change(markup, "From", "2026-11-01");
-    render();
-    vi.advanceTimersByTime(400);
     markup = render();
-    mocks.filters?.onApply({
-      "when.from": "",
-      "when.to": "",
-      actor: "",
-      action: "",
-    });
+    expect(markup).toContain(">Reset filters<");
+    press("Reset filters");
     markup = render();
     expect(lastArgs()).toMatchObject({
       page: 1,
@@ -664,7 +692,7 @@ describe("activity filters", () => {
       action: undefined,
     });
     expect(markup).not.toContain("Filtered:");
-    expect(markup).not.toContain(">Clear filters<");
+    expect(markup).not.toContain(">Reset filters<");
   });
 
   it("shows a filtered empty state with a way out, not the first-use one", () => {
@@ -687,7 +715,7 @@ describe("activity filters", () => {
     markup = render();
 
     expect(markup).toContain('aria-label="Loading contract activity"');
-    expect(markup).toContain('aria-label="Filter activity"');
+    expect(markup).toContain('id="activity-action"');
     expect(markup).not.toContain("No activity matches these filters");
   });
 });
@@ -700,6 +728,8 @@ describe("activity filter helpers", () => {
         toDate: undefined,
         actorUserId: undefined,
         action: undefined,
+        workspace: undefined,
+        search: undefined,
       },
       rangeError: null,
     });
@@ -710,6 +740,8 @@ describe("activity filter helpers", () => {
           toDay: "2026-03-16",
           actorUserId: "m1",
           action: "document.deleted",
+          workspace: "hse",
+          search: "jetty",
         },
         "Africa/Lagos",
       ),
@@ -719,6 +751,8 @@ describe("activity filter helpers", () => {
         toDate: "2026-03-16T22:59:59.999Z",
         actorUserId: "m1",
         action: "document.deleted",
+        workspace: "hse",
+        search: "jetty",
       },
       rangeError: null,
     });
@@ -754,6 +788,7 @@ describe("activity filter helpers", () => {
     expect(
       describeActivityFilters(
         {
+          ...NO_ACTIVITY_FILTERS,
           fromDay: "2026-11-01",
           toDay: "2026-11-03",
           actorUserId: "me",
@@ -877,94 +912,26 @@ describe("related-record navigation", () => {
     );
   });
 
-  function renderWith(
-    items: ContractActivityItem[],
-    sectionAccess?: Record<string, boolean | undefined>,
-  ) {
-    respond({ currentData: page(items) });
-    hooks.index = 0;
-    hooks.effects = [];
-    return renderToStaticMarkup(
-      <ContractActivity
-        companyId="company-1"
-        contractId="contract-1"
-        viewer={viewer}
-        sectionAccess={sectionAccess}
-      />,
-    );
-  }
-
-  it("shows a labelled link to the right tab of the open contract", () => {
-    const markup = renderWith(
-      [
-        entry({ id: "a", action: "contract.site_created" }),
-        entry({ id: "b", action: "document.upload_completed" }),
-        entry({ id: "c", action: "contract.role_assigned" }),
-      ],
-      allAccess,
-    );
-
-    // Each link: its href, an accessible name starting with the visible
-    // text, and that visible text.
-    // The table only: phones get the same links in a card list.
-    const table = markup.slice(markup.indexOf("<table"));
-    const links = [...table.matchAll(/<a ([^>]*)>([^<]*)/g)].map(
-      ([, attributes, text]) => ({
-        href: /href="([^"]*)"/.exec(attributes)?.[1],
-        name: /aria-label="([^"]*)"/.exec(attributes)?.[1],
-        text: text.trim(),
-      }),
-    );
-    expect(links).toEqual([
-      {
-        href: "/dashboards/contracts/contract-1/sites",
-        name: "Open Sites: Site added",
-        text: "Open Sites",
-      },
-      {
-        href: "/dashboards/contracts/contract-1/documents",
-        name: "Open Documents: Document uploaded",
-        text: "Open Documents",
-      },
-      {
-        href: "/dashboards/contracts/contract-1/roles",
-        name: "Open Roles: Contract role assigned",
-        text: "Open Roles",
-      },
-    ]);
-    // Links never come from the entry's entityId.
-    expect(markup).not.toContain("6f1c2a4e");
-  });
-
-  it("leaves entries without a destination, or without access, unlinked", () => {
-    const markup = renderWith([
-      entry({ id: "a", action: "document.deleted" }),
-      entry({ id: "b", action: "contract.restored" }),
-      entry({ id: "c", action: "contract.site_created" }), // no sites access
-      entry({ id: "d", action: "contract.updated" }), // not a recorded action
-    ]);
-
-    expect(markup).not.toMatch(/<a[^>]*href=/);
-    expect(markup).not.toContain("Open ");
-    expect(tableRows(markup)).toHaveLength(4);
-  });
-
-  it("keeps the summary, actor, time and badge beside the link", () => {
-    const markup = renderWith(
-      [
-        entry({
-          action: "contract.site_created",
-          actorName: "Bola Adeyemi",
-          actorUserId: "m2",
-        }),
-      ],
-      allAccess,
-    );
-    expect(markup).toContain("Added site SITE-01 to CTR-001.");
-    expect(markup).toContain(">Bola Adeyemi<");
-    expect(markup).toContain('dateTime="2026-11-09T14:30:00.000Z"');
-    expect(markup).toContain(">Sites<");
-    expect(markup).toContain(">Open Sites");
+  it("names the kind of record each action changed", () => {
+    for (const [action, kind] of [
+      ["contract.site_created", "Site"],
+      ["contract.role_revoked", "Contract role"],
+      ["contract.party_invitation_created", "Company invitation"],
+      ["contract.signatory_recorded", "Signatory"],
+      ["contract.updated", "Contract"],
+      ["contract.value_adjusted", "Contract"],
+      ["invoice.submitted", "Invoice"],
+      ["site_log.corrected", "Daily site log"],
+      ["corrective_action.raised", "Corrective action"],
+    ]) {
+      expect(activityAffected(action), action).toBe(kind);
+    }
+    // Every recorded action outside the contract itself has its own kind.
+    for (const action of CONTRACT_ACTIVITY_ACTIONS) {
+      if (!action.startsWith("contract.")) {
+        expect(activityAffected(action), action).not.toBe("Contract");
+      }
+    }
   });
 });
 
@@ -993,6 +960,8 @@ describe("activity view across tabs", () => {
       toDay: "",
       actorUserId: "01M72Q9WP6NR672Y0TJ79ZJHMZ",
       action: "document.deleted",
+      workspace: "project",
+      search: "drawing",
     },
     page: 3,
     limit: 20,
@@ -1005,22 +974,19 @@ describe("activity view across tabs", () => {
       "contractflow:contract-activity:company-1:contract-2",
       JSON.stringify({ ...saved, page: 9 }),
     );
-    render();
-    vi.advanceTimersByTime(400);
-    render();
+    const markup = render();
 
+    expect(markup).toContain('value="drawing"');
     expect(mocks.activity.mock.lastCall?.[0]).toMatchObject({
+      workspace: "project",
+      search: "drawing",
       page: 3,
       limit: 20,
       fromDate: "2026-11-01T00:00:00.000Z",
       actorUserId: "01M72Q9WP6NR672Y0TJ79ZJHMZ",
       action: "document.deleted",
     });
-    // The dropdown opens on the restored dates.
-    expect(mocks.filters?.fields[0]).toMatchObject({
-      kind: "dateRange",
-      from: "2026-11-01",
-    });
+    expect(mocks.days.get("activity-fromDay")?.value).toBe("2026-11-01");
   });
 
   it("saves the current view as it changes", () => {
@@ -1049,12 +1015,33 @@ describe("activity view across tabs", () => {
         ...saved,
         values: { ...saved.values, fromDay: "yesterday" },
       }),
+      JSON.stringify({
+        ...saved,
+        values: { ...saved.values, workspace: "payroll" },
+      }),
+      JSON.stringify({
+        ...saved,
+        values: { ...saved.values, search: "x".repeat(101) },
+      }),
     ]) {
       storage.set(key, bad);
       expect(readActivityView(key)).toBeNull();
     }
     storage.set(key, JSON.stringify(saved));
     expect(readActivityView(key)).toEqual(saved);
+    // A view saved before the workspace filter and search existed.
+    const older = {
+      fromDay: "2026-11-01",
+      toDay: "",
+      actorUserId: "",
+      action: "document.deleted",
+    };
+    storage.set(key, JSON.stringify({ ...saved, values: older }));
+    expect(readActivityView(key)?.values).toEqual({
+      ...older,
+      workspace: "",
+      search: "",
+    });
   });
 
   it("works without storage", () => {

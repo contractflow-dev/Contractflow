@@ -18,11 +18,8 @@ import {
   stage,
   submission,
 } from "./project-fixtures";
-import {
-  ProjectActivity,
-  activityReasonLabel,
-  projectActivityHref,
-} from "./project-activity";
+import { ProjectActivity, projectActivityHref } from "./project-activity";
+import { activityReasonLabel } from "../components/activity-labels";
 import { ProjectOverview } from "./project-overview";
 import { ProjectReviews } from "./project-reviews";
 
@@ -44,6 +41,7 @@ vi.mock("@/services/deliveryApi", () => ({
 }));
 vi.mock("@/services/contractApi", () => ({
   useGetContractActivityQuery: mocks.activity,
+  useGetContractActivityActorsQuery: () => ({ currentData: [] }),
 }));
 vi.mock("@/services/dailyLogsApi", () => ({
   useGetDailyLogCalendarQuery: () => ({
@@ -176,7 +174,7 @@ describe("ProjectActivity", () => {
     );
   });
 
-  it("reads only the Project workspace's entries, with meaningful labels, reasons and links", () => {
+  it("reads only the Project workspace's entries, with meaningful labels, reasons and links", async () => {
     render(
       <ProjectActivity
         companyId="company-1"
@@ -193,31 +191,44 @@ describe("ProjectActivity", () => {
       within(table)
         .getAllByRole("columnheader")
         .map((header) => header.textContent),
-    ).toEqual(["When", "What happened", "Who", "Where", "Kind"]);
+    ).toEqual([
+      "When",
+      "What happened",
+      "Performed by",
+      "What was affected",
+      "Actions",
+    ]);
     const [, decided, planned] = within(table).getAllByRole("row");
     expect(decided.textContent).toContain("Project");
-    expect(decided.textContent).toContain("Stages and milestones");
     expect(decided.textContent).toContain("Milestone partially approved");
-    expect(decided.textContent).toContain(
-      "Partial approval reason: Twenty lights fail",
-    );
     expect(decided.textContent).toContain("You");
-    expect(within(decided).getByRole("link").getAttribute("href")).toBe(
+    expect(planned.textContent).toContain("Stage plan changed");
+    expect(planned.textContent).toContain("Bola Ade");
+    // One workspace, so there is nothing to choose.
+    expect(screen.queryByLabelText("Workspace")).toBeNull();
+
+    // The reason and the link are in the entry's panel.
+    const user = userEvent.setup({ delay: null });
+    await user.click(within(decided).getByRole("button", { name: /^View: / }));
+    const panel = await screen.findByRole("dialog", {
+      name: "Milestone partially approved",
+    });
+    expect(within(panel).getByText("Partial approval reason")).toBeTruthy();
+    expect(within(panel).getByText(/Twenty lights fail/)).toBeTruthy();
+    expect(
+      within(panel)
+        .getByRole("link", { name: "Open milestone" })
+        .getAttribute("href"),
+    ).toBe(
       `/dashboards/contracts/contract-1/workspaces/project/milestones/${milestone.id}`,
     );
-    expect(planned.textContent).toContain("Stage plan changed");
-    expect(planned.textContent).toContain(
-      "Date override reason: Re-sequenced works",
-    );
-    expect(planned.textContent).toContain("Bola Ade");
   });
 
   it("filters by action on the API", async () => {
     const user = userEvent.setup({ delay: null });
     render(<ProjectActivity companyId="company-1" contractId="contract-1" />);
-    await user.click(screen.getByRole("button", { name: /^Filters/ }));
     await user.selectOptions(
-      await screen.findByLabelText("Action"),
+      screen.getByLabelText("Action"),
       "milestone.rejected",
     );
     expect(mocks.activity.mock.calls.at(-1)?.[0]).toMatchObject({

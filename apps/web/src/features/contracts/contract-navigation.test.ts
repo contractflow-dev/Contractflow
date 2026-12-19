@@ -93,6 +93,7 @@ describe("contractNavigationGroups", () => {
           "Sites",
           "Signatories",
           "Documents",
+          "Activity",
           "Status history",
         ],
       ],
@@ -143,7 +144,10 @@ describe("contractNavigationGroups", () => {
       canReviewMilestones: false,
     });
     expect(named(groups)).toEqual([
-      ["Contract", ["Overview", "Parties", "Documents", "Status history"]],
+      [
+        "Contract",
+        ["Overview", "Parties", "Documents", "Activity", "Status history"],
+      ],
       [
         "Project",
         [

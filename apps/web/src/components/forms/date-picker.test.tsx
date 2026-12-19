@@ -15,6 +15,9 @@ import { pickDate } from "./pick-date.test-helper";
 
 afterEach(cleanup);
 
+// Opening a calendar is slow when the whole suite runs at once.
+vi.setConfig({ testTimeout: 15_000 });
+
 function DateHarness({
   initial = "",
   onChange = () => {},

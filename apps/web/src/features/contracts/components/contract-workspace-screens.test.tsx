@@ -198,6 +198,9 @@ describe("ContractWorkspace", () => {
     expect(markup).toContain(
       'href="/dashboards/contracts/contract-1/documents"',
     );
+    expect(markup).toContain(
+      'href="/dashboards/contracts/contract-1/activity"',
+    );
     expect(markup).toContain('href="/dashboards/contracts/contract-1/history"');
     // Sites is a restricted section this member can't use.
     expect(markup).not.toContain(

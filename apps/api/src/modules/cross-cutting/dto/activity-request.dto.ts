@@ -1,4 +1,12 @@
-import { IsDateString, IsIn, IsOptional, Matches } from 'class-validator';
+import { Transform } from 'class-transformer';
+import {
+  IsDateString,
+  IsIn,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 import {
   CONTRACT_ACTIVITY_ACTIONS,
   type ContractActivityAction,
@@ -61,4 +69,13 @@ export class ListContractActivityRequestDto
   @IsOptional()
   @IsIn([...ACTIVITY_WORKSPACES])
   workspace?: ContractActivityWorkspace;
+
+  /** Part of the summary or of the acting member's name. */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @MaxLength(100)
+  search?: string;
 }

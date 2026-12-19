@@ -194,6 +194,7 @@ const sectionMarkers: Record<ContractSection, string> = {
   sites: "SITES",
   signatories: "SIGNATORY",
   documents: "DOCUMENTS",
+  activity: "ACTIVITY",
   history: "No status changes have been recorded.",
 };
 
@@ -216,15 +217,6 @@ describe("contract detail sections", () => {
       }
     },
   );
-
-  it("shows the activity timeline on the history section only", () => {
-    expect(render("history")).toContain("ACTIVITY");
-    for (const section of Object.keys(sectionMarkers) as ContractSection[]) {
-      if (section !== "history") {
-        expect(render(section)).not.toContain("ACTIVITY");
-      }
-    }
-  });
 
   it("shows the contract details card and the management card on the overview", () => {
     const markup = render("overview");
@@ -312,6 +304,7 @@ describe("contract detail sections", () => {
 describe("contract section URLs", () => {
   it("parses known sections and rejects unknown ones", () => {
     expect(parseContractSection("history")).toBe("history");
+    expect(parseContractSection("activity")).toBe("activity");
     expect(parseContractSection("overview")).toBe("overview");
     expect(parseContractSection("milestones")).toBeNull();
     expect(parseContractSection("History")).toBeNull();
