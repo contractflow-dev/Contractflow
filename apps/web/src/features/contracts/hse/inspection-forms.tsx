@@ -15,6 +15,7 @@ import {
   NativeSelectOption,
 } from "@workspace/ui/components/native-select";
 import { Textarea } from "@workspace/ui/components/textarea";
+import { DatePicker, DateTimePicker } from "@/components/forms/date-picker";
 import {
   FormField,
   FormGrid,
@@ -216,12 +217,11 @@ function ScheduleForm({
             }
           >
             {(control) => (
-              <Input
+              <DatePicker
                 {...control}
-                type="date"
                 disabled={started}
                 value={values.scheduledDate}
-                onChange={(event) => set("scheduledDate", event.target.value)}
+                onValueChange={(value) => set("scheduledDate", value)}
               />
             )}
           </FormField>
@@ -614,11 +614,10 @@ function RaiseFindingActionForm({
             error={errors.dueDate}
           >
             {(control) => (
-              <Input
+              <DatePicker
                 {...control}
-                type="date"
                 value={dueDate}
-                onChange={(event) => setDueDate(event.target.value)}
+                onValueChange={(value) => setDueDate(value)}
               />
             )}
           </FormField>
@@ -742,11 +741,11 @@ function CompleteForm({
             error={errors.conductedAt}
           >
             {(control) => (
-              <Input
+              <DateTimePicker
                 {...control}
-                type="datetime-local"
+                timeLabel="Time it took place"
                 value={values.conductedAt}
-                onChange={(event) => set("conductedAt", event.target.value)}
+                onValueChange={(value) => set("conductedAt", value)}
               />
             )}
           </FormField>

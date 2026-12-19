@@ -284,6 +284,7 @@ describe('ActivityService filters', () => {
       entityType: 'contract_role_assignment',
       entityId: '01JASSIGNMENT0000000000000',
       workspace: 'project',
+      search: 'jetty',
     });
 
     const [, visibility, filter] =
@@ -295,6 +296,7 @@ describe('ActivityService filters', () => {
       entityType: 'contract_role_assignment',
       entityId: '01JASSIGNMENT0000000000000',
       workspace: 'project',
+      search: 'jetty',
     });
   });
 

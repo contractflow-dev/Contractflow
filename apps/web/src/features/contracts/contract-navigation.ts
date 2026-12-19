@@ -1,7 +1,6 @@
 import {
   RiAlarmWarningLine,
   RiBankCardLine,
-  RiBarChartBoxLine,
   RiBillLine,
   RiCalendarCheckLine,
   RiDashboardLine,
@@ -15,9 +14,10 @@ import {
   RiListCheck2,
   RiMapPinLine,
   RiPenNibLine,
-  RiShieldUserLine,
+  RiPulseLine,
   RiTaskLine,
   RiTeamLine,
+  RiUserSettingsLine,
   RiBuilding2Line,
 } from "@remixicon/react";
 import type { ContractWorkspaceAccess } from "@contractflow/contracts-schema";
@@ -53,6 +53,7 @@ const CONTRACT_PAGES: ReadonlyArray<{
   { section: "sites", label: "Sites", icon: RiMapPinLine },
   { section: "signatories", label: "Signatories", icon: RiPenNibLine },
   { section: "documents", label: "Documents", icon: RiFolderLine },
+  { section: "activity", label: "Activity", icon: RiPulseLine },
   { section: "history", label: "Status history", icon: RiHistoryLine },
 ];
 
@@ -152,14 +153,14 @@ export function contractNavigationGroups({
     },
   ];
 
-  for (const { id, label } of CONTRACT_WORKSPACES) {
+  for (const { id, label, icon } of CONTRACT_WORKSPACES) {
     const entry = workspaces.find(({ workspace }) => workspace === id);
     if (!entry?.hasAccess) continue;
     const items: AppNavItem[] = [
       {
         href: contractWorkspaceHref(contractId, id),
         label: `${label} overview`,
-        icon: RiBarChartBoxLine,
+        icon,
         match: "exact",
       },
     ];
@@ -208,7 +209,8 @@ export function contractNavigationGroups({
         {
           href: contractSectionHref(contractId, "roles"),
           label: "Role assignments",
-          icon: RiShieldUserLine,
+          // Not a shield: that is the HSE workspace's.
+          icon: RiUserSettingsLine,
         },
       ],
     });

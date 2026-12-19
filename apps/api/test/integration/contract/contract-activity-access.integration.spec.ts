@@ -1335,6 +1335,54 @@ describe('Contract activity access PostgreSQL integration', () => {
       });
     });
 
+    describe('search', () => {
+      const search = async (text: string, extra = {}) =>
+        getActivity(await signIn(memberA), companyA.id, contract.id, {
+          search: text,
+          ...extra,
+        });
+
+      it('finds text in the summary, in any case, before paging', async () => {
+        const found = await search('  SIGNATORY  ', { limit: 1 }).then(body);
+        expect(found.data.map(({ id }) => id)).toEqual([activityA[1].id]);
+        expect(found.meta.totalItems).toBe(1);
+      });
+
+      it('finds the acting member by first, last or full name', async () => {
+        const other = await writeActivity(
+          companyA,
+          adminA,
+          'contract.site_updated',
+          1,
+        );
+        await dataSource
+          .getRepository(AppUser)
+          .update(adminA.userId, { firstName: 'Ngozi', lastName: 'Okafor' });
+        for (const text of ['ngozi', 'OKAFOR', 'Ngozi Oka']) {
+          expect(idsOf(await search(text)), text).toEqual([other.id]);
+        }
+      });
+
+      it('matches % and _ as typed, not as wildcards', async () => {
+        expect(idsOf(await search('%'))).toEqual([]);
+        expect(idsOf(await search('site_created'))).toEqual([activityA[0].id]);
+        expect(idsOf(await search('site-created'))).toEqual([]);
+        expect(idsOf(await search('role.assigned'))).toEqual([]);
+      });
+
+      it('never finds another company’s entries or members', async () => {
+        await dataSource
+          .getRepository(AppUser)
+          .update(memberB.userId, { firstName: 'Zebulon' });
+        expect(idsOf(await search('Zebulon'))).toEqual([]);
+        expect(idsOf(await search('upload_completed'))).toEqual([]);
+      });
+
+      it('refuses text over 100 characters', async () => {
+        expect((await search('x'.repeat(101))).status).toBe(400);
+      });
+    });
+
     describe('combined', () => {
       it('applies date, actor and action together, before paging, newest first', async () => {
         // Six matching entries, plus a near miss on each filter.

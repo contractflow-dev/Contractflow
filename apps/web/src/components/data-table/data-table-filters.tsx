@@ -5,7 +5,6 @@ import { RiArrowDownSLine, RiCloseLine, RiFilter3Line } from "@remixicon/react";
 import { Button, buttonVariants } from "@workspace/ui/components/button";
 import { Checkbox } from "@workspace/ui/components/checkbox";
 import { Field, FieldLabel } from "@workspace/ui/components/field";
-import { Input } from "@workspace/ui/components/input";
 import {
   NativeSelect,
   NativeSelectOptGroup,
@@ -18,6 +17,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@workspace/ui/components/popover";
+import { DatePicker } from "@/components/forms/date-picker";
 import { formatCalendarDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -392,27 +392,24 @@ function FilterControl({
         <div className="grid gap-2 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor={`${id}-from`}>From</FieldLabel>
-            <Input
+            <DatePicker
               id={`${id}-from`}
-              type="date"
               value={from}
-              max={to || field.max}
+              max={field.max}
               aria-invalid={reversed || undefined}
               aria-describedby={reversed ? errorId : undefined}
-              onChange={(event) => onChange({ [fromKey]: event.target.value })}
+              onValueChange={(value) => onChange({ [fromKey]: value })}
             />
           </Field>
           <Field>
             <FieldLabel htmlFor={`${id}-to`}>To</FieldLabel>
-            <Input
+            <DatePicker
               id={`${id}-to`}
-              type="date"
               value={to}
-              min={from || undefined}
               max={field.max}
               aria-invalid={reversed || undefined}
               aria-describedby={reversed ? errorId : undefined}
-              onChange={(event) => onChange({ [toKey]: event.target.value })}
+              onValueChange={(value) => onChange({ [toKey]: value })}
             />
           </Field>
         </div>

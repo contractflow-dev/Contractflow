@@ -15,6 +15,8 @@ export interface ActivityLogFilter {
   entityType?: string;
   entityId?: string;
   workspace?: ContractActivityWorkspace;
+  /** Text in the summary or the actor's name, matched literally. */
+  search?: string;
 }
 
 /**

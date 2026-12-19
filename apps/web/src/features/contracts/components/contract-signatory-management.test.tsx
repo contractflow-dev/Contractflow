@@ -1,3 +1,4 @@
+import { formatCalendarDate } from "@/lib/format";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -78,9 +79,7 @@ describe("ContractSignatoryManagement", () => {
   });
 
   it("prefills the company's recorded signatory for a Company Administrator", () => {
-    mocks.getMembership.mockReturnValue(
-      membership(ECompanyRole.COMPANY_ADMIN),
-    );
+    mocks.getMembership.mockReturnValue(membership(ECompanyRole.COMPANY_ADMIN));
 
     const markup = renderToStaticMarkup(
       <ContractSignatoryManagement companyId="company-1" contract={contract} />,
@@ -88,7 +87,7 @@ describe("ContractSignatoryManagement", () => {
 
     expect(markup).toContain("Your company&#x27;s signatory");
     expect(markup).toContain('value="Ada"');
-    expect(markup).toContain('value="2026-01-15"');
+    expect(markup).toContain(formatCalendarDate("2026-01-15"));
     expect(mocks.getSignatory).toHaveBeenCalledWith(
       { companyId: "company-1", contractId: "contract-1" },
       { skip: false },
@@ -96,9 +95,7 @@ describe("ContractSignatoryManagement", () => {
   });
 
   it("is hidden from members who are not Company Administrators", () => {
-    mocks.getMembership.mockReturnValue(
-      membership(ECompanyRole.MEMBER),
-    );
+    mocks.getMembership.mockReturnValue(membership(ECompanyRole.MEMBER));
 
     const markup = renderToStaticMarkup(
       <ContractSignatoryManagement companyId="company-1" contract={contract} />,
@@ -111,9 +108,7 @@ describe("ContractSignatoryManagement", () => {
   });
 
   it("is hidden on archived contracts", () => {
-    mocks.getMembership.mockReturnValue(
-      membership(ECompanyRole.COMPANY_ADMIN),
-    );
+    mocks.getMembership.mockReturnValue(membership(ECompanyRole.COMPANY_ADMIN));
 
     const markup = renderToStaticMarkup(
       <ContractSignatoryManagement
@@ -126,9 +121,7 @@ describe("ContractSignatoryManagement", () => {
   });
 
   it("offers a retry when the signatory cannot be loaded", () => {
-    mocks.getMembership.mockReturnValue(
-      membership(ECompanyRole.COMPANY_ADMIN),
-    );
+    mocks.getMembership.mockReturnValue(membership(ECompanyRole.COMPANY_ADMIN));
     mocks.getSignatory.mockReturnValue({
       data: undefined,
       isLoading: false,

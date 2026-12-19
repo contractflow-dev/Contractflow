@@ -313,6 +313,7 @@ function toFilter(query: ContractActivityFilters): ActivityLogFilter {
     entityType: query.entityType,
     entityId: query.entityId,
     workspace: query.workspace,
+    search: query.search || undefined,
   };
 }
 

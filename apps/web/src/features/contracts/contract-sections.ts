@@ -9,7 +9,8 @@ export const CONTRACT_SECTIONS = [
   { id: "sites", label: "Sites" },
   { id: "signatories", label: "Signatories" },
   { id: "documents", label: "Documents" },
-  { id: "history", label: "History" },
+  { id: "activity", label: "Activity" },
+  { id: "history", label: "Status history" },
 ] as const;
 
 export type ContractSection = (typeof CONTRACT_SECTIONS)[number]["id"];

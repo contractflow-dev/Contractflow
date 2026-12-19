@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { pickDate } from "@/components/forms/pick-date.test-helper";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -133,8 +134,8 @@ describe("ProjectStages", () => {
       within(form).getByLabelText(/Share of the contract/),
       "12.5",
     );
-    await user.type(within(form).getByLabelText(/Planned start/), "2027-07-01");
-    await user.type(within(form).getByLabelText(/Planned end/), "2027-09-30");
+    await pickDate(within(form).getByLabelText(/Planned start/), "2027-07-01");
+    await pickDate(within(form).getByLabelText(/Planned end/), "2027-09-30");
     await user.click(within(form).getByRole("button", { name: "Add stage" }));
     await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
     expect(mocks.create).toHaveBeenCalledWith({
@@ -165,8 +166,8 @@ describe("ProjectStages", () => {
 
     // The milestone is due 2027-03-31; ending the stage in February leaves it out.
     const end = within(form).getByLabelText(/Planned end/);
-    await user.clear(end);
-    await user.type(end, "2027-02-28");
+
+    await pickDate(end, "2027-02-28");
     expect(
       within(form).getByText(/1 milestone would fall outside these dates/),
     ).toBeTruthy();

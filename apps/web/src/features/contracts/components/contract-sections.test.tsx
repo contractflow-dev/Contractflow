@@ -91,9 +91,6 @@ vi.mock("./contract-documents", () => ({
 vi.mock("./contract-activity", () => ({
   ContractActivity: () => <div>ACTIVITY</div>,
 }));
-vi.mock("./contract-workspace-screens", () => ({
-  ContractWorkspacesCard: () => <div>WORKSPACES</div>,
-}));
 // Covered by its own tests.
 vi.mock("@/features/contract-groups/components/contract-group-field", () => ({
   ContractGroupField: () => null,
@@ -108,8 +105,10 @@ vi.mock("./contract-archive", () => ({
   RestoreContractButton: () => <button type="button">Restore</button>,
 }));
 // Covered by its own tests.
-vi.mock("./contract-workspace-management", () => ({
-  ContractWorkspaceManagement: () => <div>WORKSPACE MANAGEMENT</div>,
+vi.mock("./contract-workspace-cards", () => ({
+  ContractWorkspaceCards: ({ archived }: { archived: boolean }) => (
+    <div>WORKSPACE CARDS{archived ? " ARCHIVED" : ""}</div>
+  ),
 }));
 vi.mock("./contract-site-management", () => ({
   ContractSiteManagement: ({
@@ -195,6 +194,7 @@ const sectionMarkers: Record<ContractSection, string> = {
   sites: "SITES",
   signatories: "SIGNATORY",
   documents: "DOCUMENTS",
+  activity: "ACTIVITY",
   history: "No status changes have been recorded.",
 };
 
@@ -218,23 +218,12 @@ describe("contract detail sections", () => {
     },
   );
 
-  it("shows the activity timeline on the history section only", () => {
-    expect(render("history")).toContain("ACTIVITY");
-    for (const section of Object.keys(sectionMarkers) as ContractSection[]) {
-      if (section !== "history") {
-        expect(render(section)).not.toContain("ACTIVITY");
-      }
-    }
-  });
-
   it("shows the contract details card and the management card on the overview", () => {
     const markup = render("overview");
 
     expect(markup).toContain(">Contract details</h2>");
     expect(markup).not.toContain(">Contract parties</h2>");
-    // The contract's workspaces, beside the viewer's own workspace access.
-    expect(markup).toContain("WORKSPACE MANAGEMENT");
-    expect(markup).toContain("WORKSPACES");
+    expect(markup).toContain(">WORKSPACE CARDS<");
   });
 
   it("marks an archived contract as read-only history, without workspace access", () => {
@@ -252,18 +241,17 @@ describe("contract detail sections", () => {
     expect(markup).toContain(">Archived</span>");
     // Details and the contract's workspaces stay readable...
     expect(markup).toContain(">Contract details</h2>");
-    expect(markup).toContain("WORKSPACE MANAGEMENT");
     // ...but nobody can enter a workspace: every role was revoked.
-    expect(markup).not.toContain(">WORKSPACES<");
+    expect(markup).toContain("WORKSPACE CARDS ARCHIVED");
   });
 
   it("shows no archived notice on a contract in use", () => {
     expect(render("overview")).not.toContain("ARCHIVED NOTICE");
   });
 
-  it("shows workspace management on the overview only", () => {
+  it("shows the workspaces on the overview only", () => {
     for (const section of ["parties", "history"] as const) {
-      expect(render(section), section).not.toContain("WORKSPACE MANAGEMENT");
+      expect(render(section), section).not.toContain("WORKSPACE CARDS");
     }
   });
 
@@ -316,6 +304,7 @@ describe("contract detail sections", () => {
 describe("contract section URLs", () => {
   it("parses known sections and rejects unknown ones", () => {
     expect(parseContractSection("history")).toBe("history");
+    expect(parseContractSection("activity")).toBe("activity");
     expect(parseContractSection("overview")).toBe("overview");
     expect(parseContractSection("milestones")).toBeNull();
     expect(parseContractSection("History")).toBeNull();

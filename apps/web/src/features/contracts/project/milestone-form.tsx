@@ -22,6 +22,7 @@ import {
   SheetTitle,
 } from "@workspace/ui/components/sheet";
 import { Textarea } from "@workspace/ui/components/textarea";
+import { DatePicker } from "@/components/forms/date-picker";
 import {
   FormField,
   FormGrid,
@@ -500,13 +501,10 @@ function MilestoneForm({
           <FormGrid columns={2}>
             <FormField id={`${id}-start`} label="Planned start" optional>
               {(control) => (
-                <Input
+                <DatePicker
                   {...control}
-                  type="date"
                   value={values.plannedStartDate}
-                  onChange={(event) =>
-                    set("plannedStartDate", event.target.value)
-                  }
+                  onValueChange={(value) => set("plannedStartDate", value)}
                 />
               )}
             </FormField>
@@ -517,11 +515,10 @@ function MilestoneForm({
               error={errors.dueDate}
             >
               {(control) => (
-                <Input
+                <DatePicker
                   {...control}
-                  type="date"
                   value={values.dueDate}
-                  onChange={(event) => set("dueDate", event.target.value)}
+                  onValueChange={(value) => set("dueDate", value)}
                 />
               )}
             </FormField>
@@ -534,14 +531,11 @@ function MilestoneForm({
                 description="Records a slip; the original due date is kept."
               >
                 {(control) => (
-                  <Input
+                  <DatePicker
                     {...control}
-                    type="date"
                     value={values.revisedDueDate}
                     min={values.dueDate || undefined}
-                    onChange={(event) =>
-                      set("revisedDueDate", event.target.value)
-                    }
+                    onValueChange={(value) => set("revisedDueDate", value)}
                   />
                 )}
               </FormField>

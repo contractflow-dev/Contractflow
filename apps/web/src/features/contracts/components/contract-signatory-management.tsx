@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   ECompanyRole,
   type ContractActivityTarget,
@@ -15,6 +15,7 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { Input } from "@workspace/ui/components/input";
+import { DatePicker } from "@/components/forms/date-picker";
 import {
   FormField,
   FormGrid,
@@ -123,9 +124,18 @@ function SignatoryForm({
   const [recordSignatory, recordState] = useRecordContractSignatoryMutation();
   // The local date: a UTC date would reject today's signing near midnight.
   const today = todayAsCalendarDate();
+  const [signedAt, setSignedAt] = useState(
+    signatory.signedAt?.slice(0, 10) ?? "",
+  );
+  const [dateError, setDateError] = useState<string>();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!signedAt) {
+      setDateError("Choose the signing date.");
+      document.getElementById("signatory-signed-at")?.focus();
+      return;
+    }
     const form = new FormData(event.currentTarget);
     const result = await recordSignatory({
       companyId,
@@ -134,7 +144,7 @@ function SignatoryForm({
         signatoryFirstName: String(form.get("signatoryFirstName") ?? "").trim(),
         signatoryLastName: String(form.get("signatoryLastName") ?? "").trim(),
         signatoryTitle: String(form.get("signatoryTitle") ?? "").trim(),
-        signedAt: String(form.get("signedAt") ?? ""),
+        signedAt,
       },
     });
     if (!("error" in result)) notifySuccess("Signatory saved");
@@ -194,15 +204,17 @@ function SignatoryForm({
           label="Signing date"
           required
           description="Can't be later than today."
+          error={dateError}
         >
           {(control) => (
-            <Input
+            <DatePicker
               {...control}
-              name="signedAt"
-              type="date"
               max={today}
-              defaultValue={signatory.signedAt?.slice(0, 10) ?? ""}
-              required
+              value={signedAt}
+              onValueChange={(value) => {
+                setSignedAt(value);
+                setDateError(undefined);
+              }}
             />
           )}
         </FormField>

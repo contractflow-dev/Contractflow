@@ -57,8 +57,13 @@ vi.mock("./contract-archive", () => ({
   RestoreContractButton: () => <button type="button">Restore</button>,
 }));
 // Covered by its own tests.
-vi.mock("./contract-workspace-management", () => ({
-  ContractWorkspaceManagement: () => <div>Contract workspace management</div>,
+vi.mock("./contract-workspace-cards", () => ({
+  ContractWorkspaceCards: ({ archived }: { archived: boolean }) => (
+    <section>
+      <h2>Workspaces</h2>
+      {archived ? "Archived" : "Workspace cards"}
+    </section>
+  ),
 }));
 
 vi.mock("./create-contract-form", () => ({
@@ -88,10 +93,6 @@ vi.mock("@/hooks/use-user-time-zone", () => ({
   useUserTimeZone: () => "UTC",
 }));
 
-// The timeline has its own tests; here only its placement matters.
-vi.mock("./contract-workspace-screens", () => ({
-  ContractWorkspacesCard: () => <div>Your workspaces</div>,
-}));
 // Covered by its own tests.
 vi.mock("@/features/contract-groups/components/contract-group-field", () => ({
   ContractGroupField: () => null,
@@ -164,6 +165,104 @@ describe("ContractDetail query states", () => {
     });
   });
 
+  it("spaces the overview's header apart from its cards, and shows the workspaces once", () => {
+    const markup = renderSection("overview");
+    // 24px from the header to the content; the cards 16px apart.
+    expect(markup).toMatch(
+      /^<div class="space-y-6"><div class="flex flex-col items-start gap-2">/,
+    );
+    expect(markup).toContain('<div class="space-y-4">');
+    expect(markup.match(/>Workspaces<\/h2>/g)).toHaveLength(1);
+    expect(markup).toContain("Workspace cards");
+  });
+
+  it("shows each contract detail in its own card, with no card around them", () => {
+    const markup = renderSection("overview");
+    expect(markup).toMatch(
+      /<section aria-labelledby="contract-details-heading"><h2[^>]*>Contract details<\/h2><ul/,
+    );
+    const details = markup.slice(
+      markup.indexOf(">Contract details</h2>"),
+      markup.indexOf(">Workspaces</h2>"),
+    );
+    const cards = details.split("<li").slice(1);
+    const labels = cards.map((card) => /<p[^>]*>([^<]+)<\/p>/.exec(card)?.[1]);
+    expect(cards.every((card) => card.includes('data-slot="card"'))).toBe(true);
+    // The icons are decoration: each label says what the value is.
+    expect(
+      cards.every((card) => /<span aria-hidden="true"[^>]*><svg/.test(card)),
+    ).toBe(true);
+    expect(labels).toEqual([
+      "Counterparty",
+      "Original value",
+      "Current value",
+      "Award date",
+      "Start date",
+      "Original end date",
+      "Revised end date",
+    ]);
+    // The two amounts are larger, the current one bolder than the original.
+    const value = (label: string) =>
+      new RegExp(`>${label}</p><p class="([^"]*)"`).exec(details)?.[1];
+    expect(value("Original value")).toMatch(/text-lg.*font-normal/);
+    expect(value("Current value")).toMatch(/text-lg.*font-semibold/);
+    expect(details.match(/text-lg/g)).toHaveLength(2);
+    // Only the current value's card is filled.
+    expect(
+      cards.map((card) => /[" ]\[--card:var\(--navy\)\]/.test(card)),
+    ).toEqual([false, false, true, false, false, false, false]);
+    // Amber marks a revised date, never the lack of one.
+    expect(details).not.toContain("bg-warning-soft");
+  });
+
+  it("names the other company on the contract, not your own", () => {
+    const base = useContractDetailsMock({
+      companyId: "company-1",
+      contractId: "contract-1",
+    });
+    const overview = (
+      changes: Partial<ReturnType<typeof useContractDetails>>,
+    ) => {
+      useContractDetailsMock.mockReturnValue({ ...base, ...changes });
+      return renderSection("overview");
+    };
+    const own = {
+      id: "party-1",
+      companyId: "company-1",
+      companyName: "Own Company",
+      partyType: EPartyType.AWARDING,
+      signedAt: null,
+    };
+    const other = {
+      ...own,
+      id: "party-2",
+      companyId: "company-2",
+      companyName: "Delta Marine",
+      partyType: EPartyType.AWARDED,
+    };
+
+    const named = overview({ parties: [own, other], partiesError: undefined });
+    expect(named).toMatch(
+      />Counterparty<\/p><p[^>]*>Delta Marine <span[^>]*>\(Awarded\)<\/span>/,
+    );
+    expect(named).not.toContain("Own Company");
+
+    expect(overview({ parties: [own], partiesError: undefined })).toMatch(
+      />Counterparty<\/p><p[^>]*>None yet</,
+    );
+    expect(
+      overview({
+        parties: undefined,
+        partiesError: undefined,
+        partiesLoading: true,
+      }),
+    ).toMatch(/>Counterparty<\/p><p[^>]*>Loading…</);
+    // A failure isn't shown as "None yet".
+    expect(overview({})).toMatch(
+      />Counterparty<\/p><p[^>]*>Couldn’t be loaded</,
+    );
+  });
+
   it("offers the status history's filters, and says when nothing matches them", () => {
     useContractDetailsMock.mockReturnValue({
       ...useContractDetailsMock({
@@ -210,12 +309,11 @@ describe("ContractDetail query states", () => {
     // Each failed table offers its own Retry.
     expect(parties).toContain(">Retry</button>");
     expect(history).toContain(">Retry</button>");
-    // The activity timeline is a separate request and still renders, after
-    // the status history.
-    expect(history).toContain("Contract activity for contract-1");
-    expect(history.indexOf("Status history")).toBeLessThan(
-      history.indexOf("Contract activity for contract-1"),
-    );
+    // Activity has its own page, apart from the status history.
+    const activity = renderSection("activity");
+    expect(activity).toContain("Contract activity for contract-1");
+    expect(activity).not.toContain("Status history");
+    expect(history).not.toContain("Contract activity for");
     expect(parties).not.toContain("Contract activity for");
     // Each section shows only its own content.
     expect(parties).not.toContain("Unable to load status history.");
@@ -328,16 +426,7 @@ describe("contract screen headings", () => {
       error: undefined,
       isLoading: false,
       refetch: vi.fn(),
-      parties: {
-        data: [],
-        meta: {
-          totalItems: 0,
-          itemCount: 0,
-          itemsPerPage: 20,
-          totalPages: 0,
-          currentPage: 1,
-        },
-      },
+      parties: [],
       partiesError: undefined,
       partiesLoading: false,
       history: {
@@ -369,6 +458,7 @@ describe("contract screen headings", () => {
       "roles",
       "sites",
       "signatories",
+      "activity",
       "history",
     ] as const) {
       const markup = renderSection(section);

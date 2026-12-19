@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RiArrowRightLine, RiShieldUserLine } from "@remixicon/react";
+import { WorkspaceIcon } from "./workspace-icon";
 import {
   type AssignableContractWorkspace,
   type ContractWorkspaceAccess,
@@ -223,7 +224,10 @@ export function ContractWorkspace({
             <p className="text-sm break-words text-muted-foreground">
               {detail.contract.referenceNumber} · {detail.contract.title}
             </p>
-            <h1 className="mt-1 type-page-title">{meta.label} workspace</h1>
+            <h1 className="mt-1 flex items-center gap-3 type-page-title">
+              <WorkspaceIcon workspace={meta.id} tile className="size-9" />
+              {meta.label} workspace
+            </h1>
           </div>
           <StatusBadge status={detail.contract.status} />
         </div>
@@ -534,107 +538,4 @@ function WorkspaceOverview({
       </Card>
     </div>
   );
-}
-
-/**
- * The workspaces entry on a contract's Overview: links to the workspaces
- * the member holds a role in, or why there are none. The API decides access
- * again when a workspace is opened.
- */
-export function ContractWorkspacesCard({
-  companyId,
-  contractId,
-  canAssignRoles,
-}: {
-  companyId: string;
-  contractId: string;
-  /** The viewer can use the Roles section (to suggest it when empty). */
-  canAssignRoles?: boolean;
-}) {
-  const access = useGetContractWorkspaceAccessQuery({ companyId, contractId });
-  const data = access.currentData;
-  const enterable = (data?.workspaces ?? []).filter((entry) => entry.hasAccess);
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>Your workspaces</h2>
-        </CardTitle>
-        <CardDescription>
-          Project, HSE and Finance workspaces open to people with a role in them
-          on this contract.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {access.isLoading ? (
-          <div
-            role="status"
-            aria-label="Loading your workspaces"
-            className="space-y-2"
-          >
-            <Skeleton className="h-11 w-full" />
-            <Skeleton className="h-11 w-full" />
-          </div>
-        ) : access.error ? (
-          <Alert variant="destructive">
-            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-              <span>
-                {getApiErrorMessage(
-                  access.error,
-                  "Unable to load your workspaces.",
-                )}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => void access.refetch()}
-              >
-                Retry
-              </Button>
-            </AlertDescription>
-          </Alert>
-        ) : enterable.length ? (
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {enterable.map((entry) => (
-              <li key={entry.workspace}>
-                <Link
-                  href={contractWorkspaceHref(contractId, entry.workspace)}
-                  className="flex h-full flex-col gap-1 rounded-2xl border bg-card p-4 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30"
-                >
-                  <span className="flex items-center justify-between gap-2 font-medium">
-                    {workspaceMeta(entry.workspace).label} workspace
-                    <RiArrowRightLine
-                      className="size-4 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {entry.roles.map((role) => role).join(", ")}
-                    {entry.isWorkspaceAdmin ? " · Workspace Admin" : ""}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {(data?.workspaces.length ?? 0) === 0
-              ? "This contract has no workspaces yet."
-              : `You don't hold a role in this contract's ${listWorkspaces(data?.workspaces ?? [])} workspace${(data?.workspaces.length ?? 0) > 1 ? "s" : ""}.`}{" "}
-            {canAssignRoles
-              ? "As a Company Administrator you can view this contract's details, parties and history, but workspaces, activity and documents need a contract role. You can assign roles, including your own, in the Roles section."
-              : "A Company Administrator or a workspace administrator can assign you one."}
-          </p>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function listWorkspaces(entries: ContractWorkspaceAccess[]): string {
-  const labels = entries.map((entry) => workspaceMeta(entry.workspace).label);
-  return labels.length > 1
-    ? `${labels.slice(0, -1).join(", ")} or ${labels[labels.length - 1]}`
-    : (labels[0] ?? "");
 }

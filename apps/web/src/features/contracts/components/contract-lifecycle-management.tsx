@@ -216,8 +216,7 @@ export function ContractLifecycleManagement({
               <h2>Manage contract</h2>
             </CardTitle>
             <CardDescription>
-              Draft details and lifecycle actions. Workspaces are managed in
-              Contract workspaces.
+              Draft details and lifecycle actions. Workspaces are managed above.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
