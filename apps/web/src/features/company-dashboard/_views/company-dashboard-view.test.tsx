@@ -247,25 +247,28 @@ describe("CompanyDashboardView", () => {
     expect(markup).not.toContain(">Planned<");
   });
 
-  it("groups each section by spacing alone, its heading above its cards", () => {
+  it("puts each section in its own card, its heading above its content", () => {
     const markup = render();
     const sections = markup.split("<section ").slice(1);
 
     expect(sections).toHaveLength(3);
     for (const [index, title, cards] of [
-      [0, "Portfolio health", 4],
-      [1, "Quick actions", 2],
-      [2, "Contract updates", 2],
+      [0, "Portfolio health", 5],
+      [1, "Quick actions", 3],
+      [2, "Contract updates", 3],
     ] as const) {
       const section = sections[index];
+      // The section's own card, then the cards inside it.
+      expect(section).toMatch(/^[^>]*><div data-slot="card"/);
       expect(section.match(/data-slot="card"/g)).toHaveLength(cards);
       expect(section.indexOf(`>${title}</h2>`)).toBeGreaterThan(-1);
       expect(section.indexOf(`>${title}</h2>`)).toBeLessThan(
-        section.indexOf('data-slot="card"'),
+        section.indexOf('data-slot="card-content"'),
       );
     }
-    // Only the page header has a line under it.
-    expect(markup).toMatch(/<header class="[^"]*border-b pb-6/);
+    // The cards separate the sections: no lines.
+    expect(markup).toMatch(/<header/);
+    expect(markup).not.toMatch(/<header class="[^"]*border-b/);
     expect(markup).not.toMatch(/<section[^>]*border/);
     // Each of the four figures is its own card: flat, as it only reports.
     expect(sections[0].match(/<li><div data-slot="card"/g)).toHaveLength(4);
@@ -281,7 +284,18 @@ describe("CompanyDashboardView", () => {
 
     expect(markup).toContain(">Recent activity</h3>");
     expect(markup).toContain("Equipment supply");
-    expect(markup).toContain("CTR-002 · End date: Date not available");
+    const table =
+      /<table[^>]*aria-label="Recent activity"[\s\S]*?<\/table>/.exec(
+        markup,
+      )?.[0];
+    expect(
+      [...(table ?? "").matchAll(/<th\b[^>]*>([^<]*)</g)].map(
+        ([, text]) => text,
+      ),
+    ).toEqual(["Contract", "Status", "End date", "Updated"]);
+    expect(table).toContain("CTR-002");
+    expect(table).toContain(">Draft<");
+    expect(table).toContain("Date not available");
     expect(markup).toContain(">Contracts ending soon</h3>");
     expect(markup).toContain("Site services agreement");
     expect(markup).toContain('href="/dashboards/contracts/contract-1"');

@@ -9,7 +9,10 @@ import {
   RiRefreshLine,
   RiUserAddLine,
 } from "@remixicon/react";
-import { type ICompanyDashboardResponse } from "@contractflow/contracts-schema";
+import type {
+  ICompanyDashboardContractResponse,
+  ICompanyDashboardResponse,
+} from "@contractflow/contracts-schema";
 import {
   Alert,
   AlertDescription,
@@ -24,6 +27,10 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import {
+  DataTable,
+  type DataTableColumn,
+} from "@/components/data-table/data-table";
 import { PageHeader } from "@/components/page-header/page-header";
 import { useGreeting } from "../use-greeting";
 import { StatusBadge } from "@/components/status-badge/status-badge";
@@ -72,6 +79,7 @@ function DashboardContent({ companyId }: { companyId: string }) {
     { companyId },
     { refetchOnMountOrArgChange: true },
   );
+  const hasContracts = (data?.summary.totalContractCount ?? 0) > 0;
   const { data: user } = useGetCurrentUserQuery();
   const timeZone = useUserTimeZone();
   const firstTime = data?.summary.totalContractCount === 0;
@@ -79,12 +87,10 @@ function DashboardContent({ companyId }: { companyId: string }) {
   const greeting = useGreeting();
 
   return (
-    // Three clear steps: 8px from a section's heading to its cards, 16px
-    // between cards, 32px between sections.
-    <div className="space-y-8">
-      {/* The line sets the page's own controls apart from its content. */}
+    // Each section is a card: 24px between sections, 16px between the cards
+    // inside one.
+    <div className="space-y-6">
       <PageHeader
-        className="border-b pb-6"
         title={
           // The greeting, then the page's name; each fades in as it comes.
           <span
@@ -159,8 +165,7 @@ function DashboardContent({ companyId }: { companyId: string }) {
             <div
               className={cn(
                 "grid gap-4",
-                data.summary.totalContractCount > 0 &&
-                  "xl:grid-cols-[2fr_1fr] xl:items-start",
+                hasContracts && "xl:grid-cols-[2fr_1fr] xl:items-start",
               )}
             >
               <RecentActivity data={data} timeZone={timeZone} />
@@ -173,7 +178,16 @@ function DashboardContent({ companyId }: { companyId: string }) {
   );
 }
 
-/** A section of the dashboard: its heading on the page, then its cards. */
+/** A figure inside a section's card: flat, in the page's colour. */
+const FIGURE_CARD = "h-full shadow-none [--card:var(--background)]";
+
+/**
+ * A list inside a section's card: flat and outlined. Not tinted, as the grey
+ * status badges would disappear on it.
+ */
+const LIST_CARD = "shadow-none ring-border dark:ring-border";
+
+/** A section of the dashboard: one card with its heading, then its content. */
 function DashboardSection({
   id,
   title,
@@ -188,13 +202,15 @@ function DashboardSection({
 }) {
   return (
     <section aria-labelledby={id}>
-      <div className="mb-2">
-        <h2 id={id} className="type-section-title">
-          {title}
-        </h2>
-        {description ? <p className="mt-1 type-lead">{description}</p> : null}
-      </div>
-      {children}
+      <Card className="max-sm:[--card-spacing:--spacing(4)]">
+        <CardHeader>
+          <h2 id={id} className="type-section-title">
+            {title}
+          </h2>
+          {description ? <p className="type-lead">{description}</p> : null}
+        </CardHeader>
+        <CardContent>{children}</CardContent>
+      </Card>
     </section>
   );
 }
@@ -237,14 +253,15 @@ function PortfolioHealth({ data }: { data: ICompanyDashboardResponse }) {
         {tiles.map((tile) => (
           <li key={tile.label}>
             {/* Flat: these only report. The quick actions are raised. */}
-            <Card highlight className="h-full shadow-none">
+            <Card highlight className={FIGURE_CARD}>
               <CardContent className="space-y-1">
                 <p
                   className={cn(
                     "type-figure",
                     tile.risk && tile.value > 0
                       ? // Red reads poorly on the flipped card; the label says what it is.
-                        "text-destructive-soft-foreground group-hover/card:text-card-foreground"
+                        // Not group-hover/card: the section is a card too.
+                        "text-destructive-soft-foreground in-[[data-highlight]:hover]:text-card-foreground"
                       : "text-foreground",
                   )}
                 >
@@ -340,40 +357,35 @@ function RecentActivity({
   data: ICompanyDashboardResponse;
   timeZone?: string;
 }) {
-  // Nothing to list yet: the card holds the getting-started steps, whose own
-  // title is its heading.
+  // Nothing to list yet: the section's card holds the getting-started steps.
   if (data.summary.totalContractCount === 0)
     return (
-      <Card>
-        <CardContent>
-          <div className="flex flex-col items-center gap-3 py-8 text-center">
-            <span className="grid size-11 place-items-center rounded-2xl bg-muted text-muted-foreground">
-              <RiFileTextLine className="size-5" aria-hidden="true" />
-            </span>
-            <CardTitle>
-              <h3>No contracts yet</h3>
-            </CardTitle>
-            <p className="max-w-md text-sm leading-6 text-muted-foreground">
-              Once you create a contract, its status, parties and updates show
-              here and in every department workspace.
-            </p>
-            <div className="flex flex-wrap justify-center gap-2">
-              <Link href={NEW_CONTRACT_PATH} className={buttonVariants()}>
-                Create a contract
-              </Link>
-              <Link
-                href={TEAM_INVITE_HREF}
-                className={buttonVariants({ variant: "outline" })}
-              >
-                Invite your team
-              </Link>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="flex flex-col items-center gap-3 py-8 text-center">
+        <span className="grid size-11 place-items-center rounded-2xl bg-muted text-muted-foreground">
+          <RiFileTextLine className="size-5" aria-hidden="true" />
+        </span>
+        <CardTitle>
+          <h3>No contracts yet</h3>
+        </CardTitle>
+        <p className="max-w-md text-sm leading-6 text-muted-foreground">
+          Once you create a contract, its status, parties and updates show here
+          and in every department workspace.
+        </p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Link href={NEW_CONTRACT_PATH} className={buttonVariants()}>
+            Create a contract
+          </Link>
+          <Link
+            href={TEAM_INVITE_HREF}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Invite your team
+          </Link>
+        </div>
+      </div>
     );
   return (
-    <Card>
+    <Card className={LIST_CARD}>
       <CardHeader className="border-b">
         <CardTitle>
           <h3>Recent activity</h3>
@@ -383,46 +395,32 @@ function RecentActivity({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {data.recentlyUpdatedContracts.length ? (
-          <ul className="divide-y">
-            {data.recentlyUpdatedContracts.map((contract) => (
-              <li
-                key={contract.id}
-                className="grid gap-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4"
-              >
-                <div className="min-w-0">
-                  <Link
-                    href={contractHref(contract.id)}
-                    className="font-medium break-words text-primary underline-offset-4 hover:underline"
-                  >
-                    {contract.title}
-                  </Link>
-                  <p className="text-xs text-muted-foreground">
-                    {contract.referenceNumber} · End date:{" "}
-                    {formatEndDate(contract.endDate)}
-                  </p>
-                </div>
-                <div className="flex flex-col items-start gap-1 sm:items-end sm:text-end">
-                  <StatusBadge status={contract.status} />
-                  <time
-                    className="text-xs text-muted-foreground"
-                    dateTime={contract.updatedAt}
-                  >
-                    Updated{" "}
-                    {formatDate(contract.updatedAt, {
-                      timeZone,
-                      fallback: "Date not available",
-                    })}
-                  </time>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="py-3 text-sm text-muted-foreground">
-            No contracts have been updated in the last 30 days.
-          </p>
-        )}
+        <DataTable
+          label="Recent activity"
+          columns={recentActivityColumns(timeZone)}
+          rows={data.recentlyUpdatedContracts}
+          getRowKey={(contract) => contract.id}
+          renderCard={(contract) => (
+            <>
+              <ContractLink contract={contract} />
+              <p className="text-xs text-muted-foreground">
+                End date: {formatEndDate(contract.endDate)}
+              </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <StatusBadge status={contract.status} />
+                <span className="text-xs text-muted-foreground">
+                  Updated <UpdatedOn contract={contract} timeZone={timeZone} />
+                </span>
+              </div>
+            </>
+          )}
+          loadingLabel="Loading recent activity…"
+          empty={
+            <p className="py-3 text-sm text-muted-foreground">
+              No contracts have been updated in the last 30 days.
+            </p>
+          }
+        />
         <Link
           href="/dashboards/contracts"
           className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
@@ -435,10 +433,77 @@ function RecentActivity({
   );
 }
 
+function recentActivityColumns(
+  timeZone?: string,
+): DataTableColumn<ICompanyDashboardContractResponse>[] {
+  return [
+    {
+      id: "contract",
+      header: "Contract",
+      cell: (contract) => <ContractLink contract={contract} />,
+      wrap: true,
+      className: "min-w-40",
+    },
+    {
+      id: "status",
+      header: "Status",
+      cell: (contract) => <StatusBadge status={contract.status} />,
+    },
+    {
+      id: "endDate",
+      header: "End date",
+      cell: (contract) => formatEndDate(contract.endDate),
+    },
+    {
+      id: "updated",
+      header: "Updated",
+      cell: (contract) => <UpdatedOn contract={contract} timeZone={timeZone} />,
+    },
+  ];
+}
+
+/** A contract's title, linking to it, over its reference number. */
+function ContractLink({
+  contract,
+}: {
+  contract: ICompanyDashboardContractResponse;
+}) {
+  return (
+    <div className="min-w-0">
+      <Link
+        href={contractHref(contract.id)}
+        className="font-medium break-words text-primary underline-offset-4 hover:underline"
+      >
+        {contract.title}
+      </Link>
+      <p className="text-xs text-muted-foreground">
+        {contract.referenceNumber}
+      </p>
+    </div>
+  );
+}
+
+function UpdatedOn({
+  contract,
+  timeZone,
+}: {
+  contract: ICompanyDashboardContractResponse;
+  timeZone?: string;
+}) {
+  return (
+    <time dateTime={contract.updatedAt}>
+      {formatDate(contract.updatedAt, {
+        timeZone,
+        fallback: "Date not available",
+      })}
+    </time>
+  );
+}
+
 function EndingSoon({ data }: { data: ICompanyDashboardResponse }) {
   if (data.summary.totalContractCount === 0) return null;
   return (
-    <Card>
+    <Card className={LIST_CARD}>
       {/* A rule under the heading, like Recent activity beside it. */}
       <CardHeader className="border-b">
         <CardTitle>

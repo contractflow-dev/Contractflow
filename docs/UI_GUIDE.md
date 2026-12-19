@@ -206,7 +206,7 @@ Heading rules (A11Y-02):
 
 Spacing: `space-y-4` between the header and top-level sections (the app shell already pads the page: 16px on phones, 20px from `sm`, 24px from `lg`), `space-y-5` or `gap-4` inside a section, `gap-3` between controls in a toolbar. Name `<section>`s with `aria-labelledby` pointing at their heading.
 
-Where a screen stacks several headed sections, like the company dashboard, use `space-y-8` (32px) between sections, `gap-4` (16px) between cards and `mb-2` (8px) between a section heading and its cards, so spacing alone shows what each heading belongs to. Put one line under the page header (`border-b pb-6`) and none between sections. Keep cards that only report figures flat (`shadow-none`), and raise the cards that start something (`shadow-md`).
+Where a screen stacks several headed sections, like the company dashboard, put each section in its own `Card` with its heading in the `CardHeader`, `space-y-6` (24px) between sections and `gap-4` (16px) between the cards inside one. Figures inside take the page's colour (`[--card:var(--background)]`); lists stay white with a `ring-border` outline, so grey status badges still show. Style them on hover with `in-[[data-highlight]:hover]:`, not `group-hover/card:`, which the section's card would trigger too. Put no lines under the page header or between sections. Keep cards that only report figures flat (`shadow-none`), and raise the cards that start something (`shadow-md`).
 
 Put the heading before the action it relates to. On the contract list, the "New contract" action follows the title, not the other way round.
 
