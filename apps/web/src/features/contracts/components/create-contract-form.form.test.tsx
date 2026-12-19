@@ -1,12 +1,7 @@
 // @vitest-environment jsdom
+import { pickDate } from "@/components/forms/pick-date.test-helper";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CreateContractWizard } from "./create-contract-form";
 
@@ -169,7 +164,7 @@ describe("CreateContractWizard steps", () => {
       [/Start date/, "2026-02-01"],
       [/^End date/, "2026-12-31"],
     ] as const) {
-      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+      await pickDate(screen.getByLabelText(label), value);
     }
     const create = screen.getByRole("button", {
       name: "Create draft contract",

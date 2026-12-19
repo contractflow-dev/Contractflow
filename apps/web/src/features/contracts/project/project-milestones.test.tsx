@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { pickDate } from "@/components/forms/pick-date.test-helper";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -223,7 +224,7 @@ describe("MilestoneSheet", () => {
     await user.type(within(form).getByLabelText(/Share of the stage/), "25");
     await user.type(within(form).getByLabelText(/Target quantity/), "100");
     await user.type(within(form).getByLabelText(/^Unit/), "poles");
-    await user.type(within(form).getByLabelText(/Due date/), "2027-05-31");
+    await pickDate(within(form).getByLabelText(/Due date/), "2027-05-31");
     await user.click(
       within(form).getByRole("button", { name: "Add milestone" }),
     );
@@ -250,7 +251,7 @@ describe("MilestoneSheet", () => {
     const form = await screen.findByRole("form", { name: "Add a milestone" });
     await user.type(within(form).getByLabelText(/^Title/), "Late works");
     await user.type(within(form).getByLabelText(/Share of the stage/), "10");
-    await user.type(within(form).getByLabelText(/Due date/), "2027-08-01");
+    await pickDate(within(form).getByLabelText(/Due date/), "2027-08-01");
     expect(
       within(form).getByText(
         /due date falls outside its stage's planned dates/,
@@ -289,7 +290,7 @@ describe("MilestoneSheet", () => {
         .disabled,
     ).toBe(true);
 
-    await user.type(
+    await pickDate(
       within(form).getByLabelText(/Revised due date/),
       "2027-04-30",
     );

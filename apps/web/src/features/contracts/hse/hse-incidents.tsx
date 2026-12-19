@@ -25,6 +25,7 @@ import {
   SheetTitle,
 } from "@workspace/ui/components/sheet";
 import { Textarea } from "@workspace/ui/components/textarea";
+import { DateTimePicker } from "@/components/forms/date-picker";
 import {
   DataTable,
   DataTableEmpty,
@@ -499,11 +500,11 @@ function ReportIncidentForm({
               error={errors.occurredAt}
             >
               {(control) => (
-                <Input
+                <DateTimePicker
                   {...control}
-                  type="datetime-local"
+                  timeLabel="Time it happened"
                   value={values.occurredAt}
-                  onChange={(event) => set("occurredAt", event.target.value)}
+                  onValueChange={(value) => set("occurredAt", value)}
                 />
               )}
             </FormField>

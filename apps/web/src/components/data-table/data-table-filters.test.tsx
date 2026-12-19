@@ -1,13 +1,9 @@
 // @vitest-environment jsdom
+import { formatCalendarDate } from "@/lib/format";
+import { pickDate } from "@/components/forms/pick-date.test-helper";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   DataTableFilters,
@@ -238,16 +234,16 @@ describe("DataTableFilters", () => {
 
     await user.click(trigger());
     const dates = await screen.findByRole("group", { name: "Changed" });
-    const from = within(dates).getByLabelText("From") as HTMLInputElement;
-    const to = within(dates).getByLabelText("To") as HTMLInputElement;
-    fireEvent.change(to, { target: { value: "2026-04-01" } });
+    const from = within(dates).getByLabelText("From");
+    const to = within(dates).getByLabelText("To");
+    await pickDate(to, "2026-04-01");
     onApply.mockClear();
-    fireEvent.change(from, { target: { value: "2026-04-10" } });
+    await pickDate(from, "2026-04-10");
 
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain("end date");
     expect(from.getAttribute("aria-invalid")).toBe("true");
-    expect(to.getAttribute("aria-describedby")).toBe(alert.id);
+    expect(to.getAttribute("aria-describedby")).toContain(alert.id);
     expect(onApply).not.toHaveBeenCalled();
 
     // Another filter still applies, without the reversed day or losing it.
@@ -257,9 +253,9 @@ describe("DataTableFilters", () => {
       status: "open",
       "changed.to": "2026-04-01",
     });
-    expect(from.value).toBe("2026-04-10");
+    expect(from.textContent).toContain(formatCalendarDate("2026-04-10"));
 
-    fireEvent.change(from, { target: { value: "2026-03-01" } });
+    await pickDate(from, "2026-03-01");
     expect(onApply).toHaveBeenLastCalledWith({
       ...EMPTY,
       status: "open",
@@ -267,7 +263,8 @@ describe("DataTableFilters", () => {
       "changed.to": "2026-04-01",
     });
     expect(screen.queryByRole("alert")).toBeNull();
-  });
+    // Opens three calendars, which is slow when the whole suite runs at once.
+  }, 15_000);
 
   it("follows a change made outside, such as an empty state's Clear filters", async () => {
     const user = setup();

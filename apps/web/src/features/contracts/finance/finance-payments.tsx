@@ -19,6 +19,7 @@ import {
   SheetTitle,
 } from "@workspace/ui/components/sheet";
 import { Textarea } from "@workspace/ui/components/textarea";
+import { DatePicker } from "@/components/forms/date-picker";
 import { ConfirmDialog } from "@/components/confirm-dialog/confirm-dialog";
 import {
   DataTable,
@@ -684,12 +685,11 @@ function PaymentForm({
               error={errors.paymentDate}
             >
               {(control) => (
-                <Input
+                <DatePicker
                   {...control}
-                  type="date"
                   max={today}
                   value={values.paymentDate}
-                  onChange={(event) => set("paymentDate", event.target.value)}
+                  onValueChange={(value) => set("paymentDate", value)}
                 />
               )}
             </FormField>

@@ -11,10 +11,12 @@ import {
   NativeSelectOption,
 } from "@workspace/ui/components/native-select";
 import { Textarea } from "@workspace/ui/components/textarea";
+import { DatePicker } from "@/components/forms/date-picker";
 import {
   FormField,
   FormGrid,
   FormSection,
+  type FormControlProps,
 } from "@/components/forms/form-field";
 import {
   currencyDigits,
@@ -392,6 +394,35 @@ export function ContractCommercialFields({
   );
 }
 
+/** A contract date in the form's values. */
+function DateField({
+  name,
+  control,
+  readOnly,
+}: {
+  name: `dates.${"awardDate" | "startDate" | "endDate" | "revisedEndDate"}`;
+  control: FormControlProps;
+  readOnly?: boolean;
+}) {
+  const { control: formControl } = useCreateContractForm();
+  return (
+    <Controller
+      control={formControl}
+      name={name}
+      render={({ field }) => (
+        <DatePicker
+          {...control}
+          ref={field.ref}
+          value={field.value ?? ""}
+          onValueChange={field.onChange}
+          onBlur={field.onBlur}
+          readOnly={readOnly}
+        />
+      )}
+    />
+  );
+}
+
 /** Step 4: key dates, defects liability and the contract's time zone. */
 export function ContractDatesFields({
   creating = false,
@@ -425,9 +456,7 @@ export function ContractDatesFields({
           required
           error={fieldErrors?.awardDate?.message}
         >
-          {(control) => (
-            <Input {...control} {...register("dates.awardDate")} type="date" />
-          )}
+          {(control) => <DateField name="dates.awardDate" control={control} />}
         </FormField>
         <FormField
           id={fieldId("startDate")}
@@ -436,9 +465,7 @@ export function ContractDatesFields({
           description="Must not be after the end date."
           error={fieldErrors?.startDate?.message}
         >
-          {(control) => (
-            <Input {...control} {...register("dates.startDate")} type="date" />
-          )}
+          {(control) => <DateField name="dates.startDate" control={control} />}
         </FormField>
         <FormField
           id={fieldId("endDate")}
@@ -452,12 +479,10 @@ export function ContractDatesFields({
           error={fieldErrors?.endDate?.message}
         >
           {(control) => (
-            <Input
-              {...control}
-              {...register("dates.endDate")}
-              type="date"
+            <DateField
+              name="dates.endDate"
+              control={control}
               readOnly={endDateLocked}
-              aria-readonly={endDateLocked || undefined}
             />
           )}
         </FormField>
@@ -471,12 +496,10 @@ export function ContractDatesFields({
               error={fieldErrors?.revisedEndDate?.message}
             >
               {(control) => (
-                <Input
-                  {...control}
-                  {...register("dates.revisedEndDate")}
-                  type="date"
+                <DateField
+                  name="dates.revisedEndDate"
+                  control={control}
                   readOnly
-                  aria-readonly
                 />
               )}
             </FormField>

@@ -21,6 +21,7 @@ import {
   SheetTitle,
 } from "@workspace/ui/components/sheet";
 import { Textarea } from "@workspace/ui/components/textarea";
+import { DatePicker } from "@/components/forms/date-picker";
 import {
   FormField,
   FormGrid,
@@ -494,13 +495,11 @@ function DailyLogForm({
               error={errors.logDate}
             >
               {(control) => (
-                <Input
+                <DatePicker
                   {...control}
-                  type="date"
                   value={values.logDate}
                   readOnly={Boolean(log)}
-                  aria-readonly={Boolean(log) || undefined}
-                  onChange={(event) => set("logDate", event.target.value)}
+                  onValueChange={(value) => set("logDate", value)}
                 />
               )}
             </FormField>

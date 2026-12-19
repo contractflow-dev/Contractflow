@@ -18,6 +18,7 @@ import {
   SheetTitle,
 } from "@workspace/ui/components/sheet";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import { DatePicker } from "@/components/forms/date-picker";
 import {
   FormField,
   FormGrid,
@@ -256,11 +257,10 @@ function InvoiceForm({
               error={errors.periodStart}
             >
               {(control) => (
-                <Input
+                <DatePicker
                   {...control}
-                  type="date"
                   value={values.periodStart}
-                  onChange={(event) => set("periodStart", event.target.value)}
+                  onValueChange={(value) => set("periodStart", value)}
                 />
               )}
             </FormField>
@@ -271,11 +271,10 @@ function InvoiceForm({
               error={errors.periodEnd}
             >
               {(control) => (
-                <Input
+                <DatePicker
                   {...control}
-                  type="date"
                   value={values.periodEnd}
-                  onChange={(event) => set("periodEnd", event.target.value)}
+                  onValueChange={(value) => set("periodEnd", value)}
                 />
               )}
             </FormField>
