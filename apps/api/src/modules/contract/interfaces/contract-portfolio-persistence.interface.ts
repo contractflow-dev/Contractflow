@@ -32,6 +32,15 @@ export interface IPortfolioContractRecord {
   partyType: EPartyType;
 }
 
+/** A visible, active contract. */
+export interface IActiveContractRecord {
+  id: string;
+  referenceNumber: string;
+  title: string;
+  /** `YYYY-MM-DD`: the revised end date where there is one. */
+  endDate: string;
+}
+
 /**
  * Narrows a set of contract ids to the ones the reader may see, so other
  * modules can show contracts they hold ids for without reading contract
@@ -49,4 +58,6 @@ export interface IContractPortfolioReader {
     contractIds: string[],
     page: { skip: number; take: number },
   ): Promise<{ items: IPortfolioContractRecord[]; total: number }>;
+  /** Every visible, active, unarchived contract, by reference number. */
+  findActive(scope: IContractPortfolioScope): Promise<IActiveContractRecord[]>;
 }

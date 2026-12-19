@@ -19,6 +19,7 @@ import { CompanyDashboardView, greetingFor } from "./company-dashboard-view";
 const mocks = vi.hoisted(() => ({
   getDashboard: vi.fn(),
   getCurrentUser: vi.fn(),
+  getProgress: vi.fn(),
   verifiedAt: new Date("2026-01-01T00:00:00Z") as Date | null,
 }));
 
@@ -65,6 +66,10 @@ vi.mock(
     IncomingContractInvitations: () => null,
   }),
 );
+
+vi.mock("@/services/deliveryApi", () => ({
+  useGetCompanyContractProgressQuery: mocks.getProgress,
+}));
 
 vi.mock("@/services/authApi", () => ({
   useGetCurrentUserQuery: mocks.getCurrentUser,
@@ -155,6 +160,11 @@ describe("CompanyDashboardView", () => {
     mocks.getCurrentUser.mockReturnValue({
       data: { firstName: "Ari", lastName: "Admin" },
     });
+    mocks.getProgress.mockReset().mockReturnValue({
+      currentData: { contracts: [], totalCount: 0, behindAfterBps: 1000 },
+      error: undefined,
+      refetch: vi.fn(),
+    });
   });
 
   const render = () => renderToStaticMarkup(<CompanyDashboardView />);
@@ -196,6 +206,7 @@ describe("CompanyDashboardView", () => {
       { level: 3, text: "Create a contract" },
       { level: 3, text: "Invite your team" },
       { level: 2, text: "Contract updates" },
+      { level: 3, text: "Contracts in progress" },
       { level: 3, text: "Recent activity" },
       { level: 3, text: "Contracts ending soon" },
     ]);
@@ -247,6 +258,29 @@ describe("CompanyDashboardView", () => {
     expect(markup).not.toContain(">Planned<");
   });
 
+  it("keeps the rest of the dashboard when contract progress can't load", () => {
+    mocks.getProgress.mockReturnValue({
+      currentData: undefined,
+      error: { status: 500, data: {} },
+      refetch: vi.fn(),
+    });
+    const markup = render();
+    expect(markup).toContain("Unable to load contract progress.");
+    expect(markup).toContain(">Portfolio health</h2>");
+    expect(markup).toContain(">Recent activity</h3>");
+  });
+
+  it("asks for progress only once the company has contracts", () => {
+    render();
+    expect(mocks.getProgress).toHaveBeenLastCalledWith(
+      { companyId: "company-1" },
+      { refetchOnMountOrArgChange: true, skip: false },
+    );
+    withData({ summary: { ...dashboard.summary, totalContractCount: 0 } });
+    expect(render()).not.toContain(">Contracts in progress</h3>");
+    expect(mocks.getProgress.mock.lastCall?.[1]).toMatchObject({ skip: true });
+  });
+
   it("puts each section in its own card, its heading above its content", () => {
     const markup = render();
     const sections = markup.split("<section ").slice(1);
@@ -255,7 +289,7 @@ describe("CompanyDashboardView", () => {
     for (const [index, title, cards] of [
       [0, "Portfolio health", 5],
       [1, "Quick actions", 3],
-      [2, "Contract updates", 3],
+      [2, "Contract updates", 4],
     ] as const) {
       const section = sections[index];
       // The section's own card, then the cards inside it.
@@ -275,6 +309,10 @@ describe("CompanyDashboardView", () => {
     expect(sections[0].match(/shadow-none/g)).toHaveLength(4);
     // The quick actions are raised.
     expect(sections[1].match(/shadow-md ring-primary/g)).toHaveLength(2);
+    // Contract progress is outlined in green, and stays flat.
+    expect(
+      sections[2].match(/shadow-none[^"]* ring-success\/25/g),
+    ).toHaveLength(1);
     // The four figures and two quick actions flip to the other theme on hover.
     expect(markup.match(/data-highlight="true"/g)).toHaveLength(6);
   });

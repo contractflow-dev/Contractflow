@@ -32,6 +32,7 @@ import {
   type DataTableColumn,
 } from "@/components/data-table/data-table";
 import { PageHeader } from "@/components/page-header/page-header";
+import { ContractsInProgress } from "../contracts-in-progress";
 import { useGreeting } from "../use-greeting";
 import { StatusBadge } from "@/components/status-badge/status-badge";
 import { useUserTimeZone } from "@/hooks/use-user-time-zone";
@@ -45,6 +46,7 @@ import {
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useGetCompanyDashboardQuery } from "@/features/companies";
+import { useGetCompanyContractProgressQuery } from "@/services/deliveryApi";
 import { useGetCurrentUserQuery } from "@/services/authApi";
 import { CompanyAdminShell } from "@/features/companies/CompanyAdminShell";
 import { CompanyVerificationNotice } from "@/features/companies/company-verification-notice";
@@ -79,7 +81,12 @@ function DashboardContent({ companyId }: { companyId: string }) {
     { companyId },
     { refetchOnMountOrArgChange: true },
   );
+  // Its own request, so it never holds up the rest of the dashboard.
   const hasContracts = (data?.summary.totalContractCount ?? 0) > 0;
+  const progress = useGetCompanyContractProgressQuery(
+    { companyId },
+    { refetchOnMountOrArgChange: true, skip: !hasContracts },
+  );
   const { data: user } = useGetCurrentUserQuery();
   const timeZone = useUserTimeZone();
   const firstTime = data?.summary.totalContractCount === 0;
@@ -111,7 +118,10 @@ function DashboardContent({ companyId }: { companyId: string }) {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => void refetch()}
+            onClick={() => {
+              void refetch();
+              if (hasContracts) void progress.refetch();
+            }}
             disabled={isFetching}
             className="gap-2"
           >
@@ -154,7 +164,7 @@ function DashboardContent({ companyId }: { companyId: string }) {
         <>
           <PortfolioHealth data={data} />
           <QuickActions data={data} />
-          {/* Side by side on wide screens: activity, the longer list, takes
+          {/* Progress across the top, then side by side on wide screens: activity, the longer list, takes
               two thirds. Each card keeps its own height, so a short list
               doesn't leave an empty box. Without contracts only the
               getting-started steps show, at full width. */}
@@ -168,6 +178,14 @@ function DashboardContent({ companyId }: { companyId: string }) {
                 hasContracts && "xl:grid-cols-[2fr_1fr] xl:items-start",
               )}
             >
+              {hasContracts ? (
+                <ContractsInProgress
+                  data={progress.currentData}
+                  error={progress.error}
+                  onRetry={() => void progress.refetch()}
+                  className={cn(PROGRESS_CARD, "xl:col-span-2")}
+                />
+              ) : null}
               <RecentActivity data={data} timeZone={timeZone} />
               <EndingSoon data={data} />
             </div>
@@ -177,6 +195,9 @@ function DashboardContent({ companyId }: { companyId: string }) {
     </div>
   );
 }
+
+/** Contract progress: flat, its outline as strong as a quick action's but green. */
+const PROGRESS_CARD = "shadow-none ring-success/25 dark:ring-success/35";
 
 /** A figure inside a section's card: flat, in the page's colour. */
 const FIGURE_CARD = "h-full shadow-none [--card:var(--background)]";

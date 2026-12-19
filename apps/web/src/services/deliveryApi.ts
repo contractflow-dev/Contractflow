@@ -1,4 +1,5 @@
 import type {
+  CompanyContractProgress,
   ContractProgress,
   ContractStage,
   CreateContractStageRequest,
@@ -17,9 +18,11 @@ import type {
   UpdateContractStageRequest,
   UpdateMilestoneRequest,
 } from "@contractflow/contracts-schema";
-import { api, contractRoute } from "./api";
+import { api, companyRoute, contractRoute } from "./api";
 
 export type {
+  CompanyContractProgress,
+  CompanyContractProgressItem,
   ContractProgress,
   ContractStage,
   CreateContractStageRequest,
@@ -90,6 +93,17 @@ export const deliveryApi = api
       }),
 
       /** Lifecycle progress, calculated by the API. */
+      /** The company dashboard's active contracts: work against time. */
+      getCompanyContractProgress: builder.query<
+        CompanyContractProgress,
+        { companyId: string }
+      >({
+        query: ({ companyId }) => companyRoute(companyId, "/contract-progress"),
+        providesTags: (_result, _error, { companyId }) => [
+          { type: "Dashboard", id: companyId },
+        ],
+      }),
+
       getContractProgress: builder.query<ContractProgress, DeliveryScope>({
         query: ({ companyId, contractId }) =>
           contractRoute(companyId, contractId, "/progress"),
@@ -309,6 +323,7 @@ export const deliveryApi = api
 export const {
   useGetContractStagesQuery,
   useGetContractStageQuery,
+  useGetCompanyContractProgressQuery,
   useGetContractProgressQuery,
   useSetContractStageApplicabilityMutation,
   useCreateContractStageMutation,
