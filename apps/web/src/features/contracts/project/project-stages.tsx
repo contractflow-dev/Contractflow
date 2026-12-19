@@ -19,6 +19,7 @@ import {
   SheetTitle,
 } from "@workspace/ui/components/sheet";
 import { Textarea } from "@workspace/ui/components/textarea";
+import { DatePicker } from "@/components/forms/date-picker";
 import { ConfirmDialog } from "@/components/confirm-dialog/confirm-dialog";
 import {
   DataTable,
@@ -557,11 +558,10 @@ function StageForm({
               error={errors.start}
             >
               {(control) => (
-                <Input
+                <DatePicker
                   {...control}
-                  type="date"
                   value={start}
-                  onChange={(event) => setStart(event.target.value)}
+                  onValueChange={(value) => setStart(value)}
                 />
               )}
             </FormField>
@@ -572,12 +572,11 @@ function StageForm({
               error={errors.end}
             >
               {(control) => (
-                <Input
+                <DatePicker
                   {...control}
-                  type="date"
                   value={end}
                   min={start || undefined}
-                  onChange={(event) => setEnd(event.target.value)}
+                  onValueChange={(value) => setEnd(value)}
                 />
               )}
             </FormField>
@@ -732,11 +731,10 @@ function StageTransitionDialog({
             description={`Leave empty for today in the contract's time zone (${project.contract.timezone}).`}
           >
             {(control) => (
-              <Input
+              <DatePicker
                 {...control}
-                type="date"
                 value={day}
-                onChange={(event) => setDay(event.target.value)}
+                onValueChange={(value) => setDay(value)}
               />
             )}
           </FormField>

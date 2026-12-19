@@ -23,6 +23,7 @@ import {
   SheetTitle,
 } from "@workspace/ui/components/sheet";
 import { Textarea } from "@workspace/ui/components/textarea";
+import { DatePicker, DateTimePicker } from "@/components/forms/date-picker";
 import {
   FormField,
   FormGrid,
@@ -404,13 +405,11 @@ function InvestigationForm({
               error={errors.authorityNotifiedAt}
             >
               {(control) => (
-                <Input
+                <DateTimePicker
                   {...control}
-                  type="datetime-local"
+                  timeLabel="Time reported"
                   value={values.authorityNotifiedAt}
-                  onChange={(event) =>
-                    set("authorityNotifiedAt", event.target.value)
-                  }
+                  onValueChange={(value) => set("authorityNotifiedAt", value)}
                 />
               )}
             </FormField>
@@ -781,11 +780,10 @@ function RaiseActionForm({
             error={errors.dueDate}
           >
             {(control) => (
-              <Input
+              <DatePicker
                 {...control}
-                type="date"
                 value={dueDate}
-                onChange={(event) => setDueDate(event.target.value)}
+                onValueChange={(value) => setDueDate(value)}
               />
             )}
           </FormField>

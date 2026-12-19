@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { pickDate } from "@/components/forms/pick-date.test-helper";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cleanup,
@@ -266,7 +267,7 @@ describe("HseInspections", () => {
       screen.getByRole("button", { name: "Schedule an inspection" }),
     );
     const form = screen.getByRole("form", { name: "Schedule an inspection" });
-    await user.type(within(form).getByLabelText(/Scheduled for/), "2027-02-01");
+    await pickDate(within(form).getByLabelText(/Scheduled for/), "2027-02-01");
     await user.click(
       within(form).getByRole("button", { name: "Schedule inspection" }),
     );

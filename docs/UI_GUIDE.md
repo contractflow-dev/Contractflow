@@ -307,7 +307,7 @@ Users enter values the way they think of them. The form converts them, using `li
 | `1,500,000.50` in the contract's currency | integer minor units, sent as a `MinorAmount` string (`"150000050"`) | `parseDecimalToMinor` (exact, uses `currencyDigits`) |
 | `5` or `2.5` (percent) | basis points | `parsePercentToBasisPoints` |
 | A time zone from a list | IANA name | `timeZoneOptions`, `defaultTimeZone` |
-| A date (`<input type="date">`) | `YYYY-MM-DD` | `todayAsCalendarDate` for `max` or default values |
+| A date (`DatePicker`, or `DateTimePicker` with a time; never `<input type="date">`) | `YYYY-MM-DD` (`YYYY-MM-DDTHH:mm` with a time) | `todayAsCalendarDate` for `max` or default values |
 
 Never ask for "minor units" or "basis points" in a label (UX-04).
 

@@ -53,7 +53,7 @@ function renderAllSteps(
 /** The opening tag of the control with this id. */
 function controlTag(markup: string, id: string): string {
   const tag = markup.match(
-    new RegExp(`<(?:input|select|textarea)[^>]*id="${id}"[^>]*>`),
+    new RegExp(`<(?:input|select|textarea|button)[^>]*id="${id}"[^>]*>`),
   )?.[0];
   if (!tag) throw new Error(`No control with id ${id}`);
   return tag;
@@ -78,7 +78,7 @@ describe("contract setup step fields", () => {
     // Visible fields, not the hidden inputs behind the shared checkboxes.
     const ids = [
       ...markup.matchAll(
-        /<(?:input|select|textarea)(?![^>]*aria-hidden)[^>]*id="([^"]+)"/g,
+        /<(?:input|select|textarea|button(?=[^>]*data-slot="popover-trigger"))(?![^>]*aria-hidden)[^>]*id="([^"]+)"/g,
       ),
     ].map((match) => match[1]);
     expect(ids.length).toBe(16);
@@ -111,7 +111,16 @@ describe("contract setup step fields", () => {
     // Removed: when a contract completed is its status history.
     expect(markup).not.toContain("new-contract-actualCompletionDate");
     expect(markup).not.toContain("Actual completion date");
-    for (const name of required) {
+    // A date's control is a button, which can't carry aria-required: its
+    // label says "required" instead.
+    const dates = ["awardDate", "startDate", "endDate"];
+    for (const name of dates) {
+      const label = markup.match(
+        new RegExp(`<label[^>]*for="new-contract-${name}"[^>]*>.*?</label>`),
+      )?.[0];
+      expect(label).toContain("required");
+    }
+    for (const name of required.filter((name) => !dates.includes(name))) {
       expect(controlTag(markup, `new-contract-${name}`)).toContain(
         'aria-required="true"',
       );
@@ -204,7 +213,7 @@ describe("contract setup step fields", () => {
       },
     });
     expect(controlTag(markup, "new-contract-startDate")).toContain(
-      'aria-describedby="new-contract-startDate-description new-contract-startDate-error"',
+      'new-contract-startDate-description new-contract-startDate-error"',
     );
     expect(controlTag(markup, "new-contract-startDate")).toContain(
       'aria-invalid="true"',
