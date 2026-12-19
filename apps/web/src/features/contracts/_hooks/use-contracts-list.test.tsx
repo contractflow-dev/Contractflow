@@ -1,6 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { EContractSortField, ESortOrder } from "@contractflow/contracts-schema";
+import {
+  EContractSortField,
+  EContractStatus,
+  ESortOrder,
+} from "@contractflow/contracts-schema";
 import { useGetContractsQuery } from "@/services/contractApi";
 import { useContractsList } from "./use-contracts-list";
 
@@ -27,6 +31,20 @@ describe("useContractsList", () => {
       page: 1,
       limit: expect.any(Number),
     });
+  });
+
+  it("opens on the status it was linked with", () => {
+    function Linked() {
+      useContractsList("company-1", {
+        canViewArchived: true,
+        initialStatus: EContractStatus.ACTIVE,
+      });
+      return null;
+    }
+    renderToStaticMarkup(<Linked />);
+    expect(vi.mocked(useGetContractsQuery)).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: EContractStatus.ACTIVE, page: 1 }),
+    );
   });
 
   it("never asks for archived contracts without administrator access", () => {

@@ -39,6 +39,18 @@ export type RestrictedContractSection =
 /** The contract register, where every contract the viewer can see is listed. */
 export const CONTRACTS_PATH = "/dashboards/contracts";
 
+/** The register showing one status, such as the Overview's active contracts. */
+export function contractsByStatusHref(status: EContractStatus): string {
+  return `${CONTRACTS_PATH}?status=${status}`;
+}
+
+/** The status named by the register's URL, or undefined for an unknown one. */
+export function parseContractStatus(
+  value: string | string[] | undefined,
+): EContractStatus | undefined {
+  return Object.values(EContractStatus).find((status) => status === value);
+}
+
 /** The page for creating a draft contract, for Company Administrators. */
 export const NEW_CONTRACT_PATH = `${CONTRACTS_PATH}/new`;
 
@@ -75,4 +87,7 @@ export function isRestrictedContractSection(
 ): section is RestrictedContractSection {
   return (RESTRICTED_CONTRACT_SECTIONS as readonly string[]).includes(section);
 }
-import type { ContractActivityTarget } from "@contractflow/contracts-schema";
+import {
+  EContractStatus,
+  type ContractActivityTarget,
+} from "@contractflow/contracts-schema";

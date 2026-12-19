@@ -1,21 +1,21 @@
 "use client";
 
-import type { ReactNode } from "react";
 import Link from "next/link";
 import {
+  RiAddLine,
   RiArrowRightLine,
   RiBriefcaseLine,
   RiCalendarCloseLine,
-  RiFileList3Line,
   RiFileTextLine,
   RiPauseCircleLine,
   RiRefreshLine,
   RiShieldCrossLine,
   RiUserAddLine,
 } from "@remixicon/react";
-import type {
-  ICompanyDashboardContractResponse,
-  ICompanyDashboardResponse,
+import {
+  EContractStatus,
+  type ICompanyDashboardContractResponse,
+  type ICompanyDashboardResponse,
 } from "@contractflow/contracts-schema";
 import {
   Alert,
@@ -55,7 +55,10 @@ import { useGetCurrentUserQuery } from "@/services/authApi";
 import { CompanyAdminShell } from "@/features/companies/CompanyAdminShell";
 import { CompanyVerificationNotice } from "@/features/companies/company-verification-notice";
 import { TEAM_PATH } from "@/features/companies/company-navigation";
-import { NEW_CONTRACT_PATH } from "@/features/contracts/contract-sections";
+import {
+  NEW_CONTRACT_PATH,
+  contractsByStatusHref,
+} from "@/features/contracts/contract-sections";
 import { IncomingContractInvitations } from "@/features/contracts/components/incoming-contract-invitations";
 
 /** The Team page with its Invite member dialog open. */
@@ -98,8 +101,7 @@ function DashboardContent({ companyId }: { companyId: string }) {
   const greeting = useGreeting();
 
   return (
-    // Each section is a card: 24px between sections, 16px between the cards
-    // inside one.
+    // 24px between the page's parts, 16px between the cards of one.
     <div className="space-y-6">
       <PageHeader
         title={
@@ -119,22 +121,47 @@ function DashboardContent({ companyId }: { companyId: string }) {
             : "Here’s where your contracts stand today."
         }
         actions={
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              void refetch();
-              if (hasContracts) void progress.refetch();
-            }}
-            disabled={isFetching}
-            className="gap-2"
-          >
-            <RiRefreshLine
-              className={cn("size-4", isFetching && "animate-spin")}
-              aria-hidden="true"
-            />
-            Refresh
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void refetch();
+                if (hasContracts) void progress.refetch();
+              }}
+              disabled={isFetching}
+              className="bg-card"
+            >
+              <RiRefreshLine
+                className={cn(isFetching && "motion-safe:animate-spin")}
+                data-icon="inline-start"
+                aria-hidden="true"
+              />
+              Refresh
+            </Button>
+            {/* A new company's getting-started card offers these instead. */}
+            {firstTime ? null : (
+              <>
+                <Link
+                  href={TEAM_INVITE_HREF}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "bg-card",
+                  )}
+                >
+                  <RiUserAddLine data-icon="inline-start" aria-hidden="true" />
+                  Invite members
+                </Link>
+                <Link
+                  href={NEW_CONTRACT_PATH}
+                  className={buttonVariants({ size: "sm" })}
+                >
+                  <RiAddLine data-icon="inline-start" aria-hidden="true" />
+                  Create contract
+                </Link>
+              </>
+            )}
+          </>
         }
       />
 
@@ -167,77 +194,41 @@ function DashboardContent({ companyId }: { companyId: string }) {
       ) : data ? (
         <>
           <PortfolioHealth data={data} />
-          <QuickActions data={data} />
-          {/* Progress across the top, then side by side on wide screens: activity, the longer list, takes
-              two thirds. Each card keeps its own height, so a short list
-              doesn't leave an empty box. Without contracts only the
-              getting-started steps show, at full width. */}
-          <DashboardSection
-            id="contract-updates-heading"
-            title="Contract updates"
-          >
-            <div
-              className={cn(
-                "grid gap-4",
-                hasContracts && "xl:grid-cols-[2fr_1fr] xl:items-start",
-              )}
-            >
-              {hasContracts ? (
-                <ContractsInProgress
-                  data={progress.currentData}
-                  error={progress.error}
-                  onRetry={() => void progress.refetch()}
-                  className={cn(PROGRESS_CARD, "xl:col-span-2")}
-                />
-              ) : null}
-              <RecentActivity data={data} timeZone={timeZone} />
+          {hasContracts ? (
+            // What needs attention first, side by side on wide screens. Each
+            // card keeps its own height, so a short list leaves no empty box.
+            <div className="grid gap-4 xl:grid-cols-[2fr_1fr] xl:items-start">
+              <ContractsInProgress
+                data={progress.currentData}
+                error={progress.error}
+                onRetry={() => void progress.refetch()}
+                className={PROGRESS_CARD}
+              />
               <EndingSoon data={data} />
+              <RecentActivity
+                data={data}
+                timeZone={timeZone}
+                className="xl:col-span-2"
+              />
             </div>
-          </DashboardSection>
+          ) : (
+            <GettingStarted />
+          )}
         </>
       ) : null}
     </div>
   );
 }
 
-/** Contract progress: flat, its outline as strong as a quick action's but green. */
-const PROGRESS_CARD = "shadow-none ring-success/25 dark:ring-success/35";
-
-/**
- * A list inside a section's card: flat and outlined. Not tinted, as the grey
- * status badges would disappear on it.
- */
-const LIST_CARD = "shadow-none ring-border dark:ring-border";
-
-/** A section of the dashboard: one card with its heading, then its content. */
-function DashboardSection({
-  id,
-  title,
-  children,
-}: {
-  id: string;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <section aria-labelledby={id}>
-      <Card className="max-sm:[--card-spacing:--spacing(4)]">
-        <CardHeader>
-          <h2 id={id} className="type-section-title">
-            {title}
-          </h2>
-        </CardHeader>
-        <CardContent>{children}</CardContent>
-      </Card>
-    </section>
-  );
-}
+/** Contract progress: outlined in green. */
+const PROGRESS_CARD = "ring-success/25 dark:ring-success/35";
 
 function PortfolioHealth({ data }: { data: ICompanyDashboardResponse }) {
   const health = data.portfolioHealth;
   const tiles = [
     {
       label: "Active contracts",
+      href: contractsByStatusHref(EContractStatus.ACTIVE),
       icon: RiBriefcaseLine,
       value: data.summary.activeContractCount,
       description: "Contracts in progress, across all departments.",
@@ -245,6 +236,7 @@ function PortfolioHealth({ data }: { data: ICompanyDashboardResponse }) {
     },
     {
       label: "Stalled contracts",
+      href: null,
       icon: RiPauseCircleLine,
       value: health.stalledContractCount,
       description: `Active, with no recorded change in ${health.stalledAfterDays}+ days.`,
@@ -252,6 +244,7 @@ function PortfolioHealth({ data }: { data: ICompanyDashboardResponse }) {
     },
     {
       label: "Non-compliant contractors",
+      href: null,
       icon: RiShieldCrossLine,
       value: health.nonCompliantContractorCount,
       description: "With an expired, rejected or non-compliant record.",
@@ -259,6 +252,7 @@ function PortfolioHealth({ data }: { data: ICompanyDashboardResponse }) {
     },
     {
       label: "Payments overdue",
+      href: null,
       icon: RiCalendarCloseLine,
       value: health.overduePaymentCount,
       description: "Unpaid invoices past their due date.",
@@ -277,32 +271,52 @@ function PortfolioHealth({ data }: { data: ICompanyDashboardResponse }) {
         </p>
       </div>
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {tiles.map(({ label, icon: Icon, value, description, risk }) => {
+        {tiles.map(({ label, href, icon: Icon, value, description, risk }) => {
           // Colour only for a risk that exists; the label says which it is.
           const alert = risk && value > 0;
           return (
             <li key={label}>
-              <Card highlight size="sm" className="h-full">
+              {/* Only a card that opens something reacts to the pointer. */}
+              <Card
+                size="sm"
+                highlight={href !== null}
+                className="relative h-full has-focus-visible:ring-3 has-focus-visible:ring-ring/30"
+              >
                 <CardContent className="flex items-start gap-3">
                   <span
                     aria-hidden="true"
                     className={cn(
                       "grid size-9 shrink-0 place-items-center rounded-xl",
                       alert
-                        ? "bg-destructive/10 text-destructive-soft-foreground in-[[data-highlight]:hover]:text-card-foreground"
+                        ? "bg-destructive/10 text-destructive-soft-foreground"
                         : "bg-accent text-accent-foreground",
                     )}
                   >
                     <Icon className="size-5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium">{label}</p>
+                    <p className="text-sm font-medium">
+                      {href ? (
+                        // Its link covers the card, so all of it can be pressed.
+                        <Link
+                          href={href}
+                          className="inline-flex items-center gap-1 outline-none after:absolute after:inset-0"
+                        >
+                          {label}
+                          <RiArrowRightLine
+                            aria-hidden="true"
+                            className="size-4"
+                          />
+                        </Link>
+                      ) : (
+                        label
+                      )}
+                    </p>
                     <p
                       className={cn(
                         "type-figure",
-                        // Red reads poorly on the card's hover colour.
                         alert
-                          ? "text-destructive-soft-foreground in-[[data-highlight]:hover]:text-card-foreground"
+                          ? "text-destructive-soft-foreground"
                           : "text-foreground",
                       )}
                     >
@@ -322,115 +336,53 @@ function PortfolioHealth({ data }: { data: ICompanyDashboardResponse }) {
   );
 }
 
-/**
- * Raised, with a hint of the brand colour in its outline (which still shows in
- * dark mode, where shadows don't), so it stands out from the flat figures.
- */
-const ACTION_CARD = "shadow-md ring-primary/25 dark:ring-primary/35";
-
-function QuickActions({ data }: { data: ICompanyDashboardResponse }) {
-  const { activeMembershipCount, pendingInvitationCount } = data.summary;
+/** A new company's first steps, in place of the lists. */
+function GettingStarted() {
   return (
-    <DashboardSection id="quick-actions-heading" title="Quick actions">
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card highlight className={ACTION_CARD}>
-          <CardContent className="flex h-full flex-col gap-3">
-            <div className="flex items-center gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
-                <RiFileList3Line className="size-5" aria-hidden="true" />
-              </span>
-              <CardTitle>
-                <h3>Create a contract</h3>
-              </CardTitle>
-            </div>
-            <p className="text-sm leading-6 text-muted-foreground">
-              Set up a contract with its parties, commercial terms and
-              department workspaces. Each workspace sees it as soon as it’s
-              created.
-            </p>
-            <Link
-              href={NEW_CONTRACT_PATH}
-              className={cn(buttonVariants(), "mt-auto self-start")}
-            >
+    <Card>
+      <CardContent>
+        <div className="flex flex-col items-center gap-3 py-8 text-center">
+          <span className="grid size-11 place-items-center rounded-2xl bg-muted text-muted-foreground">
+            <RiFileTextLine className="size-5" aria-hidden="true" />
+          </span>
+          <CardTitle>
+            <h2>No contracts yet</h2>
+          </CardTitle>
+          <p className="max-w-md text-sm leading-6 text-muted-foreground">
+            Once you create a contract, its status, parties and updates show
+            here and in every department workspace.
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link href={NEW_CONTRACT_PATH} className={buttonVariants()}>
               Create a contract
             </Link>
-          </CardContent>
-        </Card>
-
-        <Card highlight className={ACTION_CARD}>
-          <CardContent className="flex h-full flex-col gap-3">
-            <div className="flex items-center gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
-                <RiUserAddLine className="size-5" aria-hidden="true" />
-              </span>
-              <CardTitle>
-                <h3>Invite your team</h3>
-              </CardTitle>
-            </div>
-            <p className="text-sm leading-6 text-muted-foreground">
-              Add people, then give each one a role on the contracts and
-              workspaces they need. {formatNumber(activeMembershipCount)} member
-              {activeMembershipCount === 1 ? "" : "s"},{" "}
-              {formatNumber(pendingInvitationCount)} pending invitation
-              {pendingInvitationCount === 1 ? "" : "s"}.
-            </p>
             <Link
               href={TEAM_INVITE_HREF}
-              className={cn(
-                buttonVariants({ variant: "outline" }),
-                // Its own text colour at the card's speed. Inherited, it would
-                // fade only after the card's text had.
-                "mt-auto self-start text-foreground duration-200",
-              )}
+              className={buttonVariants({ variant: "outline" })}
             >
-              Invite members
+              Invite your team
             </Link>
-          </CardContent>
-        </Card>
-      </div>
-    </DashboardSection>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
 function RecentActivity({
   data,
   timeZone,
+  className,
 }: {
   data: ICompanyDashboardResponse;
   timeZone?: string;
+  className?: string;
 }) {
-  // Nothing to list yet: the section's card holds the getting-started steps.
-  if (data.summary.totalContractCount === 0)
-    return (
-      <div className="flex flex-col items-center gap-3 py-8 text-center">
-        <span className="grid size-11 place-items-center rounded-2xl bg-muted text-muted-foreground">
-          <RiFileTextLine className="size-5" aria-hidden="true" />
-        </span>
-        <CardTitle>
-          <h3>No contracts yet</h3>
-        </CardTitle>
-        <p className="max-w-md text-sm leading-6 text-muted-foreground">
-          Once you create a contract, its status, parties and updates show here
-          and in every department workspace.
-        </p>
-        <div className="flex flex-wrap justify-center gap-2">
-          <Link href={NEW_CONTRACT_PATH} className={buttonVariants()}>
-            Create a contract
-          </Link>
-          <Link
-            href={TEAM_INVITE_HREF}
-            className={buttonVariants({ variant: "outline" })}
-          >
-            Invite your team
-          </Link>
-        </div>
-      </div>
-    );
   return (
-    <Card className={LIST_CARD}>
+    <Card className={className}>
       <CardHeader className="border-b">
         <CardTitle>
-          <h3>Recent activity</h3>
+          <h2>Recent activity</h2>
         </CardTitle>
         <CardDescription>
           Contracts updated in the last 30 days, newest first.
@@ -543,13 +495,12 @@ function UpdatedOn({
 }
 
 function EndingSoon({ data }: { data: ICompanyDashboardResponse }) {
-  if (data.summary.totalContractCount === 0) return null;
   return (
-    <Card className={LIST_CARD}>
+    <Card>
       {/* A rule under the heading, like Recent activity beside it. */}
       <CardHeader className="border-b">
         <CardTitle>
-          <h3>Contracts ending soon</h3>
+          <h2>Contracts ending soon</h2>
         </CardTitle>
         <CardDescription>
           {/* One line in the narrow column, so its rule lines up with

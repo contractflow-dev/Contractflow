@@ -10,7 +10,9 @@ import type { ContractDetail as ContractDetailResponse } from "@/services/contra
 import { useContractDetails } from "../_hooks/use-contract-details";
 import {
   contractSectionHref,
+  contractsByStatusHref,
   parseContractSection,
+  parseContractStatus,
   type ContractSection,
 } from "../contract-sections";
 import { ContractDetail } from "./contracts-screens";
@@ -314,6 +316,16 @@ describe("contract detail sections", () => {
 });
 
 describe("contract section URLs", () => {
+  it("names a status in the register's URL, and ignores an unknown one", () => {
+    expect(contractsByStatusHref(EContractStatus.ACTIVE)).toBe(
+      "/dashboards/contracts?status=active",
+    );
+    expect(parseContractStatus("active")).toBe(EContractStatus.ACTIVE);
+    for (const value of [undefined, "", "Active", "nope", ["active"]]) {
+      expect(parseContractStatus(value)).toBeUndefined();
+    }
+  });
+
   it("parses known sections and rejects unknown ones", () => {
     expect(parseContractSection("history")).toBe("history");
     expect(parseContractSection("overview")).toBe("overview");

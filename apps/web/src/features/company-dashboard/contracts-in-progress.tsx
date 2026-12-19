@@ -45,7 +45,7 @@ export function ContractsInProgress({
     <Card className={className}>
       <CardHeader className="border-b">
         <CardTitle>
-          <h3>Contracts in progress</h3>
+          <h2>Contracts in progress</h2>
         </CardTitle>
         <CardDescription>
           Work done across each active contract&apos;s stages, and what their

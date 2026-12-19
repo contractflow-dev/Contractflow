@@ -106,14 +106,19 @@ export function useContractsList(
   {
     canViewArchived,
     assignedToMe = false,
+    initialStatus = "",
   }: {
     canViewArchived: boolean;
     /** Only contracts the signed-in user holds a role on (My contracts). */
     assignedToMe?: boolean;
+    /** The status filter to open with, such as from a link. */
+    initialStatus?: EContractStatus | "";
   },
 ) {
   const [searchInput, setSearchInput] = useState("");
-  const [status, setStatusValue] = useState<EContractStatus | "">("");
+  const [status, setStatusValue] = useState<EContractStatus | "">(
+    initialStatus,
+  );
   const [includeDeletedValue, setIncludeDeletedValue] = useState(false);
   const includeDeleted = canViewArchived && includeDeletedValue;
   const [sort, setSortValue] = useState<ContractSortValue>("newest");

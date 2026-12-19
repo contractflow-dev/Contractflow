@@ -196,22 +196,16 @@ describe("CompanyDashboardView", () => {
     expect(markup).toContain("Here’s where your contracts stand today.");
   });
 
-  it("heads the page, then each section, then the cards inside it", () => {
+  it("heads the page, then each part of it", () => {
     const markup = render();
 
     expect(headingProblems(markup)).toEqual([]);
     expect(headingOutline(markup).slice(1)).toEqual([
       { level: 2, text: "Portfolio health" },
-      { level: 2, text: "Quick actions" },
-      { level: 3, text: "Create a contract" },
-      { level: 3, text: "Invite your team" },
-      { level: 2, text: "Contract updates" },
-      { level: 3, text: "Contracts in progress" },
-      { level: 3, text: "Recent activity" },
-      { level: 3, text: "Contracts ending soon" },
+      { level: 2, text: "Contracts in progress" },
+      { level: 2, text: "Contracts ending soon" },
+      { level: 2, text: "Recent activity" },
     ]);
-    // Every section heading uses the one section style.
-    expect(markup.match(/<h2[^>]*class="type-section-title"/g)).toHaveLength(3);
   });
 
   it("shows portfolio health from the API, and no department listing", () => {
@@ -224,7 +218,9 @@ describe("CompanyDashboardView", () => {
       ["1", "Non-compliant contractors"],
       ["3", "Payments overdue"],
     ]) {
-      expect(markup).toMatch(new RegExp(`>${label}</p><p[^>]*>${value}</p>`));
+      expect(markup).toMatch(
+        new RegExp(`>${label}(?:<svg.*?</svg></a>)?</p><p[^>]*>${value}</p>`),
+      );
     }
     expect(markup).toContain("no recorded change in 14+ days");
 
@@ -233,29 +229,32 @@ describe("CompanyDashboardView", () => {
     expect(markup).not.toContain("Manage HSE staffing");
   });
 
-  it("offers two real quick actions, with matching buttons and no planned features", () => {
-    const markup = render();
-
-    expect(markup).toMatch(
-      /href="\/dashboards\/contracts\/new"[^>]*>Create a contract<\/a>/,
+  it("offers creating a contract and inviting members from the header", () => {
+    const header = /<header[\s\S]*?<\/header>/.exec(render())?.[0] ?? "";
+    expect(header).toMatch(
+      /href="\/dashboards\/team\?dialog=invite"[^>]*>[\s\S]*Invite members<\/a>/,
     );
-    // Both are buttons, so their edges line up.
-    const invite = /<a ([^>]*)>Invite members<\/a>/.exec(markup)?.[1] ?? "";
-    expect(invite).toContain('href="/dashboards/team?dialog=invite"');
-    expect(invite).toContain("group/button");
-    // Its text has its own colour, at the speed the card flips on hover.
-    expect(invite).toMatch(/text-foreground duration-200/);
-    expect(markup).toContain("1 member, 0 pending invitations.");
-    // Each title sits beside its icon.
-    for (const title of ["Create a contract", "Invite your team"]) {
-      expect(markup).toMatch(
-        new RegExp(
-          `<div class="flex items-center gap-3"><span[^>]*><svg(?:(?!</svg>).)*</svg></span><div[^>]*><h3>${title}</h3>`,
-        ),
-      );
-    }
-    expect(markup).not.toContain("Configure contract stages");
-    expect(markup).not.toContain(">Planned<");
+    expect(header).toMatch(
+      /href="\/dashboards\/contracts\/new"[^>]*>[\s\S]*Create contract<\/a>/,
+    );
+    expect(header).toContain("Refresh");
+  });
+
+  it("links only the figure that has a list to open", () => {
+    const figures = render().split("</section>")[0].split("<li>").slice(1);
+    expect(figures[0]).toContain('href="/dashboards/contracts?status=active"');
+    // A card reacts to the pointer only when it opens something.
+    expect(
+      figures.map((card) => [
+        card.includes("<a "),
+        card.includes('data-highlight="true"'),
+      ]),
+    ).toEqual([
+      [true, true],
+      [false, false],
+      [false, false],
+      [false, false],
+    ]);
   });
 
   it("keeps the rest of the dashboard when contract progress can't load", () => {
@@ -267,7 +266,7 @@ describe("CompanyDashboardView", () => {
     const markup = render();
     expect(markup).toContain("Unable to load contract progress.");
     expect(markup).toContain(">Portfolio health</h2>");
-    expect(markup).toContain(">Recent activity</h3>");
+    expect(markup).toContain(">Recent activity</h2>");
   });
 
   it("asks for progress only once the company has contracts", () => {
@@ -277,7 +276,7 @@ describe("CompanyDashboardView", () => {
       { refetchOnMountOrArgChange: true, skip: false },
     );
     withData({ summary: { ...dashboard.summary, totalContractCount: 0 } });
-    expect(render()).not.toContain(">Contracts in progress</h3>");
+    expect(render()).not.toContain(">Contracts in progress</h2>");
     expect(mocks.getProgress.mock.lastCall?.[1]).toMatchObject({ skip: true });
   });
 
@@ -297,46 +296,28 @@ describe("CompanyDashboardView", () => {
     ]);
   });
 
-  it("groups the sections by cards, each heading above its content", () => {
+  it("puts no card inside another, and the urgent lists first", () => {
     const markup = render();
-    const sections = markup.split("<section ").slice(1);
-
-    expect(sections).toHaveLength(3);
-    for (const [index, title, cards] of [
-      [1, "Quick actions", 3],
-      [2, "Contract updates", 4],
-    ] as const) {
-      const section = sections[index];
-      // The section's own card, then the cards inside it.
-      expect(section).toMatch(/^[^>]*><div data-slot="card"/);
-      expect(section.match(/data-slot="card"/g)).toHaveLength(cards);
-      expect(section.indexOf(`>${title}</h2>`)).toBeGreaterThan(-1);
-      expect(section.indexOf(`>${title}</h2>`)).toBeLessThan(
-        section.indexOf('data-slot="card-content"'),
-      );
-    }
-    // The cards separate the sections: no lines.
-    expect(markup).toMatch(/<header/);
-    expect(markup).not.toMatch(/<header class="[^"]*border-b/);
-    expect(markup).not.toMatch(/<section[^>]*border/);
-    // The four figures are cards of their own, with no card around them.
-    expect(sections[0]).toMatch(/^[^>]*><div class="mb-2"><h2/);
-    expect(sections[0].match(/data-slot="card"/g)).toHaveLength(4);
-    expect(sections[0].match(/<li><div data-slot="card"/g)).toHaveLength(4);
-    // The quick actions are raised.
-    expect(sections[1].match(/shadow-md ring-primary/g)).toHaveLength(2);
-    // Contract progress is outlined in green, and stays flat.
-    expect(
-      sections[2].match(/shadow-none[^"]* ring-success\/25/g),
-    ).toHaveLength(1);
-    // The four figures and two quick actions flip to the other theme on hover.
-    expect(markup.match(/data-highlight="true"/g)).toHaveLength(6);
+    // The four figures, then progress, ending soon and recent activity.
+    expect(markup.match(/data-slot="card"/g)).toHaveLength(7);
+    const order = [
+      ">Portfolio health</h2>",
+      ">Contracts in progress</h2>",
+      ">Contracts ending soon</h2>",
+      ">Recent activity</h2>",
+    ].map((heading) => markup.indexOf(heading));
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(markup).not.toContain("Quick actions");
+    expect(markup).not.toContain("Contract updates");
+    // Contract progress is outlined in green.
+    expect(markup.match(/ring-success\/25/g)).toHaveLength(1);
   });
 
   it("lists recent activity and contracts ending soon from real data", () => {
     const markup = render();
 
-    expect(markup).toContain(">Recent activity</h3>");
+    expect(markup).toContain(">Recent activity</h2>");
     expect(markup).toContain("Equipment supply");
     const table =
       /<table[^>]*aria-label="Recent activity"[\s\S]*?<\/table>/.exec(
@@ -350,14 +331,13 @@ describe("CompanyDashboardView", () => {
     expect(table).toContain("CTR-002");
     expect(table).toContain(">Draft<");
     expect(table).toContain("Date not available");
-    expect(markup).toContain(">Contracts ending soon</h3>");
+    expect(markup).toContain(">Contracts ending soon</h2>");
     expect(markup).toContain("Site services agreement");
     expect(markup).toContain('href="/dashboards/contracts/contract-1"');
     expect(markup).toContain("ending within 30 days");
-    // Side by side on wide screens, activity first and wider; each card
-    // keeps its own height.
+    // On wide screens activity takes the whole row below the other two.
     expect(markup).toMatch(
-      /class="grid gap-4 xl:grid-cols-\[2fr_1fr\] xl:items-start"><div[^>]*>[\s\S]*?>Recent activity<\/h3>[\s\S]*?>Contracts ending soon<\/h3>/,
+      /<div data-slot="card"[^>]*xl:col-span-2[^>]*>(?:(?!data-slot="card")[\s\S])*?>Recent activity<\/h2>|xl:col-span-2[\s\S]{0,600}Recent activity<\/h2>/,
     );
   });
 
@@ -376,11 +356,16 @@ describe("CompanyDashboardView", () => {
     const markup = render();
 
     expect(markup).toContain("Welcome to your ContractFlow workspace.");
-    expect(markup).toContain(">No contracts yet</h3>");
+    expect(markup).toContain(">No contracts yet</h2>");
     expect(markup).toContain(">Invite your team</a>");
-    expect(markup).not.toContain(">Contracts ending soon</h3>");
-    expect(markup).not.toContain(">Recent activity</h3>");
+    expect(markup).not.toContain(">Contracts ending soon</h2>");
+    expect(markup).not.toContain(">Recent activity</h2>");
     expect(headingProblems(markup)).toEqual([]);
+    // The getting-started card offers both actions, so the header doesn't.
+    expect(markup.match(/href="\/dashboards\/contracts\/new"/g)).toHaveLength(
+      1,
+    );
+    expect(markup.match(/dialog=invite"/g)).toHaveLength(1);
     // The getting-started card alone takes the full width.
     expect(markup).not.toContain("xl:grid-cols-[2fr_1fr]");
   });
