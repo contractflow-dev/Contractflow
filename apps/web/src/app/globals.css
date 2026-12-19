@@ -119,8 +119,8 @@
   color-scheme: light;
   --radius: 0.25rem;
   --background: oklch(0.976 0.003 264.5); /* #f6f7f9 */
-  /* The dots over it in the app's main area (page-dots). Decoration only. */
-  --page-dot: oklch(0.937 0.007 264.5);
+  /* The dots over it in the app's main area (page-pattern). */
+  --page-mark: oklch(0.89 0.012 264.5);
   --foreground: oklch(0.21 0.034 263.4); /* #101828 */
   --card: oklch(1 0 0); /* #ffffff */
   --card-foreground: oklch(0.21 0.034 263.4); /* #101828 */
@@ -198,7 +198,7 @@
 .dark {
   color-scheme: dark;
   --background: oklch(0.171 0.028 267.4); /* #0a0f1c */
-  --page-dot: oklch(0.25 0.034 265);
+  --page-mark: oklch(0.29 0.035 266);
   --foreground: oklch(0.96 0.008 253.9); /* #eef2f7 */
   --card: oklch(0.219 0.038 263.3); /* #111a2c */
   --card-foreground: oklch(0.96 0.008 253.9); /* #eef2f7 */
@@ -349,17 +349,26 @@
   @apply max-w-[65ch] text-sm leading-6 text-pretty text-muted-foreground;
 }
 
-/* The main area's background: small dots on a staggered 40px grid over the
-   page colour. Faint enough that text set straight on it stays readable. */
-@utility page-dots {
+/* The main area's background: tiny dots in four sizes (1 to 3px) over the
+   page colour, 24px apart with every other row shifted, in a 96px tile. The
+   dots are a mask on a layer behind the content, so --page-mark colours them
+   in each theme. Decoration only: faint enough that text set straight on it
+   stays readable. */
+@utility page-pattern {
+  position: relative;
+  isolation: isolate;
   background-color: var(--background);
-  background-image:
-    radial-gradient(circle, var(--page-dot) 1.25px, transparent 1.75px),
-    radial-gradient(circle, var(--page-dot) 1.25px, transparent 1.75px);
-  background-position:
-    0 0,
-    20px 20px;
-  background-size: 40px 40px;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--page-mark);
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Ccircle cx='6' cy='12' r='1.5'/%3E%3Ccircle cx='30' cy='12' r='0.5'/%3E%3Ccircle cx='54' cy='12' r='1'/%3E%3Ccircle cx='78' cy='12' r='0.75'/%3E%3Ccircle cx='18' cy='36' r='0.75'/%3E%3Ccircle cx='42' cy='36' r='1'/%3E%3Ccircle cx='66' cy='36' r='0.5'/%3E%3Ccircle cx='90' cy='36' r='1.5'/%3E%3Ccircle cx='6' cy='60' r='1'/%3E%3Ccircle cx='30' cy='60' r='0.75'/%3E%3Ccircle cx='54' cy='60' r='1.5'/%3E%3Ccircle cx='78' cy='60' r='0.5'/%3E%3Ccircle cx='18' cy='84' r='0.5'/%3E%3Ccircle cx='42' cy='84' r='1.5'/%3E%3Ccircle cx='66' cy='84' r='0.75'/%3E%3Ccircle cx='90' cy='84' r='1'/%3E%3C/svg%3E");
+    mask-repeat: repeat;
+    mask-size: 96px 96px;
+  }
 }
 
 /* Respect reduced-motion preferences for the app's own transitions. */
