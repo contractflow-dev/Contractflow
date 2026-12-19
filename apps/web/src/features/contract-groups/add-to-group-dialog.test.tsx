@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ContractGroup } from "@contractflow/contracts-schema";
 import { loaded, page } from "../contracts/project/project-fixtures";
@@ -80,6 +86,18 @@ function setup(props: Partial<Parameters<typeof AddToGroupDialog>[0]> = {}) {
   return { user, onOpenChange, onAdded };
 }
 
+/**
+ * The Add button once it can be pressed. It has its name from the start, but
+ * stays disabled until the contracts' groups are known.
+ */
+async function addButton(name: string) {
+  const button = await screen.findByRole("button", { name });
+  await waitFor(() =>
+    expect((button as HTMLButtonElement).disabled).toBe(false),
+  );
+  return button;
+}
+
 beforeEach(() => {
   mocks.groups
     .mockReset()
@@ -100,9 +118,7 @@ describe("AddToGroupDialog", () => {
     expect(screen.getByText(/moves to this one/)).toBeTruthy();
 
     await user.selectOptions(screen.getByLabelText(/Group/), "g-2");
-    await user.click(
-      await screen.findByRole("button", { name: "Add 3 contracts" }),
-    );
+    await user.click(await addButton("Add 3 contracts"));
 
     await vi.waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(mocks.assign.mock.calls.map(([arg]) => arg)).toEqual([
@@ -121,9 +137,7 @@ describe("AddToGroupDialog", () => {
 
   it("asks for a group before sending anything", async () => {
     const { user } = setup();
-    await user.click(
-      await screen.findByRole("button", { name: "Add 3 contracts" }),
-    );
+    await user.click(await addButton("Add 3 contracts"));
     expect(screen.getByText("Choose a group.")).toBeTruthy();
     expect(mocks.assign).not.toHaveBeenCalled();
   });
@@ -143,9 +157,7 @@ describe("AddToGroupDialog", () => {
       skip: true,
     });
 
-    await user.click(
-      await screen.findByRole("button", { name: "Add 3 contracts" }),
-    );
+    await user.click(await addButton("Add 3 contracts"));
 
     const failed = await screen.findByRole("list", {
       name: "Contracts not added",
@@ -214,9 +226,7 @@ describe("AddToGroupDialog", () => {
     const { user, onOpenChange } = setup({
       group: { id: "g-1", name: "Lagos" },
     });
-    await user.click(
-      await screen.findByRole("button", { name: "Add 3 contracts" }),
-    );
+    await user.click(await addButton("Add 3 contracts"));
     await vi.waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     mocks.assign.mockClear();
     mocks.dispatch.mockClear();
