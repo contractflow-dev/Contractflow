@@ -4,9 +4,13 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   RiArrowRightLine,
+  RiBriefcaseLine,
+  RiCalendarCloseLine,
   RiFileList3Line,
   RiFileTextLine,
+  RiPauseCircleLine,
   RiRefreshLine,
+  RiShieldCrossLine,
   RiUserAddLine,
 } from "@remixicon/react";
 import type {
@@ -178,9 +182,6 @@ function DashboardContent({ companyId }: { companyId: string }) {
   );
 }
 
-/** A figure inside a section's card: flat, in the page's colour. */
-const FIGURE_CARD = "h-full shadow-none [--card:var(--background)]";
-
 /**
  * A list inside a section's card: flat and outlined. Not tinted, as the grey
  * status badges would disappear on it.
@@ -191,13 +192,10 @@ const LIST_CARD = "shadow-none ring-border dark:ring-border";
 function DashboardSection({
   id,
   title,
-  description,
   children,
 }: {
   id: string;
   title: string;
-  /** Only when it adds to the title. */
-  description?: string;
   children: ReactNode;
 }) {
   return (
@@ -207,7 +205,6 @@ function DashboardSection({
           <h2 id={id} className="type-section-title">
             {title}
           </h2>
-          {description ? <p className="type-lead">{description}</p> : null}
         </CardHeader>
         <CardContent>{children}</CardContent>
       </Card>
@@ -220,63 +217,87 @@ function PortfolioHealth({ data }: { data: ICompanyDashboardResponse }) {
   const tiles = [
     {
       label: "Active contracts",
+      icon: RiBriefcaseLine,
       value: data.summary.activeContractCount,
       description: "Contracts in progress, across all departments.",
       risk: false,
     },
     {
       label: "Stalled contracts",
+      icon: RiPauseCircleLine,
       value: health.stalledContractCount,
       description: `Active, with no recorded change in ${health.stalledAfterDays}+ days.`,
       risk: true,
     },
     {
       label: "Non-compliant contractors",
+      icon: RiShieldCrossLine,
       value: health.nonCompliantContractorCount,
       description: "With an expired, rejected or non-compliant record.",
       risk: true,
     },
     {
       label: "Payments overdue",
+      icon: RiCalendarCloseLine,
       value: health.overduePaymentCount,
       description: "Unpaid invoices past their due date.",
       risk: true,
     },
   ];
   return (
-    <DashboardSection
-      id="portfolio-heading"
-      title="Portfolio health"
-      description="What’s holding up progress, plus payment and compliance risk."
-    >
+    // Each figure is a card of its own, straight on the page.
+    <section aria-labelledby="portfolio-heading">
+      <div className="mb-2">
+        <h2 id="portfolio-heading" className="type-section-title">
+          Portfolio health
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          What’s holding up progress, plus payment and compliance risk.
+        </p>
+      </div>
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {tiles.map((tile) => (
-          <li key={tile.label}>
-            {/* Flat: these only report. The quick actions are raised. */}
-            <Card highlight className={FIGURE_CARD}>
-              <CardContent className="space-y-1">
-                <p
-                  className={cn(
-                    "type-figure",
-                    tile.risk && tile.value > 0
-                      ? // Red reads poorly on the flipped card; the label says what it is.
-                        // Not group-hover/card: the section is a card too.
-                        "text-destructive-soft-foreground in-[[data-highlight]:hover]:text-card-foreground"
-                      : "text-foreground",
-                  )}
-                >
-                  {formatNumber(tile.value)}
-                </p>
-                <p className="text-sm font-medium">{tile.label}</p>
-                <p className="text-xs leading-5 text-muted-foreground">
-                  {tile.description}
-                </p>
-              </CardContent>
-            </Card>
-          </li>
-        ))}
+        {tiles.map(({ label, icon: Icon, value, description, risk }) => {
+          // Colour only for a risk that exists; the label says which it is.
+          const alert = risk && value > 0;
+          return (
+            <li key={label}>
+              <Card highlight size="sm" className="h-full">
+                <CardContent className="flex items-start gap-3">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "grid size-9 shrink-0 place-items-center rounded-xl",
+                      alert
+                        ? "bg-destructive/10 text-destructive-soft-foreground in-[[data-highlight]:hover]:text-card-foreground"
+                        : "bg-accent text-accent-foreground",
+                    )}
+                  >
+                    <Icon className="size-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{label}</p>
+                    <p
+                      className={cn(
+                        "type-figure",
+                        // Red reads poorly on the card's hover colour.
+                        alert
+                          ? "text-destructive-soft-foreground in-[[data-highlight]:hover]:text-card-foreground"
+                          : "text-foreground",
+                      )}
+                    >
+                      {formatNumber(value)}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                      {description}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </li>
+          );
+        })}
       </ul>
-    </DashboardSection>
+    </section>
   );
 }
 
