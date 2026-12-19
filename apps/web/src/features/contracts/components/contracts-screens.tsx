@@ -23,6 +23,7 @@ import {
   type RemixiconComponentType,
 } from "@remixicon/react";
 import { Alert, AlertDescription } from "@workspace/ui/components/alert";
+import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@workspace/ui/components/button";
 import { Card, CardContent } from "@workspace/ui/components/card";
 import { DataTableFilters } from "@/components/data-table/data-table-filters";
