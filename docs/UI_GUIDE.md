@@ -51,7 +51,7 @@ Every colour comes from a token in `globals.css`, which defines both the light (
 | Use | Token classes |
 |---|---|
 | Page and surfaces | `bg-background`, `bg-card`, `bg-popover`, `bg-muted` |
-| Main area of signed-in pages | `page-pattern`: faint ContractFlow marks over `background`. `AppShell` sets it; pages don't |
+| Main area of signed-in pages | `page-pattern`: faint, tiny dots of four sizes over `background`. `AppShell` sets it; pages don't |
 | Text | `text-foreground`, `text-muted-foreground` (secondary text, captions) |
 | Primary action and links | `bg-primary text-primary-foreground`, `text-primary` |
 | Brand accents (headings, highlights) | `text-brand`, `bg-brand text-brand-foreground` |
