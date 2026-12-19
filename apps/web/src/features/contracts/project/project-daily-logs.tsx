@@ -23,6 +23,14 @@ import {
 } from "@workspace/ui/components/card";
 import { Skeleton } from "@workspace/ui/components/skeleton";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@workspace/ui/components/table";
+import {
   DataTable,
   DataTableEmpty,
   type DataTableColumn,
@@ -371,82 +379,80 @@ export function LogCalendar({
     );
   }
   return (
-    <div className="overflow-x-auto">
-      <table
-        className="w-full min-w-[40rem] border-separate border-spacing-1 text-xs"
-        aria-label="Daily log calendar"
-      >
-        <thead>
-          <tr>
-            <th
+    <Table
+      className="min-w-[40rem] border-separate border-spacing-1 text-xs"
+      aria-label="Daily log calendar"
+    >
+      <TableHeader>
+        <TableRow className="border-0 hover:bg-transparent">
+          <TableHead
+            scope="col"
+            className="h-auto bg-transparent px-0 font-medium text-muted-foreground"
+          >
+            Site
+          </TableHead>
+          {dates.map((date) => (
+            <TableHead
+              key={date}
               scope="col"
-              className="text-start font-medium text-muted-foreground"
+              className="h-auto bg-transparent px-0 font-medium text-muted-foreground text-center"
             >
-              Site
-            </th>
-            {dates.map((date) => (
-              <th
-                key={date}
-                scope="col"
-                className="font-medium text-muted-foreground"
-              >
-                {date.slice(8)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {siteIds.map((siteId) => (
-            <tr key={siteId}>
-              <th
-                scope="row"
-                className="max-w-40 truncate text-start font-normal"
-              >
-                {siteName(siteId)}
-              </th>
-              {dates.map((date) => {
-                const day = days.find(
-                  (d) => d.contractSiteId === siteId && d.logDate === date,
-                )!;
-                const label = day.missing
-                  ? "Missing"
-                  : day.status === ESiteDailyLogStatus.SUBMITTED
-                    ? "Submitted"
-                    : day.status === ESiteDailyLogStatus.DRAFT
-                      ? "Draft"
-                      : "Not due";
-                return (
-                  <td key={date} className="p-0">
-                    <button
-                      type="button"
-                      onClick={() => onOpen(day)}
-                      aria-label={`${siteName(siteId)}, ${formatCalendarDate(date)}: ${label}`}
-                      className={`flex h-8 w-full items-center justify-center rounded-md border ${
-                        day.missing
-                          ? "border-destructive/40 bg-destructive/10 text-destructive"
-                          : day.status === ESiteDailyLogStatus.SUBMITTED
-                            ? "border-transparent bg-success-soft text-success-soft-foreground"
-                            : "bg-muted/40 text-muted-foreground"
-                      }`}
-                    >
-                      {day.missing ? (
-                        <RiErrorWarningLine
-                          aria-hidden="true"
-                          className="size-4"
-                        />
-                      ) : day.status === ESiteDailyLogStatus.SUBMITTED ? (
-                        <RiCheckLine aria-hidden="true" className="size-4" />
-                      ) : day.status === ESiteDailyLogStatus.DRAFT ? (
-                        <RiFileEditLine aria-hidden="true" className="size-4" />
-                      ) : null}
-                    </button>
-                  </td>
-                );
-              })}
-            </tr>
+              {date.slice(8)}
+            </TableHead>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {siteIds.map((siteId) => (
+          <TableRow key={siteId} className="border-0 hover:bg-transparent">
+            <TableHead
+              scope="row"
+              className="h-auto max-w-40 truncate bg-transparent px-0 font-normal"
+            >
+              {siteName(siteId)}
+            </TableHead>
+            {dates.map((date) => {
+              const day = days.find(
+                (d) => d.contractSiteId === siteId && d.logDate === date,
+              )!;
+              const label = day.missing
+                ? "Missing"
+                : day.status === ESiteDailyLogStatus.SUBMITTED
+                  ? "Submitted"
+                  : day.status === ESiteDailyLogStatus.DRAFT
+                    ? "Draft"
+                    : "Not due";
+              return (
+                <TableCell key={date} className="p-0">
+                  <button
+                    type="button"
+                    onClick={() => onOpen(day)}
+                    aria-label={`${siteName(siteId)}, ${formatCalendarDate(date)}: ${label}`}
+                    className={`flex h-8 w-full items-center justify-center rounded-md border ${
+                      day.missing
+                        ? "border-destructive/40 bg-destructive/10 text-destructive"
+                        : day.status === ESiteDailyLogStatus.SUBMITTED
+                          ? "border-transparent bg-success-soft text-success-soft-foreground"
+                          : "bg-muted/40 text-muted-foreground"
+                    }`}
+                  >
+                    {day.missing ? (
+                      <RiErrorWarningLine
+                        aria-hidden="true"
+                        className="size-4"
+                      />
+                    ) : day.status === ESiteDailyLogStatus.SUBMITTED ? (
+                      <RiCheckLine aria-hidden="true" className="size-4" />
+                    ) : day.status === ESiteDailyLogStatus.DRAFT ? (
+                      <RiFileEditLine aria-hidden="true" className="size-4" />
+                    ) : null}
+                  </button>
+                </TableCell>
+              );
+            })}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

@@ -26,6 +26,15 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@workspace/ui/components/table";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { ListFrame, ListItem } from "@/components/data-table/data-list";
 import { ConfirmDialog } from "@/components/confirm-dialog/confirm-dialog";
@@ -444,20 +453,23 @@ export function InvoiceAmounts({ invoice }: { invoice: InvoiceRecord }) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <table className="w-full text-sm">
-          <caption className="sr-only">
+        <Table>
+          <TableCaption className="sr-only">
             Lines, deductions and taxes of {invoice.invoiceNumber}
-          </caption>
-          <thead className="sr-only">
-            <tr>
-              <th scope="col">Item</th>
-              <th scope="col">Amount</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
+          </TableCaption>
+          <TableHeader className="sr-only">
+            <TableRow>
+              <TableHead scope="col">Item</TableHead>
+              <TableHead scope="col">Amount</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {invoice.lines.map((line) => (
-              <tr key={line.id}>
-                <th scope="row" className="py-2 pr-3 text-left font-normal">
+              <TableRow key={line.id}>
+                <TableHead
+                  scope="row"
+                  className="h-auto bg-transparent text-sm whitespace-normal font-normal"
+                >
                   {line.milestoneTitle}
                   {line.description &&
                   line.description !== line.milestoneTitle ? (
@@ -465,32 +477,35 @@ export function InvoiceAmounts({ invoice }: { invoice: InvoiceRecord }) {
                       {line.description}
                     </span>
                   ) : null}
-                </th>
-                <td className="py-2 text-right tabular-nums">
+                </TableHead>
+                <TableCell className="text-end tabular-nums">
                   {money(line.amountMinor)}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-            <tr className="font-medium">
-              <th scope="row" className="py-2 pr-3 text-left">
+            <TableRow>
+              <TableHead
+                scope="row"
+                className="h-auto bg-transparent text-sm whitespace-normal font-medium"
+              >
                 Gross
-              </th>
-              <td className="py-2 text-right tabular-nums">
+              </TableHead>
+              <TableCell className="text-end font-medium tabular-nums">
                 {money(invoice.grossAmountMinor)}
-              </td>
-            </tr>
+              </TableCell>
+            </TableRow>
             {invoice.adjustments.map((adjustment) => (
-              <tr key={adjustment.id}>
-                <th
+              <TableRow key={adjustment.id}>
+                <TableHead
                   scope="row"
-                  className="py-2 pr-3 text-left font-normal text-muted-foreground"
+                  className="h-auto bg-transparent text-sm whitespace-normal font-normal text-muted-foreground"
                 >
                   {ADJUSTMENT_LABEL[adjustment.adjustmentType] ??
                     adjustment.description}{" "}
                   ({formatBasisPoints(adjustment.rateBps)} of{" "}
                   {money(adjustment.baseAmountMinor)})
-                </th>
-                <td className="py-2 text-right tabular-nums">
+                </TableHead>
+                <TableCell className="text-end tabular-nums">
                   {BigInt(adjustment.amountMinor) < BigInt(0) ? "−" : "+"}
                   {money(
                     (BigInt(adjustment.amountMinor) < BigInt(0)
@@ -498,19 +513,22 @@ export function InvoiceAmounts({ invoice }: { invoice: InvoiceRecord }) {
                       : BigInt(adjustment.amountMinor)
                     ).toString(),
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-            <tr className="font-semibold">
-              <th scope="row" className="py-2 pr-3 text-left">
+            <TableRow>
+              <TableHead
+                scope="row"
+                className="h-auto bg-transparent text-sm whitespace-normal font-semibold"
+              >
                 Net payable
-              </th>
-              <td className="py-2 text-right tabular-nums">
+              </TableHead>
+              <TableCell className="text-end font-semibold tabular-nums">
                 {money(invoice.netPayableMinor)}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
       </CardContent>
     </Card>
   );

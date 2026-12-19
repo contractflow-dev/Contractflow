@@ -19,6 +19,14 @@ import {
   CardTitle,
 } from "@workspace/ui/components/card";
 import { Skeleton } from "@workspace/ui/components/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@workspace/ui/components/table";
 import { Textarea } from "@workspace/ui/components/textarea";
 import { ConfirmDialog } from "@/components/confirm-dialog/confirm-dialog";
 import { FormField } from "@/components/forms/form-field";
@@ -529,34 +537,31 @@ function LineTable({
       </CardHeader>
       <CardContent>
         {rows.length ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm" aria-label={title}>
-              <thead>
-                <tr className="text-start text-xs text-muted-foreground">
-                  {headers.map((header) => (
-                    <th
-                      key={header}
-                      scope="col"
-                      className="pb-2 text-start font-medium"
-                    >
-                      {header}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row, index) => (
-                  <tr key={index} className="border-t">
-                    {row.map((cell, cellIndex) => (
-                      <td key={cellIndex} className="py-2 pe-3 break-words">
-                        {cell}
-                      </td>
-                    ))}
-                  </tr>
+          <Table aria-label={title}>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                {headers.map((header) => (
+                  <TableHead key={header} scope="col">
+                    {header}
+                  </TableHead>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row, index) => (
+                <TableRow key={index}>
+                  {row.map((cell, cellIndex) => (
+                    <TableCell
+                      key={cellIndex}
+                      className="whitespace-normal break-words"
+                    >
+                      {cell}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         ) : (
           <p className="text-sm text-muted-foreground">None recorded.</p>
         )}
