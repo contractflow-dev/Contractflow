@@ -87,6 +87,7 @@ Fonts:
 - Headings use Geist too (`font-heading`, applied to `h1`–`h4` automatically);
   they stand out by weight and size, not by a second typeface.
 - **Geist Mono** is the monospace font (`font-mono`).
+- Geist has no naira sign, so a 2 KB file with only Inter's **₦** follows Geist in both font stacks. Don't remove it: without it the browser borrows ₦ from a system font.
 - Both are loaded in `app/layout.tsx`.
 
 Use one utility per text role instead of choosing sizes per screen:
