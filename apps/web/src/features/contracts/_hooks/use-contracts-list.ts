@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import type { FormEvent } from "react";
+import { useSearchTerm } from "@/hooks/use-search-term";
 import {
   EContractSortField,
   EContractStatus,
+  EContractType,
   ESortOrder,
 } from "@contractflow/contracts-schema";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useKeepPageInRange, usePagination } from "@/hooks/use-pagination";
 import { useGetContractsQuery } from "@/services/contractApi";
 
@@ -115,28 +115,20 @@ export function useContractsList(
     initialStatus?: EContractStatus | "";
   },
 ) {
-  const [searchInput, setSearchInput] = useState("");
   const [status, setStatusValue] = useState<EContractStatus | "">(
     initialStatus,
   );
+  const [contractType, setContractTypeValue] = useState<EContractType | "">("");
   const [includeDeletedValue, setIncludeDeletedValue] = useState(false);
   const includeDeleted = canViewArchived && includeDeletedValue;
   const [sort, setSortValue] = useState<ContractSortValue>("newest");
   const { page, limit, setPage, setLimit, resetPage } = usePagination();
-  // Search applies once typing pauses, like the team list, or at once on
-  // Enter or "Clear filters". A new term restarts at page 1 in the same
-  // render, so the old page is never fetched for it.
-  const [search, setSearch] = useState("");
-  const debouncedSearch = useDebouncedValue(searchInput.trim());
-  const [lastDebounced, setLastDebounced] = useState(debouncedSearch);
-  if (lastDebounced !== debouncedSearch) {
-    // Only a new pause applies; a stale value never undoes Enter or Clear.
-    setLastDebounced(debouncedSearch);
-    if (debouncedSearch !== search) {
-      setSearch(debouncedSearch);
-      resetPage();
-    }
-  }
+  // The search applies once typing pauses, or at once on Enter or Clear
+  // (useSearchTerm). A new term restarts at page 1.
+  const searchBox = useSearchTerm(resetPage);
+  const search = searchBox.term;
+  const searchInput = searchBox.input;
+  const setSearchInput = searchBox.setInput;
   const sortOption =
     contractSortOptions.find((option) => option.value === sort) ??
     contractSortOptions[0];
@@ -144,6 +136,7 @@ export function useContractsList(
     companyId,
     search: search || undefined,
     status: status || undefined,
+    contractType: contractType || undefined,
     includeDeleted,
     assignedToMe: assignedToMe || undefined,
     sortBy: sortOption.sortBy,
@@ -153,22 +146,28 @@ export function useContractsList(
   });
   useKeepPageInRange(query.currentData?.meta, setPage);
 
-  // Enter applies the search straight away instead of waiting for the pause.
-  function submitSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const term = searchInput.trim();
-    if (term !== search) {
-      setSearch(term);
-      resetPage();
-    }
-  }
+  // Enter applies what is typed straight away.
+  const submitSearch = searchBox.submit;
 
-  const hasFilters = Boolean(search || status || includeDeleted);
+  const hasFilters = Boolean(
+    search || status || contractType || includeDeleted,
+  );
 
   function clearFilters() {
-    setSearchInput("");
-    setSearch("");
+    searchBox.clear();
     setStatusValue("");
+    setContractTypeValue("");
+    setIncludeDeletedValue(false);
+    resetPage();
+  }
+
+  /** Whether a dropdown filter applies; the search is not one of them. */
+  const hasDropdownFilters = Boolean(status || contractType || includeDeleted);
+
+  /** Puts every dropdown filter back to "all", keeping the search. */
+  function resetFilters() {
+    setStatusValue("");
+    setContractTypeValue("");
     setIncludeDeletedValue(false);
     resetPage();
   }
@@ -178,18 +177,17 @@ export function useContractsList(
     resetPage();
   }
 
+  function setContractType(value: EContractType | "") {
+    setContractTypeValue(value);
+    resetPage();
+  }
+
   function setIncludeDeleted(value: boolean) {
     setIncludeDeletedValue(value);
     resetPage();
   }
 
-  function clearSearch() {
-    setSearchInput("");
-    if (search) {
-      setSearch("");
-      resetPage();
-    }
-  }
+  const clearSearch = searchBox.clear;
 
   /**
    * For a sortable column header: sorts by that column ascending, or flips
@@ -221,6 +219,8 @@ export function useContractsList(
     setSearchInput,
     status,
     setStatus,
+    contractType,
+    setContractType,
     includeDeleted,
     setIncludeDeleted,
     sort,
@@ -239,5 +239,7 @@ export function useContractsList(
     search,
     hasFilters,
     clearFilters,
+    hasDropdownFilters,
+    resetFilters,
   };
 }

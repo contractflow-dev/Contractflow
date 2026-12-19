@@ -7,6 +7,7 @@ import {
   EContractSortField,
   ESortOrder,
   EContractStatus,
+  type EContractType,
 } from '@contractflow/contracts-schema';
 import { BaseRepository } from '../../../common/database/repositories/base.repository';
 import type { ICompanyScope } from '../../../common/database/repositories/company-scope.interface';
@@ -33,6 +34,7 @@ const toPortfolioRecord = (row: PortfolioRow): IPortfolioContractRecord => ({
 export interface ContractSearch {
   search?: string;
   status?: EContractStatus;
+  contractType?: EContractType;
   includeDeleted?: boolean;
   creatorCompanyId?: string;
   /**
@@ -165,9 +167,11 @@ export class ContractRepository
     return this.scopedQuery(scope, 'contract')
       .andWhere('contract.deletedAt IS NULL')
       .andWhere('contract.id = :id', { id })
-      .setLock(mode === 'share' ? 'pessimistic_read' : 'pessimistic_write', undefined, [
-        'contract',
-      ])
+      .setLock(
+        mode === 'share' ? 'pessimistic_read' : 'pessimistic_write',
+        undefined,
+        ['contract'],
+      )
       .getOne();
   }
 
@@ -195,9 +199,10 @@ export class ContractRepository
   findVisiblePortfolio: IContractPortfolioReader['findVisiblePortfolio'] =
     async (scope, contractIds) => {
       if (contractIds.length === 0) return [];
-      const rows = await this.portfolioQuery(scope, contractIds).getRawMany<
-        PortfolioRow
-      >();
+      const rows = await this.portfolioQuery(
+        scope,
+        contractIds,
+      ).getRawMany<PortfolioRow>();
       return rows.map(toPortfolioRecord);
     };
 
@@ -206,9 +211,11 @@ export class ContractRepository
       if (contractIds.length === 0) return { items: [], total: 0 };
       const query = this.portfolioQuery(scope, contractIds);
       const [rows, total] = await Promise.all([
-        query.clone().offset(page.skip).limit(page.take).getRawMany<
-          PortfolioRow
-        >(),
+        query
+          .clone()
+          .offset(page.skip)
+          .limit(page.take)
+          .getRawMany<PortfolioRow>(),
         query.clone().getCount(),
       ]);
       return { items: rows.map(toPortfolioRecord), total };
@@ -296,12 +303,21 @@ export class ContractRepository
     if (options.status) {
       qb.andWhere('contract.status = :status', { status: options.status });
     }
+    if (options.contractType) {
+      qb.andWhere('contract.contractType = :contractType', {
+        contractType: options.contractType,
+      });
+    }
     if (options.assignedToCompanyUserId) {
       const assignment = qb
         .subQuery()
         .select('1')
         .from(ContractRoleAssignment, 'mine')
-        .innerJoin(ContractParty, 'mine_party', 'mine_party.id = mine.contractPartyId')
+        .innerJoin(
+          ContractParty,
+          'mine_party',
+          'mine_party.id = mine.contractPartyId',
+        )
         .where('mine_party.contractId = contract.id')
         .andWhere('mine.companyUserId = :assignedCompanyUserId')
         .andWhere('mine.companyId = :assignedCompanyId')

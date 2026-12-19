@@ -98,8 +98,9 @@ export function MyContracts({
                 role="search"
                 aria-label="My contracts"
                 onSubmit={submitSearch}
-                className="w-full sm:max-w-sm"
+                className="w-full sm:max-w-md"
               >
+                {/* Applies as typing pauses, or at once on Enter. */}
                 <Field>
                   <FieldLabel htmlFor="my-contract-search">
                     Search my contracts

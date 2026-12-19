@@ -91,6 +91,7 @@ export class ContractService {
     const result = await this.contracts.searchPage(scope, {
       search: query.search,
       status: query.status,
+      contractType: query.contractType,
       includeDeleted: query.includeDeleted,
       creatorCompanyId: query.includeDeleted ? scope.companyId : undefined,
       assignedToCompanyUserId: query.assignedToMe ? companyUserId : undefined,

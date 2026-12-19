@@ -21,7 +21,7 @@ import {
   DataTableSearch,
   DataTableToolbar,
 } from "@/components/data-table/data-table-toolbar";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useSearchTerm } from "@/hooks/use-search-term";
 import { useKeepPageInRange, usePagination } from "@/hooks/use-pagination";
 import { useUserTimeZone } from "@/hooks/use-user-time-zone";
 import { getApiErrorMessage } from "@/lib/apiError";
@@ -70,9 +70,9 @@ export function ProjectVariations({ project }: { project: ProjectContext }) {
   const timeZone = useUserTimeZone();
   const pagination = usePagination(20);
   const [values, setValues] = useState(NO_VARIATION_FILTERS);
-  const [search, setSearch] = useState("");
+  const search = useSearchTerm(pagination.resetPage);
   const [adding, setAdding] = useState(false);
-  const term = useDebouncedValue(search.trim(), 300);
+  const term = search.term;
   const variations = useGetContractVariationsQuery({
     companyId,
     contractId,
@@ -181,13 +181,10 @@ export function ProjectVariations({ project }: { project: ProjectContext }) {
             label="Search variations"
             formLabel="Variations"
             placeholder="Reference or title"
-            value={search}
-            onChange={(value) => {
-              setSearch(value);
-              pagination.resetPage();
-            }}
-            onSubmit={(event) => event.preventDefault()}
-            onClear={() => setSearch("")}
+            value={search.input}
+            onChange={search.setInput}
+            onSubmit={search.submit}
+            onClear={search.clear}
           />
           <DataTableFilters
             label="variations"
@@ -271,7 +268,7 @@ export function ProjectVariations({ project }: { project: ProjectContext }) {
                     type="button"
                     variant="outline"
                     onClick={() => {
-                      setSearch("");
+                      search.clear();
                       update(NO_VARIATION_FILTERS);
                     }}
                   >

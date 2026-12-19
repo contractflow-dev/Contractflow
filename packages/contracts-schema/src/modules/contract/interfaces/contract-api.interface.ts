@@ -75,6 +75,8 @@ export interface ContractFilterParams
   extends IPaginationQuery,
     ISortQuery<EContractSortField> {
   status?: EContractStatus;
+  /** Only contracts of this type. */
+  contractType?: EContractType;
   search?: string;
   includeDeleted?: boolean;
   /** Only contracts the signed-in user holds an active role on. */
