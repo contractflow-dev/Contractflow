@@ -3,6 +3,7 @@ import {
   ECompanyRole,
   EContractSortField,
   ESortOrder,
+  EContractType,
 } from '@contractflow/contracts-schema';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ContractService } from './contract.service';
@@ -375,6 +376,21 @@ describe('ContractService', () => {
     });
   });
 
+  it('passes the type filter to the scoped search', async () => {
+    contracts.searchPage.mockResolvedValue({ items: [], total: 0 });
+
+    await service.list('u', 'co-1', {
+      page: 1,
+      limit: 20,
+      contractType: EContractType.SERVICE,
+    });
+
+    expect(contracts.searchPage).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ contractType: EContractType.SERVICE }),
+    );
+  });
+
   it('passes validated sort options to the scoped search', async () => {
     contracts.searchPage.mockResolvedValue({ items: [], total: 0 });
 
@@ -463,9 +479,7 @@ describe('ContractService', () => {
       createdAt: '2025-12-01T12:00:00.000Z',
     });
     expect(Object.keys(result.data[0])).not.toContain('createdByCompanyId');
-    expect(Object.keys(result.data[0])).not.toContain(
-      'deletedByCompanyUserId',
-    );
+    expect(Object.keys(result.data[0])).not.toContain('deletedByCompanyUserId');
   });
 
   it('adds the other parties to each listed contract with one scoped query', async () => {
@@ -514,7 +528,7 @@ describe('ContractService', () => {
     expect(result.data[0].counterparties).toEqual([]);
   });
 
-  it('narrows the list to the member\'s own assignments only when asked', async () => {
+  it("narrows the list to the member's own assignments only when asked", async () => {
     contracts.searchPage.mockResolvedValue({ items: [], total: 0 });
 
     await service.list('u', 'co-1', { page: 1, limit: 10 });
