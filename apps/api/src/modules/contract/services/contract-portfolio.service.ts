@@ -3,12 +3,13 @@ import { ECompanyRole } from '@contractflow/contracts-schema';
 import { CompanyScopeService } from '../../identity/services/company/company-scope.service';
 import {
   CONTRACT_PORTFOLIO_READER,
+  type IActiveContractRecord,
   type IContractPortfolioReader,
   type IContractPortfolioScope,
   type IPortfolioContractRecord,
 } from '../interfaces/contract-portfolio-persistence.interface';
 
-export type { IPortfolioContractRecord };
+export type { IActiveContractRecord, IPortfolioContractRecord };
 
 /**
  * Lets other modules show the contracts they hold ids for (a company's
@@ -51,6 +52,14 @@ export class ContractPortfolioService {
       contractIds,
       page,
     );
+  }
+
+  /** The caller's visible active contracts. */
+  async findActive(
+    userId: string,
+    companyId: string,
+  ): Promise<IActiveContractRecord[]> {
+    return this.contracts.findActive(await this.readerScope(userId, companyId));
   }
 
   private async readerScope(

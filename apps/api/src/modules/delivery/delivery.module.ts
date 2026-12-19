@@ -5,6 +5,7 @@ import { TypeOrmUnitOfWork } from '../../common/database/typeorm-unit-of-work';
 import { ContractModule } from '../contract/contract-module';
 import { CrossCuttingModule } from '../cross-cutting/cross-cutting.module';
 import { IdentityModule } from '../identity/identity.module';
+import { CompanyProgressController } from './controllers/company-progress.controller';
 import { DeliveryController } from './controllers/delivery.controller';
 import { VariationController } from './controllers/variation.controller';
 import { ContractStage } from './entities/contract-stage.entity';
@@ -25,6 +26,7 @@ import { MilestoneSubmissionEvidence } from './entities/milestone-submission-evi
 import { MilestoneSubmissionItem } from './entities/milestone-submission-item.entity';
 import { MilestoneSubmission } from './entities/milestone-submission.entity';
 import { Milestone } from './entities/milestone.entity';
+import { COMPANY_PROGRESS_READER } from './interface/company-progress-persistence.interface';
 import {
   MILESTONE_WORKFLOW_READER,
   MILESTONE_WORKFLOW_UNIT_OF_WORK,
@@ -35,6 +37,7 @@ import {
   VARIATION_WORKFLOW_UNIT_OF_WORK,
   type IVariationWorkflowContext,
 } from './interface/variation-workflow-persistence.interface';
+import { TypeOrmCompanyProgressReader } from './repositories/company-progress.repository';
 import { ContractStageRepository } from './repositories/contract-stage.repository';
 import { ContractVariationRepository } from './repositories/contract-variation.repository';
 import { MilestoneRepository } from './repositories/milestone.repository';
@@ -53,6 +56,7 @@ import {
   TypeOrmVariationWorkflowReader,
   VariationWorkflowContextFactory,
 } from './repositories/variation-workflow-context.factory';
+import { CompanyProgressService } from './services/company-progress.service';
 import { DeliveryService } from './services/delivery.service';
 import { MilestoneReadService } from './services/milestone-read.service';
 import { MilestoneWorkflowService } from './services/milestone-workflow.service';
@@ -82,9 +86,20 @@ import { VariationWorkflowService } from './services/variation-workflow.service'
     IdentityModule,
     CrossCuttingModule,
   ],
-  controllers: [DeliveryController, VariationController],
+  controllers: [
+    DeliveryController,
+    VariationController,
+    CompanyProgressController,
+  ],
   providers: [
     DeliveryService,
+    CompanyProgressService,
+    {
+      provide: COMPANY_PROGRESS_READER,
+      useFactory: (dataSource: DataSource) =>
+        new TypeOrmCompanyProgressReader(dataSource.manager),
+      inject: [DataSource],
+    },
     MilestoneReadService,
     MilestoneWorkflowService,
     VariationWorkflowService,

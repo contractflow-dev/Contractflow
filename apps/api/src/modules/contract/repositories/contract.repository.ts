@@ -6,7 +6,7 @@ import {
   ECompanyUserStatus,
   EContractSortField,
   ESortOrder,
-  type EContractStatus,
+  EContractStatus,
   type EContractType,
 } from '@contractflow/contracts-schema';
 import { BaseRepository } from '../../../common/database/repositories/base.repository';
@@ -16,6 +16,7 @@ import { Contract } from '../entities/contract.entity';
 import { ContractParty } from '../entities/contract-party.entity';
 import { ContractRoleAssignment } from '../entities/contract-role-assignment.entity';
 import type {
+  IActiveContractRecord,
   IContractPortfolioReader,
   IContractPortfolioScope,
   IPortfolioContractRecord,
@@ -219,6 +220,24 @@ export class ContractRepository
       ]);
       return { items: rows.map(toPortfolioRecord), total };
     };
+
+  findActive: IContractPortfolioReader['findActive'] = (scope) =>
+    this.scopedQuery(scope, 'contract')
+      .andWhere('contract.deletedAt IS NULL')
+      .andWhere('contract.status = :activeStatus', {
+        activeStatus: EContractStatus.ACTIVE,
+      })
+      .select('contract.id', 'id')
+      .addSelect('contract.referenceNumber', 'referenceNumber')
+      .addSelect('contract.title', 'title')
+      // As text: a `date` read as a JS Date can shift by the server's zone.
+      .addSelect(
+        "TO_CHAR(COALESCE(contract.revisedEndDate, contract.endDate), 'YYYY-MM-DD')",
+        'endDate',
+      )
+      .orderBy('contract.referenceNumber', 'ASC')
+      .addOrderBy('contract.id', 'ASC')
+      .getRawMany<IActiveContractRecord>();
 
   /**
    * Visible, unarchived contracts among `contractIds`, with the reading

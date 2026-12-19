@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import {
   EMilestoneStatus,
-  EStatus,
   type ContractProgress,
   type ContractStage as ContractStageResponse,
   type IPaginatedResponse,
@@ -41,7 +40,11 @@ interface Caller {
   contractId: string;
 }
 
-import { FULL_BPS } from './milestone-workflow.rules';
+import {
+  lifecycleProgress,
+  stageCounts,
+  stageProgressBps,
+} from './contract-progress.rules';
 
 /**
  * Stages, milestones and their history for any Project workspace role, on
@@ -94,30 +97,21 @@ export class MilestoneReadService {
       scope,
       stages.map(({ id }) => id),
     );
-    const rows = stages.map((stage) => {
-      const counted =
-        (stage.isApplicable ?? true) && stage.status !== EStatus.CANCELLED;
-      return {
+    const inputs = stages.map((stage) => ({
+      id: stage.id,
+      weightBps: stage.weightBps,
+      status: stage.status,
+      isApplicable: stage.isApplicable ?? null,
+      approvedBps: progress.get(stage.id) ?? 0,
+    }));
+    return {
+      ...lifecycleProgress(inputs),
+      stages: inputs.map((stage) => ({
         stageId: stage.id,
         weightBps: stage.weightBps,
-        progressBps:
-          stage.status === EStatus.COMPLETED
-            ? FULL_BPS
-            : (progress.get(stage.id) ?? 0),
-        counted,
-      };
-    });
-    const countedWeightBps = rows
-      .filter(({ counted }) => counted)
-      .reduce((sum, row) => sum + row.weightBps, 0);
-    const earned = rows
-      .filter(({ counted }) => counted)
-      .reduce((sum, row) => sum + row.weightBps * row.progressBps, 0);
-    return {
-      lifecycleProgressBps:
-        countedWeightBps === 0 ? 0 : Math.floor(earned / countedWeightBps),
-      countedWeightBps,
-      stages: rows,
+        progressBps: stageProgressBps(stage),
+        counted: stageCounts(stage),
+      })),
     };
   }
 

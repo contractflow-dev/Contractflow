@@ -229,10 +229,13 @@ const contractKey = (contract: ContractListItem) => contract.id;
 
 export function ContractsList({
   companyId,
+  initialStatus,
   canViewArchived,
   canCreateContracts,
 }: {
   companyId: string;
+  /** The status filter to open with; it can be changed as usual. */
+  initialStatus?: EContractStatus;
   /** The server's membership.canManageCompany for this company. */
   canViewArchived: boolean;
   /** The server's membership.canManageCompany for this company. */
@@ -266,7 +269,7 @@ export function ContractsList({
     clearFilters,
     hasDropdownFilters,
     resetFilters,
-  } = useContractsList(companyId, { canViewArchived });
+  } = useContractsList(companyId, { canViewArchived, initialStatus });
   const counts = useContractStatusCounts(companyId, {
     search,
     contractType,

@@ -374,6 +374,39 @@ export interface ContractProgress {
   }>;
 }
 
+/** One active contract's progress, measured by its stages. */
+export interface CompanyContractProgressItem {
+  id: string;
+  referenceNumber: string;
+  title: string;
+  /** The revised end date where there is one, otherwise the original. */
+  endDate: DateOnlyString;
+  /** Stages that apply and aren't cancelled, and those of them completed. */
+  stageCount: number;
+  completedStageCount: number;
+  /** Work done, as `ContractProgress`; null while no counted stage has weight. */
+  progressBps: number | null;
+  /**
+   * What the stages' planned dates call for by today, by the same weights;
+   * null with `progressBps`.
+   */
+  expectedBps: number | null;
+  /** Work done trails what was expected by more than `behindAfterBps`. */
+  isBehind: boolean;
+}
+
+/**
+ * `GET /company/contract-progress`, Company Administrators: the company's
+ * active contracts, furthest behind first and those without stages last. It
+ * gives percentages only; stages and milestones still need a Project role.
+ */
+export interface CompanyContractProgress {
+  /** The first few; `totalCount` says how many active contracts there are. */
+  contracts: CompanyContractProgressItem[];
+  totalCount: number;
+  behindAfterBps: number;
+}
+
 /** `POST /contract/stages/:stageId/milestones`: Client Project Manager. */
 export interface CreateMilestoneRequest {
   title: string;
